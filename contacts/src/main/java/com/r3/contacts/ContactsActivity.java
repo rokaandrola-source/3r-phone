@@ -90,6 +90,7 @@ public class ContactsActivity extends Activity {
         G.insets(root, col);
         setContentView(root);
 
+        if (T.sp(this).getBoolean("autoUpdate", true)) com.r3.common.UpdateReminder.schedule(this, AppInfo.UPDATE_URL, "3R Contacts");
         if (T.sp(this).getBoolean("autoUpdate", true)
                 && System.currentTimeMillis() - com.r3.common.Updater.lastCheck(this) > 12 * 3600 * 1000L) UpdateUi.check(this, false);
 
