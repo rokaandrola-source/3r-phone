@@ -633,9 +633,26 @@ public class InCallActivity extends Activity {
     private void startRecordingNow() {
         GlassInCallService svc = GlassInCallService.inst;
         if (svc != null) svc.setAudioRoute(CallAudioState.ROUTE_SPEAKER);
-        CallRecorder.start(this, number, sp.getBoolean("recNotice", true));
+        CallRecorder.start(this, number, sp.getBoolean("recNotice", true), reason ->
+                runOnUiThread(() -> Toast.makeText(this, com.r3.common.Loc.t("Recording could not start. Android blocked the call audio on this device; keep the speaker on and try again."), Toast.LENGTH_LONG).show()));
         lastState = -99; render();
+        silenceChecks = 0;
+        h.postDelayed(silenceTick, 1500);
     }
+
+    private int silenceChecks = 0;
+    private final Runnable silenceTick = new Runnable() {
+        @Override public void run() {
+            if (!CallRecorder.isActive()) return;
+            if (CallRecorder.maxAmplitude() > 0) return; // call audio is reaching the mic
+            silenceChecks++;
+            if (silenceChecks >= 4) {
+                Toast.makeText(InCallActivity.this, com.r3.common.Loc.t("No call sound is reaching the microphone. This device may be blocking call recording; the recording could be silent."), Toast.LENGTH_LONG).show();
+                return;
+            }
+            h.postDelayed(this, 1200);
+        }
+    };
 
     // ---------------- live translation ----------------
     private void toggleTranslate() {

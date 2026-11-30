@@ -39,6 +39,8 @@ final class CallRecorder {
         boolean isUri() { return uri != null && !uri.isEmpty(); }
     }
 
+    interface Cb { void onFailed(String reason); }
+
     private static MediaRecorder rec;
     private static TextToSpeech tts;
     private static ParcelFileDescriptor pfd;
@@ -48,6 +50,8 @@ final class CallRecorder {
     private static String number = "";
     private static long startedAt;
     private static boolean active;
+    private static boolean beginTried;
+    private static Cb failCb;
     private static final Handler H = new Handler(Looper.getMainLooper());
 
     static boolean isActive() { return active; }
@@ -82,8 +86,15 @@ final class CallRecorder {
 
     /** Start recording, optionally speaking the legal notice first. */
     static void start(final Context c, String num, boolean notice) {
+        start(c, num, notice, null);
+    }
+
+    /** Start recording; cb is told on the main thread if it cannot start. */
+    static void start(final Context c, String num, boolean notice, Cb cb) {
         stop(c, false);
         number = num == null ? "" : num;
+        beginTried = false;
+        failCb = cb;
         if (notice) speakNoticeThenStart(c);
         else begin(c);
     }
@@ -103,58 +114,92 @@ final class CallRecorder {
                 tts.speak(msg, TextToSpeech.QUEUE_FLUSH, null, "r3notice");
             });
             // Safety: if TTS never answers, start anyway after 3s.
-            H.postDelayed(() -> { if (!active) begin(c); }, 3000);
+            H.postDelayed(() -> { if (!active && !beginTried) begin(c); }, 3000);
         } catch (Exception e) { begin(c); }
     }
 
-    @SuppressWarnings("deprecation")
     private static synchronized void begin(Context c) {
-        if (active) return;
+        if (active || beginTried) return;
+        beginTried = true;
+        String fail = null;
         try {
-            rec = new MediaRecorder();
-            rec.setAudioSource(MediaRecorder.AudioSource.MIC);
-            rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
-            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
-            rec.setAudioSamplingRate(44100);
-            rec.setAudioEncodingBitRate(96000);
-
-            String name = "rec-" + System.currentTimeMillis() + ".m4a";
-            int mode = dirMode(c);
-            if (mode == DIR_MUSIC && Build.VERSION.SDK_INT >= 29) {
-                ContentValues v = new ContentValues();
-                v.put(MediaStore.Audio.Media.DISPLAY_NAME, name);
-                v.put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4");
-                v.put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/3R Recordings");
-                v.put(MediaStore.Audio.Media.IS_PENDING, 1);
-                currentUri = c.getContentResolver().insert(
-                        MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
-                if (currentUri == null) throw new IllegalStateException("mediastore insert failed");
-                currentPending = true;
-                pfd = c.getContentResolver().openFileDescriptor(currentUri, "w");
-                rec.setOutputFile(pfd.getFileDescriptor());
-            } else if (mode == DIR_PICKED && !pickedTree(c).isEmpty()) {
-                Uri tree = Uri.parse(pickedTree(c));
-                Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
-                currentUri = DocumentsContract.createDocument(c.getContentResolver(), parent, "audio/mp4",
-                        "rec-" + System.currentTimeMillis());
-                if (currentUri == null) throw new IllegalStateException("saf create failed");
-                pfd = c.getContentResolver().openFileDescriptor(currentUri, "w");
-                rec.setOutputFile(pfd.getFileDescriptor());
-            } else {
-                File dir = new File(c.getFilesDir(), "recordings");
-                if (!dir.exists()) dir.mkdirs();
-                currentFile = new File(dir, name);
-                rec.setOutputFile(currentFile.getAbsolutePath());
-            }
-            rec.prepare();
-            rec.start();
-            startedAt = System.currentTimeMillis();
-            active = true;
+            openOutput(c);
         } catch (Exception e) {
-            quietStop(c);
-            currentFile = null;
-            currentUri = null;
+            fail = String.valueOf(e.getMessage());
         }
+        if (fail == null) {
+            // VOICE_COMMUNICATION can carry both sides of the call on devices
+            // that let the default phone app hear call audio; fall back to the
+            // plain microphone, which hears the other party via the speaker.
+            for (int src : new int[]{MediaRecorder.AudioSource.VOICE_COMMUNICATION, MediaRecorder.AudioSource.MIC}) {
+                try {
+                    startRecorder(src);
+                    return;
+                } catch (Exception e) {
+                    fail = String.valueOf(e.getMessage());
+                    try { if (rec != null) rec.release(); } catch (Exception ignored) {}
+                    rec = null;
+                }
+            }
+        }
+        try { if (pfd != null) pfd.close(); } catch (Exception ignored) {}
+        pfd = null;
+        if (currentFile != null) currentFile.delete();
+        if (currentUri != null) try { c.getContentResolver().delete(currentUri, null, null); } catch (Exception ignored) {}
+        currentFile = null;
+        currentUri = null;
+        currentPending = false;
+        final String f = fail;
+        H.post(() -> { if (failCb != null) failCb.onFailed(f == null ? "start failed" : f); });
+    }
+
+    private static void openOutput(Context c) throws Exception {
+        String name = "rec-" + System.currentTimeMillis() + ".m4a";
+        int mode = dirMode(c);
+        if (mode == DIR_MUSIC && Build.VERSION.SDK_INT >= 29) {
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Audio.Media.DISPLAY_NAME, name);
+            v.put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4");
+            v.put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/3R Recordings");
+            v.put(MediaStore.Audio.Media.IS_PENDING, 1);
+            currentUri = c.getContentResolver().insert(
+                    MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+            if (currentUri == null) throw new IllegalStateException("mediastore insert failed");
+            currentPending = true;
+            pfd = c.getContentResolver().openFileDescriptor(currentUri, "w");
+        } else if (mode == DIR_PICKED && !pickedTree(c).isEmpty()) {
+            Uri tree = Uri.parse(pickedTree(c));
+            Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+            currentUri = DocumentsContract.createDocument(c.getContentResolver(), parent, "audio/mp4",
+                    "rec-" + System.currentTimeMillis());
+            if (currentUri == null) throw new IllegalStateException("saf create failed");
+            pfd = c.getContentResolver().openFileDescriptor(currentUri, "w");
+        } else {
+            File dir = new File(c.getFilesDir(), "recordings");
+            if (!dir.exists()) dir.mkdirs();
+            currentFile = new File(dir, name);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void startRecorder(int audioSource) throws Exception {
+        rec = new MediaRecorder();
+        rec.setAudioSource(audioSource);
+        rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+        rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+        rec.setAudioSamplingRate(44100);
+        rec.setAudioEncodingBitRate(96000);
+        if (currentFile != null) rec.setOutputFile(currentFile.getAbsolutePath());
+        else rec.setOutputFile(pfd.getFileDescriptor());
+        rec.prepare();
+        rec.start();
+        startedAt = System.currentTimeMillis();
+        active = true;
+    }
+
+    /** Live input level while recording; 0 means nothing is reaching the mic. */
+    static int maxAmplitude() {
+        try { return active && rec != null ? rec.getMaxAmplitude() : 0; } catch (Exception e) { return 0; }
     }
 
     /** Stop and index the recording under the current number. */

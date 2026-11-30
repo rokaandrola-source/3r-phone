@@ -69,11 +69,21 @@ final class LiveTranslate {
                 @Override public void onEvent(int t, Bundle b) {}
                 @Override public void onPartialResults(Bundle b) {}
                 @Override public void onError(int e) {
+                    if (cb == null) return;
                     if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                        if (cb != null) cb.onStatus(com.r3.common.Loc.t("Translation needs microphone permission."));
+                        cb.onStatus(com.r3.common.Loc.t("Translation needs microphone permission."));
                         return;
                     }
-                    if (e == SpeechRecognizer.ERROR_CLIENT) { relisten(); return; }
+                    if (e == SpeechRecognizer.ERROR_AUDIO) {
+                        cb.onStatus(com.r3.common.Loc.t("Cannot hear the call. Turn the speaker on, and stop recording or other apps that use the microphone."));
+                    } else if (e == SpeechRecognizer.ERROR_NETWORK || e == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) {
+                        cb.onStatus(com.r3.common.Loc.t("Voice recognition on this device needs the internet. Check the connection."));
+                    } else if (e == SpeechRecognizer.ERROR_SERVER || e == SpeechRecognizer.ERROR_TOO_MANY_REQUESTS) {
+                        cb.onStatus(com.r3.common.Loc.t("The Google voice service is not answering. Try again in a moment."));
+                    } else if (e == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || e == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) {
+                        cb.onStatus(com.r3.common.Loc.t("English voice recognition is not available on this device."));
+                    }
+                    // No-match and speech-timeout are normal in a quiet call; relisten silently.
                     relisten();
                 }
                 @Override public void onResults(Bundle b) {
