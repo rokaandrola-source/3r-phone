@@ -1,8 +1,8 @@
 {
-  "versionCode": 0,
-  "versionName": "",
-  "apkUrl": "",
-  "notes": "First release is being prepared",
-  "sha256": "",
+  "versionCode": 2,
+  "versionName": "2027.2",
+  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.0/3R_Contacts.apk",
+  "notes": "",
+  "sha256": "ebe8d5a020318843fdc66c5da8276873aca1aad1ab4fd09d4ad8d67ccfc189e5",
   "mandatory": false
 }
