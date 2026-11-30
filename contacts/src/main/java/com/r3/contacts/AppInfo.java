@@ -17,8 +17,8 @@ final class AppInfo {
     static final String SUPPORTERS_URL = "https://rokaandrola-source.github.io/3r-phone/supporters.json";
 
     /** Support the Developer: shown in Settings. Leave empty to hide a method. */
-    static final String SUPPORT_INSTAPAY = "";             // e.g. "mohamed@instapay"
-    static final String SUPPORT_VODAFONE_CASH = "";        // e.g. "010XXXXXXXX"
+    static final String SUPPORT_INSTAPAY = "01025796968";
+    static final String SUPPORT_VODAFONE_CASH = "01025796968";
 
     private AppInfo() {}
 }
