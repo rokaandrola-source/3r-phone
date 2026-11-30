@@ -1,8 +1,8 @@
 {
-  "versionCode": 8,
-  "versionName": "2027.8",
-  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.1/3R_Phone.apk",
+  "versionCode": 9,
+  "versionName": "2027.9",
+  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.2/3R_Phone.apk",
   "notes": "",
-  "sha256": "2301ef1d9e045c02c0356b068d35e8b69a878d5c8ff45a96e0fd9ef109cf36bd",
+  "sha256": "218b0a52b739f71f0059f64a08bd1dc6fc19919241ad224e661042e1845ce6d3",
   "mandatory": false
 }
