@@ -41,10 +41,14 @@ final class LiveTranslate {
         tr = Translation.getClient(new TranslatorOptions.Builder()
                 .setSourceLanguage(TranslateLanguage.ENGLISH)
                 .setTargetLanguage(TranslateLanguage.ARABIC).build());
-        cb.onStatus(com.r3.common.Loc.t("Downloading translation..."));
+        cb.onStatus(com.r3.common.Loc.t("Downloading the translation model (needs internet once)..."));
         tr.downloadModelIfNeeded()
                 .addOnSuccessListener(v -> { modelReady = true; if (running) cb.onStatus(com.r3.common.Loc.t("Listening...")); })
-                .addOnFailureListener(e -> { if (running) cb.onStatus(com.r3.common.Loc.t("Translation unavailable")); });
+                .addOnFailureListener(e -> { if (running) cb.onStatus(com.r3.common.Loc.t("Could not download the translation model. Check the internet and Google Play services, then turn Translate off and on.")); });
+        if (!SpeechRecognizer.isRecognitionAvailable(act)) {
+            cb.onStatus(com.r3.common.Loc.t("Voice recognition is not available on this device. Install or enable the Google app, then try again."));
+            return;
+        }
         listen();
     }
 
@@ -52,7 +56,7 @@ final class LiveTranslate {
         if (!running || act == null) return;
         try {
             if (!SpeechRecognizer.isRecognitionAvailable(act)) {
-                cb.onStatus(com.r3.common.Loc.t("Translation unavailable"));
+                cb.onStatus(com.r3.common.Loc.t("Voice recognition is not available on this device. Install or enable the Google app, then try again."));
                 return;
             }
             sr = SpeechRecognizer.createSpeechRecognizer(act);
@@ -64,7 +68,14 @@ final class LiveTranslate {
                 @Override public void onEndOfSpeech() {}
                 @Override public void onEvent(int t, Bundle b) {}
                 @Override public void onPartialResults(Bundle b) {}
-                @Override public void onError(int e) { relisten(); }
+                @Override public void onError(int e) {
+                    if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                        if (cb != null) cb.onStatus(com.r3.common.Loc.t("Translation needs microphone permission."));
+                        return;
+                    }
+                    if (e == SpeechRecognizer.ERROR_CLIENT) { relisten(); return; }
+                    relisten();
+                }
                 @Override public void onResults(Bundle b) {
                     ArrayList<String> out = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     if (out != null && !out.isEmpty()) translate(out.get(0));
@@ -77,7 +88,7 @@ final class LiveTranslate {
                     .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
             sr.startListening(i);
         } catch (Exception e) {
-            if (cb != null) cb.onStatus(com.r3.common.Loc.t("Translation unavailable"));
+            if (cb != null) cb.onStatus(com.r3.common.Loc.t("Voice recognition is not available on this device. Install or enable the Google app, then try again."));
         }
     }
 

@@ -1,10 +1,17 @@
 package com.r3.phone;
 
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.MediaRecorder;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.ParcelFileDescriptor;
+import android.provider.DocumentsContract;
+import android.provider.MediaStore;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 
@@ -12,20 +19,32 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 
 /**
  * Local call recording. Records the microphone (the other party is heard
- * through the speaker, which the call screen turns on while recording) into
- * private app storage. Nothing ever leaves the phone: the index and the files
- * live in internal storage and the app never uploads them.
+ * through the speaker, which the call screen turns on while recording).
+ * Save location is the user's choice: private app folder, Music/3R Recordings
+ * (MediaStore, Android 10+), or any folder picked with the system picker.
+ * Nothing ever leaves the phone on its own; sharing is always the user's tap.
  */
 final class CallRecorder {
     private CallRecorder() {}
 
+    static final class Rec {
+        String num, path, uri; long ts, dur;
+        boolean isUri() { return uri != null && !uri.isEmpty(); }
+    }
+
     private static MediaRecorder rec;
     private static TextToSpeech tts;
-    private static File current;
+    private static ParcelFileDescriptor pfd;
+    private static File currentFile;
+    private static Uri currentUri;
+    private static boolean currentPending;
     private static String number = "";
     private static long startedAt;
     private static boolean active;
@@ -33,6 +52,33 @@ final class CallRecorder {
 
     static boolean isActive() { return active; }
     static long startedAt() { return startedAt; }
+
+    // ---- save-location setting (stored in the "phone" prefs) ----
+    static final int DIR_PRIVATE = 0, DIR_MUSIC = 1, DIR_PICKED = 2;
+
+    static int dirMode(Context c) { return T.sp(c).getInt("recDirMode", DIR_MUSIC); }
+    static String pickedTree(Context c) { return T.sp(c).getString("recDirUri", ""); }
+
+    static String dirLabel(Context c) {
+        int m = dirMode(c);
+        if (m == DIR_PRIVATE) return com.r3.common.Loc.t("Private app folder");
+        if (m == DIR_PICKED && !pickedTree(c).isEmpty()) {
+            String n = treeName(c);
+            return n.isEmpty() ? com.r3.common.Loc.t("Chosen folder") : n;
+        }
+        return "Music/3R Recordings";
+    }
+
+    private static String treeName(Context c) {
+        try {
+            Uri tree = Uri.parse(pickedTree(c));
+            Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+            android.database.Cursor cur = c.getContentResolver().query(doc,
+                    new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null);
+            if (cur != null) { String n = cur.moveToFirst() ? cur.getString(0) : ""; cur.close(); return n == null ? "" : n; }
+        } catch (Exception ignored) {}
+        return "";
+    }
 
     /** Start recording, optionally speaking the legal notice first. */
     static void start(final Context c, String num, boolean notice) {
@@ -65,41 +111,85 @@ final class CallRecorder {
     private static synchronized void begin(Context c) {
         if (active) return;
         try {
-            File dir = new File(c.getFilesDir(), "recordings");
-            if (!dir.exists()) dir.mkdirs();
-            current = new File(dir, "rec-" + System.currentTimeMillis() + ".m4a");
             rec = new MediaRecorder();
             rec.setAudioSource(MediaRecorder.AudioSource.MIC);
             rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
             rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
             rec.setAudioSamplingRate(44100);
             rec.setAudioEncodingBitRate(96000);
-            rec.setOutputFile(current.getAbsolutePath());
+
+            String name = "rec-" + System.currentTimeMillis() + ".m4a";
+            int mode = dirMode(c);
+            if (mode == DIR_MUSIC && Build.VERSION.SDK_INT >= 29) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Audio.Media.DISPLAY_NAME, name);
+                v.put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4");
+                v.put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/3R Recordings");
+                v.put(MediaStore.Audio.Media.IS_PENDING, 1);
+                currentUri = c.getContentResolver().insert(
+                        MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+                if (currentUri == null) throw new IllegalStateException("mediastore insert failed");
+                currentPending = true;
+                pfd = c.getContentResolver().openFileDescriptor(currentUri, "w");
+                rec.setOutputFile(pfd.getFileDescriptor());
+            } else if (mode == DIR_PICKED && !pickedTree(c).isEmpty()) {
+                Uri tree = Uri.parse(pickedTree(c));
+                Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+                currentUri = DocumentsContract.createDocument(c.getContentResolver(), parent, "audio/mp4",
+                        "rec-" + System.currentTimeMillis());
+                if (currentUri == null) throw new IllegalStateException("saf create failed");
+                pfd = c.getContentResolver().openFileDescriptor(currentUri, "w");
+                rec.setOutputFile(pfd.getFileDescriptor());
+            } else {
+                File dir = new File(c.getFilesDir(), "recordings");
+                if (!dir.exists()) dir.mkdirs();
+                currentFile = new File(dir, name);
+                rec.setOutputFile(currentFile.getAbsolutePath());
+            }
             rec.prepare();
             rec.start();
             startedAt = System.currentTimeMillis();
             active = true;
         } catch (Exception e) {
-            quietStop();
-            current = null;
+            quietStop(c);
+            currentFile = null;
+            currentUri = null;
         }
     }
 
     /** Stop and index the recording under the current number. */
     static synchronized void stop(Context c, boolean keep) {
-        File f = current;
+        File f = currentFile;
+        Uri u = currentUri;
+        boolean pending = currentPending;
         long dur = active ? (System.currentTimeMillis() - startedAt) / 1000 : 0;
-        quietStop();
-        if (f != null && keep && f.exists() && f.length() > 0) index(c, number, f.getAbsolutePath(), dur);
-        else if (f != null) f.delete();
-        current = null;
+        quietStop(c);
+        boolean ok = f != null && f.exists() && f.length() > 0;
+        if (u != null && pending) {
+            try {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Audio.Media.IS_PENDING, 0);
+                c.getContentResolver().update(u, v, null, null);
+                ok = true;
+            } catch (Exception e) { ok = false; }
+        } else if (u != null) ok = true;
+        if (keep && ok) index(c, number, f == null ? "" : f.getAbsolutePath(), u == null ? "" : u.toString(), dur);
+        else {
+            if (f != null) f.delete();
+            if (u != null) try { c.getContentResolver().delete(u, null, null); } catch (Exception ignored) {}
+        }
+        currentFile = null;
+        currentUri = null;
+        currentPending = false;
     }
 
-    private static void quietStop() {
+    private static void quietStop(Context c) {
         active = false;
         try { if (rec != null) rec.stop(); } catch (Exception ignored) {}
         try { if (rec != null) rec.release(); } catch (Exception ignored) {}
         rec = null;
+        try { if (pfd != null) pfd.close(); } catch (Exception ignored) {}
+        pfd = null;
         try { if (tts != null) tts.shutdown(); } catch (Exception ignored) {}
         tts = null;
     }
@@ -108,7 +198,7 @@ final class CallRecorder {
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("recs", 0); }
 
-    private static void index(Context c, String num, String path, long durSec) {
+    private static void index(Context c, String num, String path, String uri, long durSec) {
         try {
             SharedPreferences p = prefs(c);
             JSONObject all = new JSONObject(p.getString("all", "{}"));
@@ -116,6 +206,7 @@ final class CallRecorder {
             if (arr == null) arr = new JSONArray();
             JSONObject o = new JSONObject();
             o.put("path", path);
+            o.put("uri", uri);
             o.put("ts", System.currentTimeMillis());
             o.put("dur", durSec);
             arr.put(o);
@@ -124,7 +215,34 @@ final class CallRecorder {
         } catch (Exception ignored) {}
     }
 
-    /** Recordings for one number, newest last. */
+    /** Every recording, newest first. */
+    static List<Rec> all(Context c) {
+        List<Rec> out = new ArrayList<>();
+        try {
+            JSONObject all = new JSONObject(prefs(c).getString("all", "{}"));
+            Iterator<String> it = all.keys();
+            while (it.hasNext()) {
+                String num = it.next();
+                JSONArray arr = all.optJSONArray(num);
+                if (arr == null) continue;
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    Rec r = new Rec();
+                    r.num = num;
+                    r.path = o.optString("path");
+                    r.uri = o.optString("uri");
+                    r.ts = o.optLong("ts");
+                    r.dur = o.optLong("dur");
+                    out.add(r);
+                }
+            }
+        } catch (Exception ignored) {}
+        out.sort((a, b) -> Long.compare(b.ts, a.ts));
+        return out;
+    }
+
+    /** Recordings for one number, oldest first. */
     static JSONArray forNumber(Context c, String num) {
         try {
             JSONObject all = new JSONObject(prefs(c).getString("all", "{}"));
@@ -133,25 +251,58 @@ final class CallRecorder {
         } catch (Exception e) { return new JSONArray(); }
     }
 
-    static int countForNumber(Context c, String num) { return forNumber(c, num).length(); }
-
-    /** Remove one entry and its file. */
-    static void delete(Context c, String num, String path) {
+    /** Remove one entry and its file/document. */
+    static void delete(Context c, Rec r) {
         try {
             SharedPreferences p = prefs(c);
             JSONObject all = new JSONObject(p.getString("all", "{}"));
-            JSONArray arr = all.optJSONArray(num);
+            JSONArray arr = all.optJSONArray(r.num);
             if (arr != null) {
-                JSONArray keep = new JSONArray();
+                JSONArray keepA = new JSONArray();
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject o = arr.optJSONObject(i);
-                    if (o != null && path.equals(o.optString("path"))) continue;
-                    keep.put(o);
+                    if (o != null && o.optLong("ts") == r.ts
+                            && o.optString("path").equals(r.path) && o.optString("uri").equals(r.uri)) continue;
+                    keepA.put(o);
                 }
-                all.put(num, keep);
+                all.put(r.num, keepA);
                 p.edit().putString("all", all.toString()).apply();
             }
-            new File(path).delete();
+            if (r.isUri()) { try { c.getContentResolver().delete(Uri.parse(r.uri), null, null); } catch (Exception ignored) {} }
+            else if (r.path != null && !r.path.isEmpty()) new File(r.path).delete();
         } catch (Exception ignored) {}
     }
+
+    /** Old signature used by the profile page. */
+    static void delete(Context c, String num, String path) {
+        Rec r = new Rec();
+        r.num = num;
+        r.path = path == null ? "" : path;
+        r.uri = "";
+        r.ts = -1;
+        deleteMatching(c, r);
+    }
+
+    private static void deleteMatching(Context c, Rec r) {
+        try {
+            SharedPreferences p = prefs(c);
+            JSONObject all = new JSONObject(p.getString("all", "{}"));
+            JSONArray arr = all.optJSONArray(r.num);
+            if (arr != null) {
+                JSONArray keepA = new JSONArray();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o != null && o.optString("path").equals(r.path)) {
+                        new File(o.optString("path")).delete();
+                        continue;
+                    }
+                    keepA.put(o);
+                }
+                all.put(r.num, keepA);
+                p.edit().putString("all", all.toString()).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+
+    static ContentResolver resolver(Context c) { return c.getContentResolver(); }
 }

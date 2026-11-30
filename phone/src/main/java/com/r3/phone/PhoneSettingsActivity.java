@@ -200,6 +200,9 @@ public class PhoneSettingsActivity extends Activity {
             T.add(this, rc, T.switchRow(this, R.drawable.ic_volume, 0xFFFF9F0A, com.r3.common.Loc.t("Play a notice to the other party"), "recNotice", true));
             T.add(this, rc, T.switchRow(this, R.drawable.ic_translate, 0xFF0A84FF, com.r3.common.Loc.t("Live translation on the call screen"), "liveTranslate", true));
             T.add(this, rc, T.row(this, R.drawable.ic_dialpad, 0xFF5E5CE6, com.r3.common.Loc.t("In-call buttons"), com.r3.common.Loc.t("Arrange & hide"), this::editInCallButtons));
+            T.add(this, rc, T.row(this, R.drawable.ic_record, 0xFFFF375F, com.r3.common.Loc.t("All recordings"), "",
+                    () -> startActivity(new Intent(this, RecordingsActivity.class))));
+            T.add(this, rc, T.row(this, R.drawable.ic_download, 0xFF30D158, com.r3.common.Loc.t("Save recordings to"), CallRecorder.dirLabel(this), this::pickRecDir));
             TextView resp = G.tv(this, com.r3.common.Loc.t("Recording is a trust: never use it to harm anyone. You are responsible for your recordings before God and the law. Recordings stay on your phone; the app never shares them."), 13, 0xFFFFCC66);
             resp.setPadding(dp(16), dp(10), dp(16), dp(12));
             rc.addView(resp);
@@ -215,10 +218,24 @@ public class PhoneSettingsActivity extends Activity {
                 v -> sp.edit().putInt("thumb", v).apply()));
         T.add(this, ic, T.switchRow(this, R.drawable.ic_call, 0xFF30D158, com.r3.common.Loc.t("Floating call bubble (tap to return)"), "capsule", true));
         boolean canDraw = CallOverlay.canDraw(this);
-        Runnable askOverlay = canDraw ? null : new Runnable() { @Override public void run() {
-            try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse(com.r3.common.Loc.t("package:") + getPackageName()))); }
-            catch (Exception ignored) {}
-        } };
+        Runnable askOverlay = canDraw ? null : () -> {
+            // Sideloaded apps hit Android's "Restricted settings": the overlay
+            // toggle stays blocked until the user removes the restriction from
+            // App info. Guide them instead of sending them to a blocked toggle.
+            new AlertDialog.Builder(this)
+                    .setTitle(com.r3.common.Loc.t("One step first"))
+                    .setMessage(com.r3.common.Loc.t("If the allow switch is blocked (Restricted setting): open App info, tap 'Remove restriction' (or the top-right menu, then 'Allow restricted settings'), then come back here and allow."))
+                    .setPositiveButton(com.r3.common.Loc.t("Open App info"), (d, w) -> {
+                        try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+                        catch (Exception ignored) {}
+                    })
+                    .setNeutralButton(com.r3.common.Loc.t("Continue to the switch"), (d, w) -> {
+                        try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+                        catch (Exception ignored) {}
+                    })
+                    .setNegativeButton(com.r3.common.Loc.t("Cancel"), null)
+                    .show();
+        };
         T.add(this, ic, T.row(this, R.drawable.ic_info, 0xFF5E5CE6, com.r3.common.Loc.t("Display over other apps"), canDraw ? com.r3.common.Loc.t("Allowed") : com.r3.common.Loc.t("Allow"), askOverlay));
         box.addView(ic);
 
@@ -286,9 +303,40 @@ public class PhoneSettingsActivity extends Activity {
         } catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("No photo picker"), Toast.LENGTH_SHORT).show(); }
     }
 
+    /** Folder choices for recordings: private, Music, or a picked folder. */
+    private void pickRecDir() {
+        String[] opts = {
+                com.r3.common.Loc.t("Music / 3R Recordings (recommended)"),
+                com.r3.common.Loc.t("Private app folder"),
+                com.r3.common.Loc.t("Choose a folder...")
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(com.r3.common.Loc.t("Save recordings to"))
+                .setItems(opts, (d, w) -> {
+                    if (w == 0) { sp.edit().putInt("recDirMode", 1).apply(); build(); }
+                    else if (w == 1) { sp.edit().putInt("recDirMode", 0).apply(); build(); }
+                    else {
+                        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 41); }
+                        catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("Unavailable"), Toast.LENGTH_SHORT).show(); }
+                    }
+                })
+                .show();
+    }
+
     @Override
     protected void onActivityResult(int rc, int res, Intent d) {
         super.onActivityResult(rc, res, d);
+        if (rc == 41 && res == RESULT_OK && d != null && d.getData() != null) {
+            try {
+                getContentResolver().takePersistableUriPermission(d.getData(),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                sp.edit().putInt("recDirMode", 2).putString("recDirUri", d.getData().toString()).apply();
+            } catch (Exception e) {
+                Toast.makeText(this, com.r3.common.Loc.t("Could not use this folder"), Toast.LENGTH_SHORT).show();
+            }
+            build();
+            return;
+        }
         if (rc != 31 || res != RESULT_OK || d == null || d.getData() == null) return;
         try {
             int W = getResources().getDisplayMetrics().widthPixels, H = getResources().getDisplayMetrics().heightPixels;

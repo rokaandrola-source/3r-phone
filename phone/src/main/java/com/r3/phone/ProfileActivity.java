@@ -390,53 +390,13 @@ public class ProfileActivity extends Activity {
         return row;
     }
 
-    private android.media.MediaPlayer player;
-    private String playingPath;
-
     private View recordingRow(final org.json.JSONObject o) {
-        final String path = o.optString("path");
-        final String numKey = o.optString("__num");
         long ts = o.optLong("ts");
         long dur = o.optLong("dur");
         String title = new java.text.SimpleDateFormat("d MMM yyyy, h:mm a", java.util.Locale.getDefault()).format(new java.util.Date(ts));
         String durS = String.format(java.util.Locale.US, "%d:%02d", dur / 60, dur % 60);
-        View row = T.row(this, R.drawable.ic_record, 0xFFFF375F, title, durS, () -> togglePlay(path));
-        row.setOnLongClickListener(v -> {
-            new AlertDialog.Builder(this)
-                    .setTitle(com.r3.common.Loc.t("Delete recording?"))
-                    .setPositiveButton(com.r3.common.Loc.t("Delete"), (d, w) -> {
-                        stopPlay();
-                        CallRecorder.delete(this, numKey, path);
-                        recreate();
-                    })
-                    .setNegativeButton(com.r3.common.Loc.t("Cancel"), null)
-                    .show();
-            return true;
-        });
-        return row;
-    }
-
-    private void togglePlay(String path) {
-        if (playingPath != null && playingPath.equals(path)) { stopPlay(); return; }
-        stopPlay();
-        try {
-            player = new android.media.MediaPlayer();
-            player.setDataSource(path);
-            player.prepare();
-            player.start();
-            playingPath = path;
-            player.setOnCompletionListener(p -> stopPlay());
-            Toast.makeText(this, com.r3.common.Loc.t("Playing..."), Toast.LENGTH_SHORT).show();
-        } catch (Exception e) {
-            stopPlay();
-            Toast.makeText(this, com.r3.common.Loc.t("Could not play this recording"), Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void stopPlay() {
-        try { if (player != null) { player.stop(); player.release(); } } catch (Exception ignored) {}
-        player = null;
-        playingPath = null;
+        return T.row(this, R.drawable.ic_record, 0xFFFF375F, title, durS,
+                () -> startActivity(new Intent(this, RecordingsActivity.class)));
     }
 
     private View historyRow(int type, long date, long dur) {

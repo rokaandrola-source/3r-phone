@@ -484,5 +484,24 @@ final class ArDict {
         m.put("Delete recording?", "تحذف التسجيل؟");
         m.put("Playing...", "جاري التشغيل...");
         m.put("Could not play this recording", "تعذر تشغيل هذا التسجيل");
+        m.put("Downloading the translation model (needs internet once)...", "جاري تحميل نموذج الترجمة (يحتاج إنترنت أول مرة فقط)...");
+        m.put("Could not download the translation model. Check the internet and Google Play services, then turn Translate off and on.", "تعذّر تحميل نموذج الترجمة. تأكد من الإنترنت ومن خدمات Google Play، ثم اقفل الترجمة وشغّلها تاني.");
+        m.put("Voice recognition is not available on this device. Install or enable the Google app, then try again.", "خدمة التعرف على الصوت غير متوفرة على هذا الجهاز. ثبّت أو فعّل تطبيق Google ثم حاول مرة أخرى.");
+        m.put("Translation needs microphone permission.", "الترجمة محتاجة إذن الميكروفون.");
+        m.put("One step first", "خطوة واحدة الأول");
+        m.put("If the allow switch is blocked (Restricted setting): open App info, tap 'Remove restriction' (or the top-right menu, then 'Allow restricted settings'), then come back here and allow.", "لو مفتاح السماح مقفول وظهرتلك رسالة «إعداد مقيّد»: افتح «معلومات التطبيق» واضغط «إزالة التقييد» (أو من قائمة النقاط في الأعلى اختر «السماح بالإعدادات المقيّدة»)، وبعدها ارجع هنا واسمح بالإذن.");
+        m.put("Open App info", "فتح معلومات التطبيق");
+        m.put("Continue to the switch", "متابعة للمفتاح");
+        m.put("All recordings", "كل التسجيلات");
+        m.put("Save recordings to", "حفظ التسجيلات في");
+        m.put("Music / 3R Recordings (recommended)", "موسيقى / 3R Recordings (مقترح)");
+        m.put("Private app folder", "مجلد التطبيق الخاص");
+        m.put("Chosen folder", "مجلد مختار");
+        m.put("Choose a folder...", "اختار مجلد...");
+        m.put("Could not use this folder", "تعذر استخدام هذا المجلد");
+        m.put("Search by name or number", "ابحث بالاسم أو الرقم");
+        m.put("No recordings yet", "لا توجد تسجيلات بعد");
+        m.put("Share", "مشاركة");
+        m.put("Open with", "فتح بواسطة");
     }
 }
