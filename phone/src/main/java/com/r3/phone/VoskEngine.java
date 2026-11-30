@@ -32,14 +32,26 @@ final class VoskEngine {
     interface StatusCb { void onStatus(String s); }
     interface LineCb { void onLine(String english, String arabic); }
 
-    private static final String MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip";
-    private static final String MODEL_DIR = "vosk-model-small-en-us-0.15";
+    private static final String MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip";
+    private static final String MODEL_DIR = "vosk-model-en-us-0.22-lgraph";
     private static final Handler H = new Handler(Looper.getMainLooper());
     private static Model model;
     private static boolean working;
     private static com.google.mlkit.nl.translate.Translator tr;
 
     static File modelDir(Context c) { return new File(c.getFilesDir(), "vosk/" + MODEL_DIR); }
+
+    static void dropOld(Context c) {
+        try {
+            File old = new File(c.getFilesDir(), "vosk/vosk-model-small-en-us-0.15");
+            if (old.isDirectory()) deleteRec(old);
+        } catch (Exception ignored) {}
+    }
+    private static void deleteRec(File f) {
+        File[] k = f.listFiles();
+        if (k != null) for (File x : k) deleteRec(x);
+        f.delete();
+    }
 
     static boolean isReady(Context c) {
         File d = modelDir(c);
@@ -56,6 +68,7 @@ final class VoskEngine {
 
     /** Make sure the model is on the phone; onOk runs on the main thread. */
     static void ensure(Activity a, StatusCb status, Runnable onOk) {
+        dropOld(a);
         if (isReady(a)) { H.post(onOk); return; }
         if (working) { post(a, status, com.r3.common.Loc.t("Preparing the voice model...")); return; }
         working = true;
@@ -64,7 +77,7 @@ final class VoskEngine {
                 File base = new File(a.getFilesDir(), "vosk");
                 if (!base.exists()) base.mkdirs();
                 File zip = new File(base, "model.zip");
-                post(a, status, com.r3.common.Loc.t("Downloading the voice model (about 40 MB, one time only)..."));
+                post(a, status, com.r3.common.Loc.t("Downloading the voice model (about 130 MB, one time only)..."));
                 download(zip, (pct) -> post(a, status, com.r3.common.Loc.t("Downloading the voice model (one time only)... ") + pct + "%"));
                 post(a, status, com.r3.common.Loc.t("Unpacking the voice model..."));
                 unzip(zip, base);
@@ -200,7 +213,7 @@ final class VoskEngine {
                 .addOnFailureListener(e -> H.post(() -> { try { lines.onLine(en, ""); } catch (Exception ignored) {} }));
     }
 
-    /** PCM16 mono resample down to 16 kHz by linear interpolation. */
+    /** PCM16 mono resample down to 16 kHz, averaging each window (acts as a low-pass, avoids aliasing). */
     static byte[] downsample(byte[] in, int len, int rate) {
         if (rate <= 16000) {
             byte[] out = new byte[len];
@@ -212,13 +225,10 @@ final class VoskEngine {
         int outSamples = (int) (inSamples / step);
         byte[] out = new byte[outSamples * 2];
         for (int i = 0; i < outSamples; i++) {
-            double pos = i * step;
-            int i0 = (int) pos;
-            int i1 = Math.min(i0 + 1, inSamples - 1);
-            double frac = pos - i0;
-            int s0 = (in[i0*2] & 0xff) | (in[i0*2+1] << 8);
-            int s1 = (in[i1*2] & 0xff) | (in[i1*2+1] << 8);
-            int v = (int) (s0 + (s1 - s0) * frac);
+            int a = (int) (i * step), b = Math.min(inSamples, Math.max(a + 1, (int) ((i + 1) * step)));
+            long sum = 0;
+            for (int j = a; j < b; j++) sum += (short) ((in[j*2] & 0xff) | (in[j*2+1] << 8));
+            int v = (int) (sum / (b - a));
             out[i*2] = (byte) (v & 0xff);
             out[i*2+1] = (byte) ((v >> 8) & 0xff);
         }

@@ -230,7 +230,7 @@ final class CallRecorder {
     // ---------------- WAV engine (call audio helper on) ----------------
 
     private static final int WAV_RATE = 44100;
-    private static final float GAIN = 3.0f;
+    private static final float GAIN = 2.0f;
 
     private static void beginWav(Context c) throws Exception {
         int min = AudioRecord.getMinBufferSize(WAV_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);

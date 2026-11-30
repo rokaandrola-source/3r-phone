@@ -24,7 +24,9 @@ final class LiveTranslate {
     }
 
     private static final int RATE = 16000;
-    private static final float GAIN = 2.0f;
+    private float agc = 4f;
+    private float hpPrevX, hpPrevY;
+    private final java.util.ArrayDeque<String> queue = new java.util.ArrayDeque<>();
     private static final Handler H = new Handler(Looper.getMainLooper());
 
     private Thread capThread;
@@ -63,12 +65,13 @@ final class LiveTranslate {
                     if (running && cb != null) cb.onStatus(com.r3.common.Loc.t("Cannot open the microphone. Close other apps that use it and try again."));
                     return;
                 }
+                try { if (android.media.audiofx.NoiseSuppressor.isAvailable()) android.media.audiofx.NoiseSuppressor.create(mic.getAudioSessionId()); } catch (Exception ignored) {}
                 mic.startRecording();
                 byte[] buf = new byte[4096];
                 while (running) {
                     int n = mic.read(buf, 0, buf.length);
                     if (n <= 0) continue;
-                    applyGain(buf, n);
+                    process(buf, n);
                     if (rec.acceptWaveForm(buf, n)) {
                         String en = VoskEngine.textOf(rec.getResult());
                         if (!en.isEmpty()) translate(en);
@@ -98,22 +101,43 @@ final class LiveTranslate {
         return null;
     }
 
-    private static void applyGain(byte[] buf, int len) {
-        for (int i = 0; i + 1 < len; i += 2) {
-            int v = (buf[i] & 0xff) | (buf[i + 1] << 8);
-            v = (int) (v * GAIN);
+    /** High-pass (120 Hz) then smooth automatic gain toward a healthy level, no hard clipping. */
+    private void process(byte[] buf, int len) {
+        int ns = len / 2;
+        float[] x = new float[ns];
+        float peak = 0;
+        for (int i = 0; i < ns; i++) {
+            float v = (short) ((buf[i*2] & 0xff) | (buf[i*2+1] << 8));
+            float y = 0.955f * (hpPrevY + v - hpPrevX);
+            hpPrevX = v; hpPrevY = y;
+            x[i] = y;
+            peak = Math.max(peak, Math.abs(y));
+        }
+        float want = peak > 30f ? Math.min(12000f / peak, 12f) : agc;
+        agc += (want - agc) * (want < agc ? 0.5f : 0.1f);
+        for (int i = 0; i < ns; i++) {
+            int v = (int) (x[i] * agc);
             if (v > 32767) v = 32767; else if (v < -32768) v = -32768;
-            buf[i] = (byte) (v & 0xff);
-            buf[i + 1] = (byte) ((v >> 8) & 0xff);
+            buf[i*2] = (byte) (v & 0xff);
+            buf[i*2+1] = (byte) ((v >> 8) & 0xff);
         }
     }
 
     private void translate(String en) {
-        if (translating || cb == null) return;
-        translating = true;
+        synchronized (queue) { queue.add(en); }
+        pump();
+    }
+
+    private void pump() {
+        final String en;
+        synchronized (queue) {
+            if (translating || queue.isEmpty() || cb == null) return;
+            en = queue.poll();
+            translating = true;
+        }
         VoskEngine.translator().translate(en)
-                .addOnSuccessListener(ar -> { translating = false; if (running && cb != null) cb.onLine(en, ar); })
-                .addOnFailureListener(e -> translating = false);
+                .addOnSuccessListener(ar -> { translating = false; if (running && cb != null) cb.onLine(en, ar); pump(); })
+                .addOnFailureListener(e -> { translating = false; pump(); });
     }
 
     void stop() {
