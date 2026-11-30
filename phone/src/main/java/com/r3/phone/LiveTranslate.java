@@ -1,25 +1,21 @@
 package com.r3.phone;
 
 import android.app.Activity;
-import android.content.Intent;
-import android.os.Bundle;
-import android.speech.RecognitionListener;
-import android.speech.RecognizerIntent;
-import android.speech.SpeechRecognizer;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
+import android.os.Handler;
+import android.os.Looper;
 
-import com.google.mlkit.nl.translate.TranslateLanguage;
-import com.google.mlkit.nl.translate.Translation;
-import com.google.mlkit.nl.translate.Translator;
-import com.google.mlkit.nl.translate.TranslatorOptions;
-
-import java.util.ArrayList;
-import java.util.Locale;
+import org.vosk.Recognizer;
 
 /**
- * Live English -> Arabic translation during a call. Listens to the microphone
- * (the other party is audible through the speaker) with the on-device speech
- * recognizer and translates finished sentences with the on-device ML Kit
- * model. Everything happens on the phone after the one-time model download.
+ * Live English -> Arabic translation during a call, fully on the phone:
+ * the microphone (the other party is audible through the speaker) feeds the
+ * on-device Vosk recognizer, and finished sentences are translated with the
+ * on-device ML Kit model. The voice model downloads once (about 40 MB) and
+ * the translation model once; after that no internet, no Google app and no
+ * account is needed.
  */
 final class LiveTranslate {
     interface Cb {
@@ -27,9 +23,13 @@ final class LiveTranslate {
         void onStatus(String status);
     }
 
-    private SpeechRecognizer sr;
-    private Translator tr;
-    private boolean running, modelReady, translating;
+    private static final int RATE = 16000;
+    private static final float GAIN = 2.0f;
+    private static final Handler H = new Handler(Looper.getMainLooper());
+
+    private Thread capThread;
+    private volatile boolean running;
+    private boolean translating;
     private Activity act;
     private Cb cb;
 
@@ -38,98 +38,89 @@ final class LiveTranslate {
         act = a;
         cb = c;
         running = true;
-        tr = Translation.getClient(new TranslatorOptions.Builder()
-                .setSourceLanguage(TranslateLanguage.ENGLISH)
-                .setTargetLanguage(TranslateLanguage.ARABIC).build());
-        cb.onStatus(com.r3.common.Loc.t("Downloading the translation model (needs internet once)..."));
-        tr.downloadModelIfNeeded()
-                .addOnSuccessListener(v -> { modelReady = true; if (running) cb.onStatus(com.r3.common.Loc.t("Listening...")); })
-                .addOnFailureListener(e -> { if (running) cb.onStatus(com.r3.common.Loc.t("Could not download the translation model. Check the internet and Google Play services, then turn Translate off and on.")); });
-        if (!SpeechRecognizer.isRecognitionAvailable(act)) {
-            cb.onStatus(com.r3.common.Loc.t("Voice recognition is not available on this device. Install or enable the Google app, then try again."));
-            return;
-        }
-        listen();
+        cb.onStatus(com.r3.common.Loc.t("Preparing translation..."));
+        // Translation model (one-time download, small).
+        VoskEngine.translator().downloadModelIfNeeded()
+                .addOnFailureListener(e -> {
+                    if (running && cb != null) cb.onStatus(com.r3.common.Loc.t("Could not download the translation model. Check the internet and Google Play services, then turn Translate off and on."));
+                });
+        // Voice model (one-time download, about 40 MB), then start listening.
+        VoskEngine.ensure(a,
+                s -> { if (running && cb != null) cb.onStatus(s); },
+                this::listen);
     }
 
     private void listen() {
         if (!running || act == null) return;
-        try {
-            if (!SpeechRecognizer.isRecognitionAvailable(act)) {
-                cb.onStatus(com.r3.common.Loc.t("Voice recognition is not available on this device. Install or enable the Google app, then try again."));
-                return;
-            }
-            if (android.os.Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(act)) {
-                sr = SpeechRecognizer.createOnDeviceSpeechRecognizer(act);
-            } else {
-                sr = SpeechRecognizer.createSpeechRecognizer(act);
-            }
-            sr.setRecognitionListener(new RecognitionListener() {
-                @Override public void onReadyForSpeech(Bundle b) {}
-                @Override public void onBeginningOfSpeech() {}
-                @Override public void onRmsChanged(float r) {}
-                @Override public void onBufferReceived(byte[] b) {}
-                @Override public void onEndOfSpeech() {}
-                @Override public void onEvent(int t, Bundle b) {}
-                @Override public void onPartialResults(Bundle b) {}
-                @Override public void onError(int e) {
-                    if (cb == null) return;
-                    if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                        cb.onStatus(com.r3.common.Loc.t("Translation needs microphone permission."));
-                        return;
-                    }
-                    if (e == SpeechRecognizer.ERROR_AUDIO) {
-                        cb.onStatus(com.r3.common.Loc.t("Cannot hear the call. Turn the speaker on, and stop recording or other apps that use the microphone."));
-                    } else if (e == SpeechRecognizer.ERROR_NETWORK || e == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) {
-                        cb.onStatus(com.r3.common.Loc.t("Voice recognition on this device needs the internet. Check the connection."));
-                    } else if (e == SpeechRecognizer.ERROR_SERVER || e == SpeechRecognizer.ERROR_TOO_MANY_REQUESTS) {
-                        cb.onStatus(com.r3.common.Loc.t("The Google voice service is not answering. Try again in a moment."));
-                    } else if (e == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || e == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) {
-                        cb.onStatus(com.r3.common.Loc.t("English voice recognition is not available on this device."));
-                    }
-                    // No-match and speech-timeout are normal in a quiet call; relisten silently.
-                    relisten();
+        if (cb != null) cb.onStatus(com.r3.common.Loc.t("Listening..."));
+        capThread = new Thread(() -> {
+            Recognizer rec = null;
+            AudioRecord mic = null;
+            try {
+                rec = new Recognizer(VoskEngine.model(act), (float) RATE);
+                mic = openMic();
+                if (mic == null) {
+                    if (running && cb != null) cb.onStatus(com.r3.common.Loc.t("Cannot open the microphone. Close other apps that use it and try again."));
+                    return;
                 }
-                @Override public void onResults(Bundle b) {
-                    ArrayList<String> out = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (out != null && !out.isEmpty()) translate(out.get(0));
-                    relisten();
+                mic.startRecording();
+                byte[] buf = new byte[4096];
+                while (running) {
+                    int n = mic.read(buf, 0, buf.length);
+                    if (n <= 0) continue;
+                    applyGain(buf, n);
+                    if (rec.acceptWaveForm(buf, n)) {
+                        String en = VoskEngine.textOf(rec.getResult());
+                        if (!en.isEmpty()) translate(en);
+                    }
                 }
-            });
-            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.US.toLanguageTag())
-                    .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-                    .putExtra("android.speech.extra.PREFER_OFFLINE", true);
-            sr.startListening(i);
-        } catch (Exception e) {
-            if (cb != null) cb.onStatus(com.r3.common.Loc.t("Voice recognition is not available on this device. Install or enable the Google app, then try again."));
+                String en = VoskEngine.textOf(rec.getFinalResult());
+                if (!en.isEmpty()) translate(en);
+            } catch (Exception e) {
+                if (running && cb != null) cb.onStatus(com.r3.common.Loc.t("Voice recognition failed on this device."));
+            } finally {
+                try { if (mic != null) { mic.stop(); mic.release(); } } catch (Exception ignored) {}
+                try { if (rec != null) rec.close(); } catch (Exception ignored) {}
+            }
+        }, "r3vosk");
+        capThread.start();
+    }
+
+    private AudioRecord openMic() {
+        int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+        for (int src : new int[]{MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.MIC, MediaRecorder.AudioSource.VOICE_COMMUNICATION}) {
+            try {
+                AudioRecord cand = new AudioRecord(src, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, 8192));
+                if (cand.getState() == AudioRecord.STATE_INITIALIZED) return cand;
+                cand.release();
+            } catch (Exception ignored) {}
+        }
+        return null;
+    }
+
+    private static void applyGain(byte[] buf, int len) {
+        for (int i = 0; i + 1 < len; i += 2) {
+            int v = (buf[i] & 0xff) | (buf[i + 1] << 8);
+            v = (int) (v * GAIN);
+            if (v > 32767) v = 32767; else if (v < -32768) v = -32768;
+            buf[i] = (byte) (v & 0xff);
+            buf[i + 1] = (byte) ((v >> 8) & 0xff);
         }
     }
 
-    private void relisten() {
-        if (!running) return;
-        try { if (sr != null) { sr.stopListening(); sr.destroy(); } } catch (Exception ignored) {}
-        sr = null;
-        act.runOnUiThread(this::listen);
-    }
-
     private void translate(String en) {
-        if (!modelReady || translating || tr == null || cb == null) return;
+        if (translating || cb == null) return;
         translating = true;
-        tr.translate(en)
-                .addOnSuccessListener(ar -> { translating = false; if (running) cb.onLine(en, ar); })
+        VoskEngine.translator().translate(en)
+                .addOnSuccessListener(ar -> { translating = false; if (running && cb != null) cb.onLine(en, ar); })
                 .addOnFailureListener(e -> translating = false);
     }
 
     void stop() {
         running = false;
-        try { if (sr != null) { sr.stopListening(); sr.destroy(); } } catch (Exception ignored) {}
-        sr = null;
-        try { if (tr != null) tr.close(); } catch (Exception ignored) {}
-        tr = null;
+        try { if (capThread != null) capThread.join(1500); } catch (Exception ignored) {}
+        capThread = null;
         act = null;
         cb = null;
-        modelReady = false;
     }
 }

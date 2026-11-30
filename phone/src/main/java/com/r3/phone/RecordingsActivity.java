@@ -138,18 +138,43 @@ public class RecordingsActivity extends Activity {
         String durS = String.format(Locale.US, "%d:%02d", r.dur / 60, r.dur % 60);
         View row = T.row(this, R.drawable.ic_record, 0xFFFF375F, title, durS, () -> play(r, label));
         row.setOnLongClickListener(v -> {
-            new AlertDialog.Builder(this)
+            String[] items = {com.r3.common.Loc.t("Translate to Arabic"), com.r3.common.Loc.t("Delete")};
+            new AlertDialog.Builder(this).setItems(items, (d, w) -> {
+                if (w == 0) translateRec(r);
+                else new AlertDialog.Builder(this)
                     .setTitle(com.r3.common.Loc.t("Delete recording?"))
-                    .setPositiveButton(com.r3.common.Loc.t("Delete"), (d, w) -> {
+                    .setPositiveButton(com.r3.common.Loc.t("Delete"), (d2, w2) -> {
                         if (current == r) stopPlayer();
                         CallRecorder.delete(this, r);
                         build();
                     })
                     .setNegativeButton(com.r3.common.Loc.t("Cancel"), null)
                     .show();
+            }).show();
             return true;
         });
         return row;
+    }
+
+    private void translateRec(CallRecorder.Rec r) {
+        final TextView out = G.tv(this, "", 15, 0xFF000000);
+        out.setPadding(dp(20), dp(12), dp(20), dp(12));
+        final TextView st = G.tv(this, "", 13, 0xFF555555);
+        st.setPadding(dp(20), dp(12), dp(20), 0);
+        LinearLayout lay = new LinearLayout(this);
+        lay.setOrientation(LinearLayout.VERTICAL);
+        lay.addView(st);
+        ScrollView sc = new ScrollView(this);
+        sc.addView(out);
+        lay.addView(sc, new LinearLayout.LayoutParams(-1, dp(320)));
+        new AlertDialog.Builder(this).setTitle(com.r3.common.Loc.t("Translation")).setView(lay)
+                .setNegativeButton(com.r3.common.Loc.t("Close"), (d, w) -> VoskEngine.fileJobRunning = false)
+                .setOnCancelListener(d -> VoskEngine.fileJobRunning = false).show();
+        final VoskEngine.StatusCb status = t -> st.setText(t);
+        VoskEngine.translator().downloadModelIfNeeded();
+        VoskEngine.ensure(this, status, () -> VoskEngine.translateWav(this, r, status,
+                (en, ar) -> out.append(en + "\n" + ar + "\n\n"),
+                () -> { if (out.length() == 0) st.setText(com.r3.common.Loc.t("No speech was recognized in this recording.")); else st.setText(com.r3.common.Loc.t("Done")); }));
     }
 
     private String contactName(String num) {

@@ -340,9 +340,10 @@ final class CallRecorder {
         return f;
     }
 
-    /** Move the finished wav into the user's chosen save location and index it. */
-    private static void saveWav(Context c, File wav, long durSec) {
-        String name = "rec-" + System.currentTimeMillis() + ".wav";
+    /** Move the finished wav into the user's chosen save location; optionally index it. */
+    private static void saveWav(Context c, File wav, long durSec, String suffix, boolean doIndex) {
+        long now = System.currentTimeMillis();
+        String name = "rec-" + now + suffix + ".wav";
         int mode = dirMode(c);
         boolean ok = false;
         String path = "", uri = "";
@@ -370,7 +371,7 @@ final class CallRecorder {
                 Uri tree = Uri.parse(pickedTree(c));
                 Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
                 Uri u = DocumentsContract.createDocument(c.getContentResolver(), parent, "audio/wav",
-                        "rec-" + System.currentTimeMillis());
+                        "rec-" + now + suffix);
                 if (u != null) {
                     OutputStream os = c.getContentResolver().openOutputStream(u, "w");
                     copy(wav, os);
@@ -388,7 +389,102 @@ final class CallRecorder {
                 ok = true;
             } catch (Exception ignored) {}
         }
-        if (ok) index(c, number, path, uri, durSec);
+        if (ok && doIndex) index(c, number, path, uri, durSec);
+    }
+
+    // ---------------- post-recording cleanup ----------------
+
+    /**
+     * High-pass filter (removes hum and rumble), adaptive noise gate (quiets
+     * the hiss between sentences), gentle compression (evens loud and quiet
+     * voices) and loudness normalization with peak limiting. Returns the
+     * cleaned wav file, or null if processing failed.
+     */
+    private static File enhanceCopy(Context c, File wav) {
+        try {
+            java.io.FileInputStream fis = new java.io.FileInputStream(wav);
+            byte[] all = new byte[(int) wav.length()];
+            int got = 0;
+            while (got < all.length) { int n = fis.read(all, got, all.length - got); if (n <= 0) break; got += n; }
+            fis.close();
+            if (got <= 44) return null;
+            int samples = (got - 44) / 2;
+            float[] x = new float[samples];
+            for (int i = 0; i < samples; i++) {
+                x[i] = (short) ((all[44 + i*2] & 0xff) | (all[45 + i*2] << 8));
+            }
+            float[] y = enhance(x);
+            File dir = new File(c.getCacheDir(), "recordings");
+            if (!dir.exists()) dir.mkdirs();
+            File out = new File(dir, "proc-" + System.currentTimeMillis() + ".wav");
+            FileOutputStream fos = new FileOutputStream(out);
+            fos.write(new byte[44]);
+            byte[] b = new byte[y.length * 2];
+            for (int i = 0; i < y.length; i++) {
+                int v = (int) y[i];
+                if (v > 32767) v = 32767; else if (v < -32768) v = -32768;
+                b[i*2] = (byte) (v & 0xff);
+                b[i*2+1] = (byte) ((v >> 8) & 0xff);
+            }
+            fos.write(b);
+            fos.close();
+            patchWavHeader(out);
+            return out;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static float[] enhance(float[] x) {
+        int n = x.length;
+        if (n == 0) return x;
+        // 1. high-pass at 90 Hz: kills hum, rumble and handling noise
+        double rc = 1.0 / (2 * Math.PI * 90.0);
+        double dt = 1.0 / WAV_RATE;
+        double a = rc / (rc + dt);
+        float[] y = new float[n];
+        float prevX = 0, prevY = 0;
+        for (int i = 0; i < n; i++) {
+            float xi = x[i];
+            y[i] = (float) (a * (prevY + xi - prevX));
+            prevX = xi; prevY = y[i];
+        }
+        // 2. estimate the noise floor from 20 ms window RMS values (20th percentile)
+        int win = WAV_RATE / 50;
+        int nw = Math.max(1, n / win);
+        float[] rms = new float[nw];
+        for (int w = 0; w < nw; w++) {
+            double s2 = 0;
+            int end = Math.min((w + 1) * win, n);
+            for (int i = w * win; i < end; i++) s2 += y[i] * y[i];
+            rms[w] = (float) Math.sqrt(s2 / Math.max(1, end - w * win));
+        }
+        java.util.Arrays.sort(rms);
+        float floor = rms[Math.min(nw - 1, nw / 5)];
+        float gate = Math.max(floor * 1.8f, 60f);
+        // 3. gate + gentle 3:1 compression above -9 dBFS, smoothed
+        float env = 0, g = 1f;
+        float thr = 12000f;
+        for (int i = 0; i < n; i++) {
+            float ax = Math.abs(y[i]);
+            env = Math.max(ax, env * 0.9995f);
+            float target = env < gate ? 0.15f : 1f;
+            if (env > thr) target *= (float) (thr * Math.pow(env / thr, 1.0 / 3.0) / env);
+            g += (target - g) * (target < g ? 0.01f : 0.0005f);
+            y[i] *= g;
+        }
+        // 4. loudness normalization toward -17 dBFS RMS, gain capped at 12 dB
+        double s2 = 0;
+        for (float v : y) s2 += v * v;
+        float rmsAll = (float) Math.sqrt(s2 / n);
+        if (rmsAll > 1f) {
+            float gain = Math.min(4600f / rmsAll, 4f);
+            float peak = 0;
+            for (float v : y) peak = Math.max(peak, Math.abs(v));
+            if (peak * gain > 31000f) gain = 31000f / peak;
+            for (int i = 0; i < n; i++) y[i] *= gain;
+        }
+        return y;
     }
 
     private static void copy(File in, OutputStream os) throws Exception {
@@ -414,7 +510,16 @@ final class CallRecorder {
             tts = null;
             File wav = finishWav();
             boolean ok = wav != null && wav.exists() && wav.length() > 44;
-            if (keep && ok) saveWav(c, wav, dur);
+            if (keep && ok) {
+                File clean = enhanceCopy(c, wav);
+                if (clean != null) {
+                    saveWav(c, clean, dur, "", true);       // cleaned version is what he sees
+                    saveWav(c, wav, dur, "-orig", false);    // untouched original kept alongside
+                    clean.delete();
+                } else {
+                    saveWav(c, wav, dur, "", true);
+                }
+            }
             if (wav != null) wav.delete();
             return;
         }
