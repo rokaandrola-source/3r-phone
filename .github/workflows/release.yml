@@ -1,0 +1,90 @@
+name: release
+
+# Tag a release:  git tag v2027.8 && git push --tags
+# Builds both APKs, publishes a GitHub Release, and refreshes the
+# update feeds in docs/ (served by GitHub Pages).
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK parts
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Decode official keystore
+        run: |
+          mkdir -p keystore
+          echo "${{ secrets.R3_KEYSTORE_B64 }}" | base64 -d > keystore/r3phone.jks
+
+      - name: Build both apps
+        env:
+          R3_STORE_PASS: ${{ secrets.R3_STORE_PASS }}
+          R3_KEY_ALIAS: ${{ secrets.R3_KEY_ALIAS }}
+          R3_KEY_PASS: ${{ secrets.R3_KEY_PASS }}
+        run: gradle :phone:assembleRelease :contacts:assembleRelease --no-daemon
+
+      - name: Stage APKs
+        run: |
+          cp phone/build/outputs/apk/release/phone-release.apk 3R_Phone.apk
+          cp contacts/build/outputs/apk/release/contacts-release.apk 3R_Contacts.apk
+
+      - name: Refresh update feeds
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          PHONE_SHA=$(sha256sum 3R_Phone.apk | cut -d' ' -f1)
+          CONTACTS_SHA=$(sha256sum 3R_Contacts.apk | cut -d' ' -f1)
+          PHONE_VC=$(grep -oP 'versionCode \K[0-9]+' phone/build.gradle)
+          PHONE_VN=$(grep -oP "versionName '\K[^']+" phone/build.gradle)
+          CON_VC=$(grep -oP 'versionCode \K[0-9]+' contacts/build.gradle)
+          CON_VN=$(grep -oP "versionName '\K[^']+" contacts/build.gradle)
+          python3 - "$TAG" "$REPO" "$PHONE_SHA" "$PHONE_VC" "$PHONE_VN" "$CONTACTS_SHA" "$CON_VC" "$CON_VN" <<'EOF'
+          import json, sys
+          tag, repo, psha, pvc, pvn, csha, cvc, cvn = sys.argv[1:9]
+          base = "https://github.com/%s/releases/download/%s" % (repo, tag)
+          json.dump({"versionCode": int(pvc), "versionName": pvn,
+                     "apkUrl": base + "/3R_Phone.apk",
+                     "notes": "", "sha256": psha, "mandatory": False},
+                    open("docs/update.json", "w"), indent=2)
+          json.dump({"versionCode": int(cvc), "versionName": cvn,
+                     "apkUrl": base + "/3R_Contacts.apk",
+                     "notes": "", "sha256": csha, "mandatory": False},
+                    open("docs/update-contacts.json", "w"), indent=2)
+          EOF
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            3R_Phone.apk
+            3R_Contacts.apk
+          generate_release_notes: true
+
+      - name: Commit updated feeds
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: update feeds for ${{ github.ref_name }}"
+          file_pattern: docs/update.json docs/update-contacts.json

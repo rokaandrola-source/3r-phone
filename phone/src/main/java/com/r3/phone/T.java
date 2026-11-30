@@ -1,0 +1,193 @@
+package com.r3.phone;
+
+import com.r3.common.Loc;
+
+import android.app.ActivityManager;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.Switch;
+import android.widget.TextView;
+
+import com.r3.common.G;
+
+/** Theme (glass / dark / black + accent colour) and small UI builders shared by every screen. */
+public final class T {
+    public interface IntCb { void on(int v); }
+
+    public static final int[] ACCENTS = {0xFF0A84FF, 0xFF30D158, 0xFFFF375F, 0xFFFF9F0A, 0xFFBF5AF2, 0xFF64D2FF};
+    public static final String[] ACCENT_NAMES = {com.r3.common.Loc.t("Blue"), com.r3.common.Loc.t("Green"), com.r3.common.Loc.t("Pink"), com.r3.common.Loc.t("Orange"), com.r3.common.Loc.t("Purple"), com.r3.common.Loc.t("Cyan")};
+    public static final int[] PALETTE = {0xFF6C7BD6, 0xFF8E6CD6, 0xFFD66C9E, 0xFFD6926C, 0xFF4FB3A6, 0xFF5A9BD6};
+
+    private T() {}
+
+    /** True on old / low-memory phones: animations are reduced to keep everything smooth. */
+    public static boolean lite(Context c) {
+        try { return ((ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).isLowRamDevice(); }
+        catch (Exception e) { return false; }
+    }
+
+    public static SharedPreferences sp(Context c) { return c.getSharedPreferences("phone", 0); }
+    public static int mode(Context c) { return sp(c).getInt("theme", 0); }
+    public static String sig(Context c) { return mode(c) + "/" + sp(c).getInt("accent", 0); }
+
+    public static int accent(Context c) {
+        int i = sp(c).getInt("accent", 0);
+        return ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, i))];
+    }
+
+    public static int lighten(int col, float f) {
+        int r = (col >> 16) & 255, g = (col >> 8) & 255, b = col & 255;
+        r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f;
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    public static Drawable accentBg(Context c, float r) {
+        int a = accent(c);
+        return G.grad(c, r, new int[]{lighten(a, 0.28f), a}, 0x99FFFFFF);
+    }
+
+    public static Drawable card(Context c, float r) {
+        return mode(c) == 0 ? G.glass(c, r) : G.grad(c, r, new int[]{0x2EFFFFFF, 0x14FFFFFF}, 0x33FFFFFF);
+    }
+
+    /** Dark overlay painted over the wallpaper (none in glass mode). */
+    public static int overlay(Context c) {
+        int m = mode(c);
+        if (m == 0) return 0x22000000;
+        if (m == 2) return 0xFF000000;
+        int a = accent(c);
+        int r = (0x0B * 9 + ((a >> 16) & 255)) / 10, g = (0x10 * 9 + ((a >> 8) & 255)) / 10, b = (0x1A * 9 + (a & 255)) / 10;
+        return 0xF2000000 | (r << 16) | (g << 8) | b;
+    }
+
+    public static void root(Context c, View v) { v.setBackgroundColor(overlay(c)); }
+
+    public static ImageView icon(Context c, int res, int sizeDp, int color) {
+        ImageView iv = new ImageView(c);
+        iv.setImageResource(res);
+        iv.setColorFilter(color);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(G.dp(c, sizeDp), G.dp(c, sizeDp)));
+        return iv;
+    }
+
+    /** Round/squircle button with a vector icon centred in it. */
+    public static FrameLayout badge(Context c, int res, int boxDp, int iconDp, Drawable bg, int color) {
+        FrameLayout f = new FrameLayout(c);
+        f.setBackground(bg);
+        ImageView iv = new ImageView(c);
+        iv.setImageResource(res);
+        iv.setColorFilter(color);
+        f.addView(iv, new FrameLayout.LayoutParams(G.dp(c, iconDp), G.dp(c, iconDp), Gravity.CENTER));
+        f.setLayoutParams(new LinearLayout.LayoutParams(G.dp(c, boxDp), G.dp(c, boxDp)));
+        return f;
+    }
+
+    // ---------- settings-style builders ----------
+    public static TextView section(Context c, String t) {
+        String x = com.r3.common.Loc.t(t);
+        TextView v = G.tv(c, com.r3.common.Loc.isAr() ? x : x.toUpperCase(), 12, 0xB3FFFFFF);
+        v.setPadding(G.dp(c, 8), G.dp(c, 18), 0, G.dp(c, 6));
+        return v;
+    }
+
+    public static LinearLayout group(Context c) {
+        LinearLayout g = new LinearLayout(c);
+        g.setOrientation(LinearLayout.VERTICAL);
+        g.setBackground(card(c, 22));
+        return g;
+    }
+
+    public static void add(Context c, LinearLayout g, View v) {
+        if (g.getChildCount() > 0) {
+            View d = new View(c);
+            d.setBackgroundColor(0x22FFFFFF);
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, 1);
+            dl.leftMargin = G.dp(c, 56);
+            g.addView(d, dl);
+        }
+        g.addView(v);
+    }
+
+    private static View iconBox(Context c, int res, int color) {
+        FrameLayout f = badge(c, res, 30, 18, G.round(c, 8, color), 0xFFFFFFFF);
+        return f;
+    }
+
+    public static View row(Context c, int res, int color, String title, String value, Runnable r) {
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(G.dp(c, 14), G.dp(c, 12), G.dp(c, 14), G.dp(c, 12));
+        row.addView(iconBox(c, res, color));
+        TextView t = G.tv(c, title, 16, 0xFFFFFFFF);
+        t.setPadding(G.dp(c, 14), 0, G.dp(c, 6), 0);
+        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (value != null && !value.isEmpty()) {
+            TextView v = G.tv(c, value, 14, 0xCCFFFFFF);
+            v.setSingleLine(true);
+            row.addView(v);
+        }
+        if (r != null) {
+            row.addView(icon(c, R.drawable.ic_chevron, 20, 0x99FFFFFF));
+            row.setOnClickListener(v -> r.run());
+        }
+        return row;
+    }
+
+    public static View switchRow(Context c, int res, int color, String title, String key, boolean def) {
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(G.dp(c, 14), G.dp(c, 8), G.dp(c, 14), G.dp(c, 8));
+        row.addView(iconBox(c, res, color));
+        TextView t = G.tv(c, title, 16, 0xFFFFFFFF);
+        t.setPadding(G.dp(c, 14), 0, G.dp(c, 6), 0);
+        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        Switch sw = new Switch(c);
+        sw.setChecked(sp(c).getBoolean(key, def));
+        sw.setThumbTintList(ColorStateList.valueOf(0xFFFFFFFF));
+        sw.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{accent(c), 0x66FFFFFF}));
+        sw.setOnCheckedChangeListener((b, on) -> sp(c).edit().putBoolean(key, on).apply());
+        row.addView(sw);
+        row.setOnClickListener(v -> sw.toggle());
+        return row;
+    }
+
+    public static View segment(Context c, String title, String[] opts, int cur, IntCb cb) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(G.dp(c, 14), G.dp(c, 10), G.dp(c, 14), G.dp(c, 12));
+        if (title != null) {
+            TextView t = G.tv(c, title, 15, 0xFFFFFFFF);
+            t.setPadding(0, 0, 0, G.dp(c, 8));
+            box.addView(t);
+        }
+        LinearLayout row = new LinearLayout(c);
+        row.setPadding(G.dp(c, 3), G.dp(c, 3), G.dp(c, 3), G.dp(c, 3));
+        row.setBackground(G.round(c, 14, 0x33000000));
+        final TextView[] pills = new TextView[opts.length];
+        for (int i = 0; i < opts.length; i++) {
+            final int idx = i;
+            TextView p = G.tv(c, opts[i], 13, 0xFFFFFFFF);
+            p.setGravity(Gravity.CENTER);
+            p.setSingleLine(true);
+            p.setPadding(G.dp(c, 4), G.dp(c, 9), G.dp(c, 4), G.dp(c, 9));
+            p.setBackground(i == cur ? accentBg(c, 11) : null);
+            p.setOnClickListener(v -> {
+                for (int k = 0; k < pills.length; k++) pills[k].setBackground(k == idx ? accentBg(c, 11) : null);
+                cb.on(idx);
+            });
+            pills[i] = p;
+            row.addView(p, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        box.addView(row);
+        return box;
+    }
+}

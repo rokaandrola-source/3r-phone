@@ -1,0 +1,363 @@
+package com.r3.phone;
+
+import com.r3.common.Loc;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.telecom.Call;
+import android.telecom.CallAudioState;
+import android.telecom.VideoProfile;
+import android.view.DisplayCutout;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.WindowManager;
+import android.view.animation.LinearInterpolator;
+import android.view.animation.OvershootInterpolator;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.r3.common.G;
+
+import java.util.List;
+import java.util.Locale;
+
+/** Floating call UI over other apps: incoming pop-up, draggable thumb buttons, and the Dynamic-Island-style call capsule. */
+final class CallOverlay {
+    private static final Handler H = new Handler(Looper.getMainLooper());
+    private static View popup, thumb, capsule;
+    private static TextView capsuleTime;
+    private static ImageView capsuleMic;
+    private static final Runnable TICK = new Runnable() {
+        @Override public void run() {
+            Call c = GlassInCallService.current;
+            if (capsule != null && capsuleTime != null && c != null) {
+                if (c.getState() == Call.STATE_ACTIVE) {
+                    long s = Math.max(0, (System.currentTimeMillis() - c.getDetails().getConnectTimeMillis()) / 1000);
+                    capsuleTime.setText(String.format(Locale.US, com.r3.common.Loc.t("%d:%02d"), s / 60, s % 60));
+                    capsuleTime.setTextColor(0xFF30D158);
+                } else if (c.getState() == Call.STATE_HOLDING) { capsuleTime.setText(com.r3.common.Loc.t("Hold")); capsuleTime.setTextColor(0xFFFFB300); }
+                else { capsuleTime.setText(com.r3.common.Loc.t("Calling")); capsuleTime.setTextColor(0xFF30D158); }
+                GlassInCallService svc = GlassInCallService.inst;
+                CallAudioState as = svc == null ? null : svc.getCallAudioState();
+                if (as != null && as.isMuted()) capsuleTime.setText(capsuleTime.getText() + " \ud83d\udd07");
+                H.postDelayed(this, 1000);
+            }
+        }
+    };
+
+    private CallOverlay() {}
+
+    static boolean canDraw(Context c) { return Settings.canDrawOverlays(c); }
+
+    private static WindowManager wm(Context c) { return (WindowManager) c.getSystemService(Context.WINDOW_SERVICE); }
+
+    private static WindowManager.LayoutParams lp(int w, int h, int gravity, int x, int y, boolean noLimits) {
+        int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+        if (noLimits) flags |= WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, h, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, flags, PixelFormat.TRANSLUCENT);
+        p.gravity = gravity;
+        p.x = x;
+        p.y = y;
+        if (Build.VERSION.SDK_INT >= 30) p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        else if (Build.VERSION.SDK_INT >= 28) p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        return p;
+    }
+
+    private static void remove(Context c, View v) {
+        if (v == null) return;
+        try { wm(c).removeView(v); } catch (Exception ignored) {}
+    }
+
+    private static void openCallScreen(Context c) { GlassInCallService.returnToCall(c); }
+
+    // ---------------- incoming pop-up ----------------
+    static void showIncoming(Context ctx, Call call) {
+        final Context c = ctx.getApplicationContext();
+        hideIncoming(c);
+        String num = GlassInCallService.numberOf(call);
+        ContactsCache.C ct = ContactsCache.find(num);
+        String name = ct != null ? ct.name : G.name(c, num);
+        Relations.R rel = Relations.of(c, ct == null ? -1 : ct.id, num);
+
+        FrameLayout wrap = new FrameLayout(c);
+        wrap.setPadding(G.dp(c, 10), 0, G.dp(c, 10), 0);
+        LinearLayout card = new LinearLayout(c);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(G.dp(c, 12), G.dp(c, 10), G.dp(c, 12), G.dp(c, 10));
+        card.setBackground(G.grad(c, 30, new int[]{0xF0243263, 0xF0161F42}, rel == null ? 0x55FFFFFF : rel.color));
+        card.setElevation(G.dp(c, 8));
+        AvatarView av = new AvatarView(c, 52);
+        av.bind(name, ct == null ? null : ct.photo, num);
+        av.setRelation(rel);
+        card.addView(av);
+        LinearLayout mid = new LinearLayout(c);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        mid.setPadding(G.dp(c, 12), 0, G.dp(c, 8), 0);
+        TextView n = G.tv(c, name.isEmpty() ? (num.isEmpty() ? com.r3.common.Loc.t("Unknown") : num) : name, 17, 0xFFFFFFFF);
+        n.setTypeface(com.r3.common.Loc.bold());
+        n.setSingleLine(true);
+        n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        mid.addView(n);
+        String simTxt = SimInfo.describe(c, call);
+        mid.addView(G.tv(c, (rel == null ? com.r3.common.Loc.t("Incoming call") : com.r3.common.Loc.t("Incoming call  \u2022  ") + rel.en)
+                + (simTxt.isEmpty() ? "" : com.r3.common.Loc.t("  \u2022  ") + simTxt), 13, 0xCCFFFFFF));
+        card.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
+        View dec = T.badge(c, R.drawable.ic_call_end, 46, 22, G.circle(0xFFFF3B30), 0xFFFFFFFF);
+        dec.setOnClickListener(v -> { try { call.reject(false, null); } catch (Exception ignored) {} });
+        card.addView(dec);
+        View ans = T.badge(c, R.drawable.ic_call, 46, 22, G.circle(0xFF30D158), 0xFFFFFFFF);
+        ((LinearLayout.LayoutParams) ans.getLayoutParams()).leftMargin = G.dp(c, 12);
+        ans.setOnClickListener(v -> {
+            try { call.answer(VideoProfile.STATE_AUDIO_ONLY); } catch (Exception ignored) {}
+            hideIncoming(c);
+        });
+        card.addView(ans);
+        wrap.addView(card, new FrameLayout.LayoutParams(-1, -2));
+
+        final float[] sy = new float[1];
+        card.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { sy[0] = e.getRawY(); return true; }
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                if (sy[0] - e.getRawY() > G.dp(c, 40)) hidePopupOnly(c);          // swipe up: hide, keep ringing
+                else { openCallScreen(c); hideIncoming(c); }
+                return true;
+            }
+            return true;
+        });
+        try {
+            wm(c).addView(wrap, lp(-1, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, G.dp(c, 34), false));
+            popup = wrap;
+        } catch (Exception ignored) {}
+    }
+
+    private static void hidePopupOnly(Context c) { remove(c, popup); popup = null; }
+
+    static void hideIncoming(Context ctx) {
+        Context c = ctx.getApplicationContext();
+        hidePopupOnly(c);
+        remove(c, thumb);
+        thumb = null;
+    }
+
+    // ---------------- thumb-reach answer / decline (long-press to drag anywhere) ----------------
+    static class DragGroup extends LinearLayout {
+        interface L { void move(float rawX, float rawY); void drop(float rawX, float rawY); }
+
+        private final L l;
+        private final Handler h = new Handler(Looper.getMainLooper());
+        private final int slop;
+        private boolean pending, dragging;
+        private float dx, dy;
+        private final Runnable longPress = new Runnable() {
+            @Override public void run() {
+                if (!pending) return;
+                pending = false;
+                dragging = true;
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                animate().scaleX(1.12f).scaleY(1.12f).setDuration(120).start();
+            }
+        };
+
+        DragGroup(Context c, L l) {
+            super(c);
+            this.l = l;
+            slop = ViewConfiguration.get(c).getScaledTouchSlop();
+        }
+
+        @Override public boolean onInterceptTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    dx = e.getRawX();
+                    dy = e.getRawY();
+                    pending = true;
+                    dragging = false;
+                    h.postDelayed(longPress, 350);
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (pending && (Math.abs(e.getRawX() - dx) > slop || Math.abs(e.getRawY() - dy) > slop)) {
+                        pending = false;
+                        h.removeCallbacks(longPress);
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    pending = false;
+                    h.removeCallbacks(longPress);
+                    break;
+            }
+            return dragging;
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if (!dragging) return true;
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_MOVE:
+                    l.move(e.getRawX(), e.getRawY());
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    dragging = false;
+                    animate().scaleX(1f).scaleY(1f).setDuration(140).start();
+                    l.drop(e.getRawX(), e.getRawY());
+                    break;
+            }
+            return true;
+        }
+    }
+
+    static void showThumb(Context ctx, Call call) {
+        final Context c = ctx.getApplicationContext();
+        int side = T.sp(c).getInt("thumb", 0);              // 0 off, 1 right, 2 left
+        if (side == 0) return;
+        remove(c, thumb);
+        final int sw = c.getResources().getDisplayMetrics().widthPixels, sh = c.getResources().getDisplayMetrics().heightPixels;
+
+        final WindowManager.LayoutParams[] pp = new WindowManager.LayoutParams[1];
+        final DragGroup[] holder = new DragGroup[1];
+        DragGroup col = new DragGroup(c, new DragGroup.L() {
+            @Override public void move(float rx, float ry) {
+                pp[0].x = (int) (rx - holder[0].getWidth() / 2f);
+                pp[0].y = (int) (ry - holder[0].getHeight() / 2f);
+                try { wm(c).updateViewLayout(holder[0], pp[0]); } catch (Exception ignored) {}
+            }
+
+            @Override public void drop(float rx, float ry) {
+                boolean left = rx < sw / 2f;
+                int margin = G.dp(c, 6);
+                pp[0].x = left ? margin : sw - holder[0].getWidth() - margin;
+                pp[0].y = Math.max(G.dp(c, 60), Math.min(sh - holder[0].getHeight() - G.dp(c, 60), pp[0].y));
+                T.sp(c).edit().putInt("thumb", left ? 2 : 1).putInt("thumbY", pp[0].y).apply();
+                try { wm(c).updateViewLayout(holder[0], pp[0]); } catch (Exception ignored) {}
+            }
+        });
+        holder[0] = col;
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setPadding(G.dp(c, 8), G.dp(c, 8), G.dp(c, 8), G.dp(c, 8));
+        col.setBackground(G.grad(c, 40, new int[]{0xCC243263, 0xCC161F42}, 0x55FFFFFF));
+        View ans = T.badge(c, R.drawable.ic_call, 62, 30, G.circle(0xFF30D158), 0xFFFFFFFF);
+        ans.setOnClickListener(v -> {
+            try { call.answer(VideoProfile.STATE_AUDIO_ONLY); } catch (Exception ignored) {}
+            hideIncoming(c);
+        });
+        col.addView(ans);
+        View dec = T.badge(c, R.drawable.ic_call_end, 46, 22, G.circle(0xFFFF3B30), 0xFFFFFFFF);
+        ((LinearLayout.LayoutParams) dec.getLayoutParams()).topMargin = G.dp(c, 12);
+        dec.setOnClickListener(v -> { try { call.reject(false, null); } catch (Exception ignored) {} });
+        col.addView(dec);
+
+        col.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int w = col.getMeasuredWidth();
+        int x = side == 2 ? G.dp(c, 6) : sw - w - G.dp(c, 6);
+        int y = T.sp(c).getInt("thumbY", (int) (sh * 0.52f));
+        WindowManager.LayoutParams p = lp(-2, -2, Gravity.TOP | Gravity.START, x, y, false);
+        pp[0] = p;
+        try { wm(c).addView(col, p); thumb = col; } catch (Exception ignored) {}
+    }
+
+    // ---------------- floating call bubble (drag it anywhere, tap to return) ----------------
+    static void sync(Context ctx) {
+        final Context c = ctx.getApplicationContext();
+        Call call = GlassInCallService.current;
+        boolean want = call != null && canDraw(c) && T.sp(c).getBoolean("capsule", true) && !InCallActivity.visible
+                && call.getState() != Call.STATE_RINGING && call.getState() != Call.STATE_DISCONNECTED;
+        if (!want) { hideCapsule(c); return; }
+        if (capsule != null) return;
+
+        final int sw = c.getResources().getDisplayMetrics().widthPixels, sh = c.getResources().getDisplayMetrics().heightPixels;
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        FrameLayout dot = T.badge(c, R.drawable.ic_call, 50, 24, G.grad(c, 25, new int[]{0xFF4CE07A, 0xFF1F9E47}, 0x88FFFFFF), 0xFFFFFFFF);
+        dot.setElevation(G.dp(c, 6));
+        col.addView(dot);
+        capsuleMic = T.icon(c, R.drawable.ic_mic_off, 12, 0xFFFF453A);
+        capsuleMic.setVisibility(View.GONE);
+        capsuleTime = G.tv(c, "0:00", 11, 0xFFFFFFFF);
+        capsuleTime.setTypeface(com.r3.common.Loc.bold());
+        capsuleTime.setGravity(Gravity.CENTER);
+        capsuleTime.setPadding(G.dp(c, 7), G.dp(c, 2), G.dp(c, 7), G.dp(c, 2));
+        capsuleTime.setBackground(G.round(c, 9, 0xCC000000));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+        tl.topMargin = G.dp(c, 3);
+        col.addView(capsuleTime, tl);
+        col.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+
+        final WindowManager.LayoutParams p = lp(-2, -2, Gravity.TOP | Gravity.START,
+                T.sp(c).getInt("bubX", sw - col.getMeasuredWidth() - G.dp(c, 6)),
+                T.sp(c).getInt("bubY", (int) (sh * 0.28f)), false);
+        final int slop = ViewConfiguration.get(c).getScaledTouchSlop();
+        final float[] st = new float[5];
+        col.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    st[0] = e.getRawX(); st[1] = e.getRawY(); st[2] = p.x; st[3] = p.y; st[4] = 0;
+                    v.animate().scaleX(0.9f).scaleY(0.9f).setDuration(80).start();
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float dx = e.getRawX() - st[0], dy = e.getRawY() - st[1];
+                    if (Math.abs(dx) > slop || Math.abs(dy) > slop) st[4] = 1;
+                    if (st[4] == 1) {
+                        p.x = (int) Math.max(0, Math.min(sw - v.getWidth(), st[2] + dx));
+                        p.y = (int) Math.max(0, Math.min(sh - v.getHeight(), st[3] + dy));
+                        try { wm(c).updateViewLayout(v, p); } catch (Exception ignored) {}
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                    if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                        if (st[4] == 0) {
+                            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+                            openCallScreen(c);
+                        } else {
+                            int mid = p.x + v.getWidth() / 2;
+                            p.x = mid < sw / 2 ? G.dp(c, 6) : sw - v.getWidth() - G.dp(c, 6);
+                            T.sp(c).edit().putInt("bubX", p.x).putInt("bubY", p.y).apply();
+                            try { wm(c).updateViewLayout(v, p); } catch (Exception ignored) {}
+                        }
+                    }
+                    return true;
+            }
+            return true;
+        });
+        try {
+            col.setScaleX(0.3f);
+            col.setScaleY(0.3f);
+            col.setAlpha(0f);
+            wm(c).addView(col, p);
+            capsule = col;
+            col.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(280).setInterpolator(new OvershootInterpolator(1.2f)).start();
+            H.removeCallbacks(TICK);
+            H.post(TICK);
+        } catch (Exception ignored) {}
+    }
+
+    static void hideCapsule(Context ctx) {
+        final Context c = ctx.getApplicationContext();
+        H.removeCallbacks(TICK);
+        final View v = capsule;
+        capsule = null;
+        if (v == null) return;
+        v.animate().scaleX(0.3f).scaleY(0.3f).alpha(0f).setDuration(200).withEndAction(() -> remove(c, v)).start();
+    }
+
+    static void hideAll(Context c) { hideIncoming(c); hideCapsule(c); }
+}

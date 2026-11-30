@@ -1,0 +1,337 @@
+package com.r3.phone;
+
+import com.r3.common.Loc;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.r3.common.G;
+import com.r3.common.Updater;
+
+/** About page: a designed developer card, a typed greeting, feature cards and one-tap contact actions. */
+public class AboutActivity extends Activity {
+    @Override protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(com.r3.common.Loc.wrap(base));
+    }
+
+
+    private static final String[] LINES_EN = {
+            "Hi, I'm Mohamed.",
+            "I build apps that feel alive.",
+            "Every pixel is a small promise.",
+            "Thanks for choosing 3R Phone."};
+    private static final String[] LINES_AR = {
+            "\u0623\u0647\u0644\u0627\u064b\u060c \u0623\u0646\u0627 \u0645\u062d\u0645\u062f.",
+            "\u0623\u0646\u0627 \u0628\u0628\u0646\u064a \u062a\u0637\u0628\u064a\u0642\u0627\u062a \u062d\u0627\u0633\u0651\u0629 \u0628\u0627\u0644\u062d\u064a\u0627\u0629.",
+            "\u0643\u0644 \u062a\u0641\u0635\u064a\u0644\u0629 \u0641\u064a\u0647\u0627 \u0648\u0639\u062f \u0635\u063a\u064a\u0631.",
+            "\u0634\u0643\u0631\u0627\u064b \u0625\u0646\u0643 \u0627\u062e\u062a\u0631\u062a 3R Phone."};
+
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private TextView typed;
+    private int line = 0, pos = 0, taps = 0;
+
+    private final Runnable typer = new Runnable() {
+        @Override public void run() {
+            String s = com.r3.common.Loc.isAr() ? LINES_AR[line] : LINES_EN[line];
+            if (pos >= s.length()) {
+                h.postDelayed(() -> { pos = 0; line = (line + 1) % LINES_EN.length; typed.setText(""); h.post(typer); }, 1800);
+                return;
+            }
+            pos++;
+            typed.setText(s.substring(0, pos));
+            h.postDelayed(this, 42);
+        }
+    };
+
+    private int dp(float v) { return G.dp(this, v); }
+
+    private android.graphics.Bitmap devBmp() {
+        return android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.dev_photo);
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        G.style(this);
+        FrameLayout root = new FrameLayout(this);
+        T.root(this, root);
+        ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(14), dp(8), dp(14), dp(40));
+        sv.addView(box);
+        root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
+        G.insets(root, sv);
+        setContentView(root);
+        build(box);
+    }
+
+    @Override protected void onResume() { super.onResume(); h.post(typer); }
+    @Override protected void onPause() { h.removeCallbacksAndMessages(null); super.onPause(); }
+
+    private void build(LinearLayout box) {
+        int acc = T.accent(this);
+
+        // ---- top bar ----
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), 0xFFFFFFFF);
+        back.setOnClickListener(v -> finish());
+        top.addView(back);
+        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        TextView tt = G.tv(this, com.r3.common.Loc.t("ABOUT"), 12, 0xB3FFFFFF);
+        tt.setTypeface(com.r3.common.Loc.bold());
+        tt.setLetterSpacing(0.25f);
+        top.addView(tt);
+        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        top.addView(new View(this), new LinearLayout.LayoutParams(dp(44), 1));
+        box.addView(top, new LinearLayout.LayoutParams(-1, -2));
+
+        // ---- hero ----
+        FrameLayout hero = new FrameLayout(this);
+        hero.setBackground(G.grad(this, 34, new int[]{(acc & 0x00FFFFFF) | 0xE6000000, 0xCC141B3D, 0xAA0B0F22}, 0x66FFFFFF));
+        G.clipRoundDp(hero, 34);
+        EffectView fx = new EffectView(this);
+        fx.setEffect(3);
+        hero.addView(fx, new FrameLayout.LayoutParams(-1, -1));
+
+        LinearLayout hc = new LinearLayout(this);
+        hc.setOrientation(LinearLayout.VERTICAL);
+        hc.setGravity(Gravity.CENTER_HORIZONTAL);
+        hc.setPadding(dp(20), dp(24), dp(20), dp(24));
+
+        FrameLayout ringWrap = new FrameLayout(this);
+        View ring = new View(this);
+        GradientDrawable rd = new GradientDrawable();
+        rd.setShape(GradientDrawable.OVAL);
+        rd.setStroke(dp(3), acc);
+        ring.setBackground(rd);
+        ringWrap.addView(ring, new FrameLayout.LayoutParams(dp(132), dp(132), Gravity.CENTER));
+        AvatarView av = new AvatarView(this, 112);
+        av.bind(AppInfo.DEV_NAME, null, AppInfo.DEV_NAME);
+        av.setBitmap(devBmp());
+        ringWrap.addView(av, new FrameLayout.LayoutParams(dp(112), dp(112), Gravity.CENTER));
+        hc.addView(ringWrap, new LinearLayout.LayoutParams(dp(132), dp(132)));
+
+        TextView nm = G.tv(this, AppInfo.DEV_NAME, 30, 0xFFFFFFFF);
+        nm.setTypeface(com.r3.common.Loc.bold());
+        nm.setGravity(Gravity.CENTER);
+        nm.setPadding(0, dp(14), 0, 0);
+        hc.addView(nm, new LinearLayout.LayoutParams(-1, -2));
+
+        typed = G.tv(this, "", 16, 0xFFE0E7FF);
+        typed.setGravity(Gravity.CENTER);
+        typed.setMinHeight(dp(26));
+        hc.addView(typed, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView vp = G.tv(this, com.r3.common.Loc.t("3R Phone  \u2022  v") + Updater.versionName(this) + "", 12, 0xFFFFFFFF);
+        vp.setPadding(dp(14), dp(6), dp(14), dp(6));
+        vp.setBackground(G.round(this, 14, 0x33FFFFFF));
+        vp.setOnClickListener(v -> { if (++taps >= 7) { taps = 0; editUpdateUrl(); } });
+        LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(-2, -2);
+        vl.topMargin = dp(10);
+        hc.addView(vp, vl);
+
+        hero.addView(hc, new FrameLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
+        hl.topMargin = dp(10);
+        box.addView(hero, hl);
+
+        // ---- stats ----
+        LinearLayout stats = new LinearLayout(this);
+        stats.setPadding(0, dp(12), 0, 0);
+        String[][] st = {{"15", "relations"}, {"6", com.r3.common.Loc.t("call effects")}, {"5", com.r3.common.Loc.t("photo frames")}};
+        for (String[] s : st) stats.addView(statCard(s[0], s[1]));
+        box.addView(stats, new LinearLayout.LayoutParams(-1, -2));
+
+        // ---- features ----
+        box.addView(T.section(this, com.r3.common.Loc.t("What makes it special")));
+        Object[][] f = {
+                {"dialpad", com.r3.common.Loc.t("Smart dial"), com.r3.common.Loc.t("Find people while you type"), 0xFF4D8DFF},
+                {"history", com.r3.common.Loc.t("One line per day"), com.r3.common.Loc.t("Repeated calls merge per day"), 0xFF26A69A},
+                {"filter", com.r3.common.Loc.t("Smart filters"), com.r3.common.Loc.t("Type, today, yesterday or any date"), 0xFF7E57C2},
+                {"swap", com.r3.common.Loc.t("Swipe actions"), com.r3.common.Loc.t("Swipe a name to call or message"), 0xFF66BB6A},
+                {"call", com.r3.common.Loc.t("Pop-up calls"), com.r3.common.Loc.t("Floating answer card & movable buttons"), 0xFFFF8A65},
+                {"heart", com.r3.common.Loc.t("Relations & effects"), com.r3.common.Loc.t("Hearts, frames & colours for family"), 0xFFFF4D8D},
+                {"person", com.r3.common.Loc.t("Contact profiles"), com.r3.common.Loc.t("Job, notes, ringtone, block, favourites"), 0xFF5C6BC0},
+                {"edit", com.r3.common.Loc.t("Contact editor"), com.r3.common.Loc.t("Edit contacts without leaving the app"), 0xFF29B6F6},
+                {"palette", com.r3.common.Loc.t("Glass & dark themes"), com.r3.common.Loc.t("Six accents and custom backgrounds"), 0xFFBA68C8},
+                {"star", com.r3.common.Loc.t("Speed dial"), com.r3.common.Loc.t("Hold 1-9 to call your favourites"), 0xFFFFB300},
+                {"sim", com.r3.common.Loc.t("Dual SIM"), com.r3.common.Loc.t("See which line every call came through"), 0xFF90A4AE},
+        };
+        LinearLayout row = null;
+        for (int i = 0; i < f.length; i++) {
+            if (i % 2 == 0) {
+                row = new LinearLayout(this);
+                box.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            }
+            row.addView(featureCard((String) f[i][0], (String) f[i][1], (String) f[i][2], (Integer) f[i][3]));
+        }
+        {
+            LinearLayout last = new LinearLayout(this);
+            last.addView(featureCard("download", com.r3.common.Loc.t("Always up to date"), com.r3.common.Loc.t("Updates from one tap"), 0xFF43A047));
+            last.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+            box.addView(last, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        // ---- developer ----
+        box.addView(T.section(this, com.r3.common.Loc.t("The developer")));
+        LinearLayout dev = new LinearLayout(this);
+        dev.setOrientation(LinearLayout.VERTICAL);
+        dev.setPadding(dp(18), dp(18), dp(18), dp(18));
+        dev.setBackground(G.grad(this, 28, new int[]{(acc & 0x00FFFFFF) | 0x55000000, 0x33FFFFFF}, 0x66FFFFFF));
+        LinearLayout dt = new LinearLayout(this);
+        dt.setGravity(Gravity.CENTER_VERTICAL);
+        AvatarView dav = new AvatarView(this, 60);
+        dav.bind(AppInfo.DEV_NAME, null, AppInfo.DEV_NAME);
+        dav.setBitmap(devBmp());
+        dt.addView(dav);
+        LinearLayout dn = new LinearLayout(this);
+        dn.setOrientation(LinearLayout.VERTICAL);
+        dn.setPadding(dp(14), 0, 0, 0);
+        TextView dname = G.tv(this, AppInfo.DEV_NAME, 19, 0xFFFFFFFF);
+        dname.setTypeface(com.r3.common.Loc.bold());
+        dn.addView(dname);
+        dn.addView(G.tv(this, com.r3.common.Loc.t("Designer & developer"), 13, 0xCCFFFFFF));
+        dt.addView(dn, new LinearLayout.LayoutParams(0, -2, 1f));
+        dev.addView(dt);
+        TextView quote = G.tv(this, com.r3.common.Loc.t("\u201CSimple on the outside, careful on the inside.\u201D"), 14, 0xE6FFFFFF);
+        quote.setTypeface(com.r3.common.Loc.italic());
+        quote.setPadding(0, dp(14), 0, dp(12));
+        dev.addView(quote);
+        LinearLayout acts = new LinearLayout(this);
+        acts.addView(roundBtn(R.drawable.ic_call, 0xFF30D158, com.r3.common.Loc.t("Call"), () ->
+                startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse(com.r3.common.Loc.t("tel:") + AppInfo.DEV_PHONE)))));
+        acts.addView(roundBtn(R.drawable.ic_sms, 0xFF25D366, com.r3.common.Loc.t("WhatsApp"), () -> {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(com.r3.common.Loc.t("https://wa.me/") + AppInfo.DEV_PHONE_INTL))); }
+            catch (Exception ignored) {}
+        }));
+        acts.addView(roundBtn(R.drawable.ic_facebook, 0xFF1877F2, "Facebook", () -> {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(AppInfo.FB_URL))); } catch (Exception ignored) {}
+        }));
+        acts.addView(roundBtn(R.drawable.ic_copy, 0x66FFFFFF, com.r3.common.Loc.t("Copy"), () -> {
+            ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("phone", AppInfo.DEV_PHONE));
+            Toast.makeText(this, com.r3.common.Loc.t("Number copied"), Toast.LENGTH_SHORT).show();
+        }));
+        acts.addView(roundBtn(R.drawable.ic_share, 0x66FFFFFF, com.r3.common.Loc.t("Share"), () -> {
+            String link = "";
+            Intent i = new Intent(Intent.ACTION_SEND).setType(com.r3.common.Loc.t("text/plain"))
+                    .putExtra(Intent.EXTRA_TEXT, com.r3.common.Loc.t("3R Phone - a smarter, prettier phone app by ") + AppInfo.DEV_NAME + ". " + link);
+            startActivity(Intent.createChooser(i, com.r3.common.Loc.t("Share 3R Phone")));
+        }));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2);
+        al.topMargin = dp(8);
+        dev.addView(acts, al);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, -2);
+        dl.topMargin = dp(4);
+        box.addView(dev, dl);
+
+        // ---- updates ----
+        box.addView(T.section(this, com.r3.common.Loc.t("Software")));
+        LinearLayout up = T.group(this);
+        T.add(this, up, T.row(this, R.drawable.ic_download, acc,
+                com.r3.common.Loc.t("Check for updates"),
+                "v" + Updater.versionName(this), () -> UpdateUi.check(this, true)));
+        box.addView(up, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView foot = G.tv(this, com.r3.common.Loc.t("Made with care in Egypt  \u2022  \u00A9 ") + AppInfo.YEAR + " " + AppInfo.DEV_NAME, 12, 0x99FFFFFF);
+        foot.setGravity(Gravity.CENTER);
+        foot.setPadding(0, dp(22), 0, 0);
+        box.addView(foot, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private View statCard(String v, String l) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(dp(8), dp(12), dp(8), dp(12));
+        c.setBackground(T.card(this, 20));
+        TextView a = G.tv(this, v, 22, 0xFFFFFFFF);
+        a.setTypeface(com.r3.common.Loc.bold());
+        c.addView(a);
+        c.addView(G.tv(this, l, 11, 0xB3FFFFFF));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+        lp.setMargins(dp(4), 0, dp(4), 0);
+        c.setLayoutParams(lp);
+        return c;
+    }
+
+    private View featureCard(String icon, String title, String sub, int color) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(14), dp(14), dp(14), dp(14));
+        c.setBackground(G.grad(this, 22, new int[]{(color & 0x00FFFFFF) | 0x44000000, 0x22FFFFFF}, color));
+        c.addView(T.badge(this, iconRes(icon), 40, 22, G.circle(color), 0xFFFFFFFF));
+        TextView t = G.tv(this, title, 15, 0xFFFFFFFF);
+        t.setTypeface(com.r3.common.Loc.bold());
+        t.setPadding(0, dp(10), 0, 0);
+        c.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        TextView s = G.tv(this, sub, 12, 0xCCFFFFFF);
+        s.setPadding(0, dp(3), 0, 0);
+        c.addView(s, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+        lp.setMargins(dp(4), 0, dp(4), dp(10));
+        c.setLayoutParams(lp);
+        return c;
+    }
+
+    private View roundBtn(int icon, int color, String label, Runnable r) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.addView(T.badge(this, icon, 50, 22, G.circle(color), 0xFFFFFFFF));
+        TextView l = G.tv(this, label, 12, 0xFFFFFFFF);
+        l.setGravity(Gravity.CENTER);
+        l.setPadding(0, dp(5), 0, 0);
+        c.addView(l, new LinearLayout.LayoutParams(-1, -2));
+        c.setOnClickListener(v -> r.run());
+        c.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        return c;
+    }
+
+    private static int iconRes(String n) {
+        switch (n) {
+            case "dialpad": return R.drawable.ic_dialpad;
+            case "history": return R.drawable.ic_history;
+            case "filter": return R.drawable.ic_filter;
+            case "swap": return R.drawable.ic_swap;
+            case "call": return R.drawable.ic_call;
+            case "person": return R.drawable.ic_person;
+            case "edit": return R.drawable.ic_edit;
+            case "palette": return R.drawable.ic_palette;
+            case "star": return R.drawable.ic_star;
+            case "sim": return R.drawable.ic_sim;
+            case "heart": return R.drawable.ic_heart;
+            case "translate": return R.drawable.ic_translate;
+            case "download": return R.drawable.ic_download;
+            default: return R.drawable.ic_info;
+        }
+    }
+
+    private void editUpdateUrl() {
+        EditText et = com.r3.common.Loc.edit(this);
+        et.setText(Updater.url(this, AppInfo.UPDATE_URL));
+        et.setSingleLine(true);
+        new AlertDialog.Builder(this).setTitle(com.r3.common.Loc.t("Update address (https)")).setView(et)
+                .setPositiveButton(com.r3.common.Loc.t("Save"), (d, w) -> Updater.setUrl(this, et.getText().toString().trim()))
+                .setNegativeButton(com.r3.common.Loc.t("Cancel"), null).show();
+    }
+}
