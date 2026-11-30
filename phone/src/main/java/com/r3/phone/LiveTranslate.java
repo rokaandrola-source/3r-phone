@@ -59,7 +59,11 @@ final class LiveTranslate {
                 cb.onStatus(com.r3.common.Loc.t("Voice recognition is not available on this device. Install or enable the Google app, then try again."));
                 return;
             }
-            sr = SpeechRecognizer.createSpeechRecognizer(act);
+            if (android.os.Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(act)) {
+                sr = SpeechRecognizer.createOnDeviceSpeechRecognizer(act);
+            } else {
+                sr = SpeechRecognizer.createSpeechRecognizer(act);
+            }
             sr.setRecognitionListener(new RecognitionListener() {
                 @Override public void onReadyForSpeech(Bundle b) {}
                 @Override public void onBeginningOfSpeech() {}
@@ -95,7 +99,8 @@ final class LiveTranslate {
             Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.US.toLanguageTag())
-                    .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+                    .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                    .putExtra("android.speech.extra.PREFER_OFFLINE", true);
             sr.startListening(i);
         } catch (Exception e) {
             if (cb != null) cb.onStatus(com.r3.common.Loc.t("Voice recognition is not available on this device. Install or enable the Google app, then try again."));

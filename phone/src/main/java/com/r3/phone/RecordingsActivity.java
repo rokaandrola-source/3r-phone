@@ -299,7 +299,7 @@ public class RecordingsActivity extends Activity {
         Uri u = shareUri(r);
         if (u == null) { Toast.makeText(this, com.r3.common.Loc.t("Could not play this recording"), Toast.LENGTH_SHORT).show(); return; }
         Intent i = new Intent(Intent.ACTION_SEND)
-                .setType("audio/mp4")
+                .setType("audio/*")
                 .putExtra(Intent.EXTRA_STREAM, u)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivity(Intent.createChooser(i, com.r3.common.Loc.t("Share")));

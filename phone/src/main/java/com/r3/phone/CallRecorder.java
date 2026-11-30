@@ -4,6 +4,8 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Build;
@@ -19,6 +21,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -52,6 +58,12 @@ final class CallRecorder {
     private static boolean active;
     private static boolean beginTried;
     private static Cb failCb;
+    // WAV engine (used when the call audio helper accessibility service is on)
+    private static Thread capThread;
+    private static volatile boolean capRunning;
+    private static volatile int lastAmp;
+    private static File tempWav;
+    private static boolean wavMode;
     private static final Handler H = new Handler(Looper.getMainLooper());
 
     static boolean isActive() { return active; }
@@ -122,6 +134,18 @@ final class CallRecorder {
         if (active || beginTried) return;
         beginTried = true;
         String fail = null;
+        if (RecHelperService.isEnabled(c)) {
+            // With the helper on, Android lets the app keep hearing the mic
+            // during the call. Raw capture + software gain picks up both sides
+            // (the other party comes through the speaker).
+            try {
+                beginWav(c);
+                return;
+            } catch (Exception e) {
+                fail = String.valueOf(e.getMessage());
+                cleanupWav();
+            }
+        }
         try {
             openOutput(c);
         } catch (Exception e) {
@@ -199,11 +223,201 @@ final class CallRecorder {
 
     /** Live input level while recording; 0 means nothing is reaching the mic. */
     static int maxAmplitude() {
+        if (wavMode) return lastAmp;
         try { return active && rec != null ? rec.getMaxAmplitude() : 0; } catch (Exception e) { return 0; }
+    }
+
+    // ---------------- WAV engine (call audio helper on) ----------------
+
+    private static final int WAV_RATE = 44100;
+    private static final float GAIN = 3.0f;
+
+    private static void beginWav(Context c) throws Exception {
+        int min = AudioRecord.getMinBufferSize(WAV_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+        int bufBytes = Math.max(min, 16384);
+        AudioRecord ar = null;
+        for (int src : new int[]{MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.MIC, MediaRecorder.AudioSource.VOICE_COMMUNICATION}) {
+            try {
+                AudioRecord cand = new AudioRecord(src, WAV_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufBytes);
+                if (cand.getState() == AudioRecord.STATE_INITIALIZED) { ar = cand; break; }
+                cand.release();
+            } catch (Exception ignored) {}
+        }
+        if (ar == null) throw new IllegalStateException("no usable audio source");
+        File dir = new File(c.getCacheDir(), "recordings");
+        if (!dir.exists()) dir.mkdirs();
+        tempWav = new File(dir, "cap-" + System.currentTimeMillis() + ".wav");
+        final AudioRecord mic = ar;
+        final File out = tempWav;
+        capRunning = true;
+        capThread = new Thread(() -> captureLoop(mic, out), "r3cap");
+        capThread.start();
+        startedAt = System.currentTimeMillis();
+        active = true;
+        wavMode = true;
+    }
+
+    private static void captureLoop(AudioRecord mic, File out) {
+        try {
+            FileOutputStream fos = new FileOutputStream(out);
+            fos.write(new byte[44]); // header patched on stop
+            short[] buf = new short[4096];
+            mic.startRecording();
+            while (capRunning) {
+                int n = mic.read(buf, 0, buf.length);
+                if (n <= 0) continue;
+                int peak = 0;
+                byte[] bytes = new byte[n * 2];
+                for (int i = 0; i < n; i++) {
+                    int v = (int) (buf[i] * GAIN);
+                    if (v > 32767) v = 32767; else if (v < -32768) v = -32768;
+                    int a = v < 0 ? -v : v;
+                    if (a > peak) peak = a;
+                    bytes[i * 2] = (byte) (v & 0xff);
+                    bytes[i * 2 + 1] = (byte) ((v >> 8) & 0xff);
+                }
+                lastAmp = peak;
+                fos.write(bytes);
+            }
+            try { mic.stop(); } catch (Exception ignored) {}
+            mic.release();
+            fos.close();
+            patchWavHeader(out);
+        } catch (Exception ignored) {
+            try { mic.release(); } catch (Exception ignored2) {}
+        }
+    }
+
+    private static void patchWavHeader(File f) {
+        try {
+            long dataLen = f.length() - 44;
+            if (dataLen < 0) return;
+            RandomAccessFile raf = new RandomAccessFile(f, "rw");
+            byte[] h = new byte[44];
+            h[0]='R'; h[1]='I'; h[2]='F'; h[3]='F';
+            putLe(h, 4, (int) (36 + dataLen));
+            h[8]='W'; h[9]='A'; h[10]='V'; h[11]='E';
+            h[12]='f'; h[13]='m'; h[14]='t'; h[15]=' ';
+            putLe(h, 16, 16);            // PCM chunk size
+            h[20]=1; h[21]=0;            // PCM format
+            h[22]=1; h[23]=0;            // mono
+            putLe(h, 24, WAV_RATE);
+            putLe(h, 28, WAV_RATE * 2);  // byte rate
+            h[32]=2; h[33]=0;            // block align
+            h[34]=16; h[35]=0;           // bits
+            h[36]='d'; h[37]='a'; h[38]='t'; h[39]='a';
+            putLe(h, 40, (int) dataLen);
+            raf.seek(0);
+            raf.write(h);
+            raf.close();
+        } catch (Exception ignored) {}
+    }
+
+    private static void putLe(byte[] b, int off, int v) {
+        b[off] = (byte) (v & 0xff);
+        b[off+1] = (byte) ((v >> 8) & 0xff);
+        b[off+2] = (byte) ((v >> 16) & 0xff);
+        b[off+3] = (byte) ((v >> 24) & 0xff);
+    }
+
+    private static void cleanupWav() {
+        capRunning = false;
+        try { if (capThread != null) capThread.join(1500); } catch (Exception ignored) {}
+        capThread = null;
+        if (tempWav != null) tempWav.delete();
+        tempWav = null;
+        wavMode = false;
+    }
+
+    /** Join the capture thread and hand back the finished wav file. */
+    private static File finishWav() {
+        capRunning = false;
+        try { if (capThread != null) capThread.join(2500); } catch (Exception ignored) {}
+        capThread = null;
+        File f = tempWav;
+        tempWav = null;
+        wavMode = false;
+        return f;
+    }
+
+    /** Move the finished wav into the user's chosen save location and index it. */
+    private static void saveWav(Context c, File wav, long durSec) {
+        String name = "rec-" + System.currentTimeMillis() + ".wav";
+        int mode = dirMode(c);
+        boolean ok = false;
+        String path = "", uri = "";
+        if (mode == DIR_MUSIC && Build.VERSION.SDK_INT >= 29) {
+            try {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Audio.Media.DISPLAY_NAME, name);
+                v.put(MediaStore.Audio.Media.MIME_TYPE, "audio/wav");
+                v.put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/3R Recordings");
+                v.put(MediaStore.Audio.Media.IS_PENDING, 1);
+                Uri u = c.getContentResolver().insert(
+                        MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+                if (u != null) {
+                    OutputStream os = c.getContentResolver().openOutputStream(u, "w");
+                    copy(wav, os);
+                    ContentValues done = new ContentValues();
+                    done.put(MediaStore.Audio.Media.IS_PENDING, 0);
+                    c.getContentResolver().update(u, done, null, null);
+                    uri = u.toString();
+                    ok = true;
+                }
+            } catch (Exception ignored) {}
+        } else if (mode == DIR_PICKED && !pickedTree(c).isEmpty()) {
+            try {
+                Uri tree = Uri.parse(pickedTree(c));
+                Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+                Uri u = DocumentsContract.createDocument(c.getContentResolver(), parent, "audio/wav",
+                        "rec-" + System.currentTimeMillis());
+                if (u != null) {
+                    OutputStream os = c.getContentResolver().openOutputStream(u, "w");
+                    copy(wav, os);
+                    uri = u.toString();
+                    ok = true;
+                }
+            } catch (Exception ignored) {}
+        } else {
+            try {
+                File dir = new File(c.getFilesDir(), "recordings");
+                if (!dir.exists()) dir.mkdirs();
+                File dst = new File(dir, name);
+                copyTo(wav, dst);
+                path = dst.getAbsolutePath();
+                ok = true;
+            } catch (Exception ignored) {}
+        }
+        if (ok) index(c, number, path, uri, durSec);
+    }
+
+    private static void copy(File in, OutputStream os) throws Exception {
+        if (os == null) throw new IllegalStateException("no output stream");
+        InputStream is = new java.io.FileInputStream(in);
+        byte[] b = new byte[16384];
+        int n;
+        while ((n = is.read(b)) > 0) os.write(b, 0, n);
+        is.close();
+        os.close();
+    }
+
+    private static void copyTo(File in, File dst) throws Exception {
+        copy(in, new FileOutputStream(dst));
     }
 
     /** Stop and index the recording under the current number. */
     static synchronized void stop(Context c, boolean keep) {
+        if (wavMode) {
+            long dur = active ? (System.currentTimeMillis() - startedAt) / 1000 : 0;
+            active = false;
+            try { if (tts != null) tts.shutdown(); } catch (Exception ignored) {}
+            tts = null;
+            File wav = finishWav();
+            boolean ok = wav != null && wav.exists() && wav.length() > 44;
+            if (keep && ok) saveWav(c, wav, dur);
+            if (wav != null) wav.delete();
+            return;
+        }
         File f = currentFile;
         Uri u = currentUri;
         boolean pending = currentPending;

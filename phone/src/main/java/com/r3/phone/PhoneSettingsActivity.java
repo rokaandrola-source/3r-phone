@@ -197,6 +197,9 @@ public class PhoneSettingsActivity extends Activity {
                     .show();
         }));
         if (recOn) {
+            boolean helperOn = RecHelperService.isEnabled(this);
+            T.add(this, rc, T.row(this, R.drawable.ic_mic, 0xFF30D158, com.r3.common.Loc.t("Call audio helper"),
+                    helperOn ? com.r3.common.Loc.t("On") : com.r3.common.Loc.t("Off — many phones need it"), this::helperDialog));
             T.add(this, rc, T.switchRow(this, R.drawable.ic_volume, 0xFFFF9F0A, com.r3.common.Loc.t("Play a notice to the other party"), "recNotice", true));
             T.add(this, rc, T.switchRow(this, R.drawable.ic_translate, 0xFF0A84FF, com.r3.common.Loc.t("Live translation on the call screen"), "liveTranslate", true));
             T.add(this, rc, T.row(this, R.drawable.ic_dialpad, 0xFF5E5CE6, com.r3.common.Loc.t("In-call buttons"), com.r3.common.Loc.t("Arrange & hide"), this::editInCallButtons));
@@ -304,6 +307,26 @@ public class PhoneSettingsActivity extends Activity {
     }
 
     /** Folder choices for recordings: private, Music, or a picked folder. */
+    private void helperDialog() {
+        if (RecHelperService.isEnabled(this)) {
+            new AlertDialog.Builder(this)
+                    .setTitle(com.r3.common.Loc.t("Call audio helper"))
+                    .setMessage(com.r3.common.Loc.t("The helper is on. Recording and translation can hear the call. To turn it off, open Accessibility settings and switch off the 3R call audio helper."))
+                    .setPositiveButton(com.r3.common.Loc.t("Open Accessibility settings"), (d, w) ->
+                            startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                    .setNegativeButton(com.r3.common.Loc.t("Close"), null)
+                    .show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(com.r3.common.Loc.t("Call audio helper"))
+                .setMessage(com.r3.common.Loc.t("Android only lets an app hear the microphone during a call when its accessibility helper is on. Turn on the 3R call audio helper so recording and translation can hear the call. The helper reads nothing on your screen and collects no data."))
+                .setPositiveButton(com.r3.common.Loc.t("Turn it on"), (d, w) ->
+                        startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                .setNegativeButton(com.r3.common.Loc.t("Not now"), null)
+                .show();
+    }
+
     private void pickRecDir() {
         String[] opts = {
                 com.r3.common.Loc.t("Music / 3R Recordings (recommended)"),

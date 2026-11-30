@@ -647,7 +647,11 @@ public class InCallActivity extends Activity {
             if (CallRecorder.maxAmplitude() > 0) return; // call audio is reaching the mic
             silenceChecks++;
             if (silenceChecks >= 4) {
-                Toast.makeText(InCallActivity.this, com.r3.common.Loc.t("No call sound is reaching the microphone. This device may be blocking call recording; the recording could be silent."), Toast.LENGTH_LONG).show();
+                if (!RecHelperService.isEnabled(InCallActivity.this)) {
+                    Toast.makeText(InCallActivity.this, com.r3.common.Loc.t("This phone is blocking call audio. Turn on the 3R call audio helper: 3R Phone settings > Call recording & translation."), Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(InCallActivity.this, com.r3.common.Loc.t("No call sound is reaching the microphone. This device may be blocking call recording; the recording could be silent."), Toast.LENGTH_LONG).show();
+                }
                 return;
             }
             h.postDelayed(this, 1200);
@@ -673,6 +677,16 @@ public class InCallActivity extends Activity {
         trEn.setText("");
         trAr.setText("");
         translatePanel.setVisibility(View.VISIBLE);
+        h.postDelayed(() -> {
+            if (translating && trEn.getText().length() == 0) {
+                String why = CallRecorder.isActive()
+                        ? com.r3.common.Loc.t("Still no voice. Translation and recording share the microphone; stop the recording, or turn the speaker up.")
+                        : (RecHelperService.isEnabled(this)
+                            ? com.r3.common.Loc.t("Still no voice. Keep the speaker on; this phone may be blocking live translation during calls.")
+                            : com.r3.common.Loc.t("Still no voice. Turn the speaker on, and turn on the 3R call audio helper in settings so the app can hear the call."));
+                trStatus.setText(why);
+            }
+        }, 9000);
         translator.start(this, new LiveTranslate.Cb() {
             @Override public void onLine(String en, String ar) {
                 runOnUiThread(() -> { trStatus.setText(com.r3.common.Loc.t("Listening...")); trEn.setText(en); trAr.setText(ar); });
