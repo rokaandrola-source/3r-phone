@@ -17,8 +17,6 @@
     <!-- In-call behaviour -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Call recording + live translation (microphone; asked at first use) -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Self-updater + supporters feed -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -72,7 +70,6 @@
             android:screenOrientation="portrait" />
 
         <activity android:name=".ProfileActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".RecordingsActivity" android:exported="false" android:screenOrientation="portrait" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -91,19 +88,6 @@
         <activity android:name=".AboutActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ContactEditActivity" android:exported="false" android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
-
-        <service
-            android:name=".RecHelperService"
-            android:exported="true"
-            android:label="3R call audio helper"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/rec_helper_service" />
-        </service>
 
         <service
             android:name=".GlassInCallService"

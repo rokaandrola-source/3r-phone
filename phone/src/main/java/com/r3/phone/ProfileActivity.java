@@ -268,25 +268,6 @@ public class ProfileActivity extends Activity {
         }
         box.addView(hg);
 
-        // recordings (local only; tap to play, hold to delete)
-        java.util.List<org.json.JSONObject> recs = new java.util.ArrayList<>();
-        java.util.Set<String> nums = new java.util.LinkedHashSet<>();
-        nums.add(in.number);
-        for (String[] x : in.numbers) nums.add(x[0]);
-        for (String n : nums) {
-            org.json.JSONArray a = CallRecorder.forNumber(this, n);
-            for (int i = 0; i < a.length(); i++) {
-                org.json.JSONObject o = a.optJSONObject(i);
-                if (o != null) { try { o.put("__num", n); } catch (Exception ignored) {} recs.add(o); }
-            }
-        }
-        if (!recs.isEmpty()) {
-            box.addView(T.section(this, com.r3.common.Loc.t("Recordings")));
-            LinearLayout rgl = T.group(this);
-            for (org.json.JSONObject o : recs) T.add(this, rgl, recordingRow(o));
-            box.addView(rgl);
-        }
-
         // notes (also written from the call screen)
         box.addView(T.section(this, com.r3.common.Loc.t("Notes")));
         final String nkey = "notes_" + (key().isEmpty() ? "unknown" : key());
@@ -388,15 +369,6 @@ public class ProfileActivity extends Activity {
         call.setOnClickListener(v -> Dial.call(this, number));
         row.addView(call);
         return row;
-    }
-
-    private View recordingRow(final org.json.JSONObject o) {
-        long ts = o.optLong("ts");
-        long dur = o.optLong("dur");
-        String title = new java.text.SimpleDateFormat("d MMM yyyy, h:mm a", java.util.Locale.getDefault()).format(new java.util.Date(ts));
-        String durS = String.format(java.util.Locale.US, "%d:%02d", dur / 60, dur % 60);
-        return T.row(this, R.drawable.ic_record, 0xFFFF375F, title, durS,
-                () -> startActivity(new Intent(this, RecordingsActivity.class)));
     }
 
     private View historyRow(int type, long date, long dur) {

@@ -76,14 +76,8 @@ public class InCallActivity extends Activity {
     private PowerManager.WakeLock prox;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final StringBuilder dtmf = new StringBuilder();
-    private final LiveTranslate translator = new LiveTranslate();
-    private boolean translating = false;
-    private LinearLayout translatePanel;
-    private TextView trStatus, trEn, trAr;
-    private static final int REQ_MIC = 42;
-    private boolean micForTranslate = false;
-    private static final String[] BTN_IDS = {"mute", "speaker", "keypad", "hold", "merge", "addcall", "notes", "bt", "record", "translate"};
-    private static final String BTN_DEFAULT = "mute,speaker,keypad,hold,merge,addcall,notes,bt,record,translate";
+    private static final String[] BTN_IDS = {"mute", "speaker", "keypad", "hold", "merge", "addcall", "notes", "bt"};
+    private static final String BTN_DEFAULT = "mute,speaker,keypad,hold,merge,addcall,notes,bt";
 
     private final Call.Callback cb = new Call.Callback() {
         @Override public void onStateChanged(Call c, int s) { render(); }
@@ -175,25 +169,6 @@ public class InCallActivity extends Activity {
         LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(dp(230), dp(34));
         wl.topMargin = dp(12);
         col.addView(wave, wl);
-
-        translatePanel = new LinearLayout(this);
-        translatePanel.setOrientation(LinearLayout.VERTICAL);
-        translatePanel.setPadding(dp(16), dp(10), dp(16), dp(10));
-        translatePanel.setBackground(G.round(this, 18, 0x33FFFFFF));
-        translatePanel.setVisibility(View.GONE);
-        trStatus = G.tv(this, "", 12, 0xB3FFFFFF);
-        trStatus.setGravity(Gravity.CENTER);
-        trEn = G.tv(this, "", 13, 0x99FFFFFF);
-        trEn.setGravity(Gravity.CENTER);
-        trAr = G.tv(this, "", 16, 0xFFFFFFFF);
-        trAr.setGravity(Gravity.CENTER);
-        translatePanel.addView(trStatus, new LinearLayout.LayoutParams(-1, -2));
-        translatePanel.addView(trEn, new LinearLayout.LayoutParams(-1, -2));
-        translatePanel.addView(trAr, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout.LayoutParams tpl = new LinearLayout.LayoutParams(-1, -2);
-        tpl.setMargins(dp(24), dp(10), dp(24), 0);
-        col.addView(translatePanel, tpl);
-
 
         col.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1f));
 
@@ -435,11 +410,7 @@ public class InCallActivity extends Activity {
             }
             default: st = com.r3.common.Loc.t("Calling\u2026");
         }
-        if (CallRecorder.isActive()) {
-            long rs = Math.max(0, (System.currentTimeMillis() - CallRecorder.startedAt()) / 1000);
-            st += "   \u25CF " + com.r3.common.Loc.t("Recording") + " " + String.format(Locale.US, "%02d:%02d", rs / 60, rs % 60);
-            statusT.setTextColor(0xFFFF453A);
-        } else statusT.setTextColor(0xFFFFFFFF);
+        statusT.setTextColor(0xFFFFFFFF);
         statusT.setText(st);
     }
 
@@ -586,8 +557,6 @@ public class InCallActivity extends Activity {
             boolean known = false;
             for (String k : BTN_IDS) if (k.equals(id)) { known = true; break; }
             if (!known || out.contains(id) || hidden.contains("," + id + ",")) continue;
-            if (id.equals("record") && !sp.getBoolean("callRec", false)) continue;
-            if (id.equals("translate") && !sp.getBoolean("liveTranslate", true)) continue;
             out.add(id);
         }
         return out.toArray(new String[0]);
@@ -608,110 +577,8 @@ public class InCallActivity extends Activity {
             case "bt": return btAvail ? deckBtn(R.drawable.ic_bluetooth, com.r3.common.Loc.t("Bluetooth"), btOn, () -> {
                 if (svc != null) svc.setAudioRoute(btOn ? CallAudioState.ROUTE_EARPIECE : CallAudioState.ROUTE_BLUETOOTH);
             }) : deckBtn(R.drawable.ic_sms, com.r3.common.Loc.t("Message"), false, () -> Dial.sms(this, number));
-            case "record": return deckBtn(R.drawable.ic_record, CallRecorder.isActive() ? com.r3.common.Loc.t("Stop") : com.r3.common.Loc.t("Record"), CallRecorder.isActive(), this::toggleRecording);
-            case "translate": return deckBtn(R.drawable.ic_translate, com.r3.common.Loc.t("Translate"), translating, this::toggleTranslate);
         }
         return null;
-    }
-
-    // ---------------- call recording ----------------
-    private void toggleRecording() {
-        if (CallRecorder.isActive()) {
-            CallRecorder.stop(this, true);
-            Toast.makeText(this, com.r3.common.Loc.t("Saved to this contact's recordings"), Toast.LENGTH_SHORT).show();
-            lastState = -99; render();
-            return;
-        }
-        if (checkSelfPermission("android.permission.RECORD_AUDIO") != PackageManager.PERMISSION_GRANTED) {
-            micForTranslate = false;
-            requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, REQ_MIC);
-            return;
-        }
-        startRecordingNow();
-    }
-
-    private void startRecordingNow() {
-        GlassInCallService svc = GlassInCallService.inst;
-        if (svc != null) svc.setAudioRoute(CallAudioState.ROUTE_SPEAKER);
-        CallRecorder.start(this, number, sp.getBoolean("recNotice", true), reason ->
-                runOnUiThread(() -> Toast.makeText(this, com.r3.common.Loc.t("Recording could not start. Android blocked the call audio on this device; keep the speaker on and try again."), Toast.LENGTH_LONG).show()));
-        lastState = -99; render();
-        silenceChecks = 0;
-        h.postDelayed(silenceTick, 1500);
-    }
-
-    private int silenceChecks = 0;
-    private final Runnable silenceTick = new Runnable() {
-        @Override public void run() {
-            if (!CallRecorder.isActive()) return;
-            if (CallRecorder.maxAmplitude() > 0) return; // call audio is reaching the mic
-            silenceChecks++;
-            if (silenceChecks >= 4) {
-                if (!RecHelperService.isEnabled(InCallActivity.this)) {
-                    Toast.makeText(InCallActivity.this, com.r3.common.Loc.t("This phone is blocking call audio. Turn on the 3R call audio helper: 3R Phone settings > Call recording & translation."), Toast.LENGTH_LONG).show();
-                } else {
-                    Toast.makeText(InCallActivity.this, com.r3.common.Loc.t("No call sound is reaching the microphone. This device may be blocking call recording; the recording could be silent."), Toast.LENGTH_LONG).show();
-                }
-                return;
-            }
-            h.postDelayed(this, 1200);
-        }
-    };
-
-    // ---------------- live translation ----------------
-    private void toggleTranslate() {
-        if (translating) { stopTranslate(); lastState = -99; render(); return; }
-        if (checkSelfPermission("android.permission.RECORD_AUDIO") != PackageManager.PERMISSION_GRANTED) {
-            micForTranslate = true;
-            requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, REQ_MIC);
-            return;
-        }
-        startTranslateNow();
-    }
-
-    private void startTranslateNow() {
-        GlassInCallService svc = GlassInCallService.inst;
-        if (svc != null) svc.setAudioRoute(CallAudioState.ROUTE_SPEAKER);
-        translating = true;
-        trStatus.setText(com.r3.common.Loc.t("Downloading translation..."));
-        trEn.setText("");
-        trAr.setText("");
-        translatePanel.setVisibility(View.VISIBLE);
-        h.postDelayed(() -> {
-            if (translating && trEn.getText().length() == 0) {
-                String why = CallRecorder.isActive()
-                        ? com.r3.common.Loc.t("Still no voice. Translation and recording share the microphone; stop the recording, or turn the speaker up.")
-                        : (RecHelperService.isEnabled(this)
-                            ? com.r3.common.Loc.t("Still no voice. Keep the speaker on; this phone may be blocking live translation during calls.")
-                            : com.r3.common.Loc.t("Still no voice. Turn the speaker on, and turn on the 3R call audio helper in settings so the app can hear the call."));
-                trStatus.setText(why);
-            }
-        }, 9000);
-        translator.start(this, new LiveTranslate.Cb() {
-            @Override public void onLine(String en, String ar) {
-                runOnUiThread(() -> { trStatus.setText(com.r3.common.Loc.t("Listening...")); trEn.setText(en); trAr.setText(ar); });
-            }
-            @Override public void onStatus(String st) {
-                runOnUiThread(() -> trStatus.setText(st));
-            }
-        });
-        lastState = -99; render();
-    }
-
-    private void stopTranslate() {
-        translating = false;
-        translator.stop();
-        if (translatePanel != null) translatePanel.setVisibility(View.GONE);
-    }
-
-    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] grants) {
-        super.onRequestPermissionsResult(req, perms, grants);
-        if (req == REQ_MIC) {
-            boolean ok = grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED;
-            if (ok && micForTranslate) startTranslateNow();
-            else if (ok) startRecordingNow();
-            else Toast.makeText(this, com.r3.common.Loc.t("Allow the microphone to use this feature"), Toast.LENGTH_LONG).show();
-        }
     }
 
     private void showNotes() {
@@ -792,8 +659,6 @@ public class InCallActivity extends Activity {
         ended = true;
         keypadOpen = false;
         updateProximity(null, Call.STATE_DISCONNECTED);
-        if (CallRecorder.isActive()) CallRecorder.stop(this, true);
-        stopTranslate();
         controls.removeAllViews();
         wave.setActive(false);
         DisconnectCause dc = call.getDetails().getDisconnectCause();
@@ -847,8 +712,6 @@ public class InCallActivity extends Activity {
         try { if (prox != null && prox.isHeld()) prox.release(); } catch (Exception ignored) {}
         GlassInCallService.onAudio = null;
         if (call != null) call.unregisterCallback(cb);
-        stopTranslate();
-        if (ended && CallRecorder.isActive()) CallRecorder.stop(this, true);
         super.onDestroy();
     }
 }

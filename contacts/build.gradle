@@ -14,9 +14,9 @@ android {
             // Local dev key lives in keystore/r3phone.jks (not committed).
             // CI injects the official key through these environment variables.
             storeFile rootProject.file('keystore/r3phone.jks')
-            storePassword System.getenv('R3_STORE_PASS') ?: 'r3phone2027'
+            storePassword System.getenv('R3_STORE_PASS') ?: 'CHANGE_ME_LOCAL_DEV_PASS'
             keyAlias System.getenv('R3_KEY_ALIAS') ?: 'r3phone'
-            keyPassword System.getenv('R3_KEY_PASS') ?: 'r3phone2027'
+            keyPassword System.getenv('R3_KEY_PASS') ?: 'CHANGE_ME_LOCAL_DEV_PASS'
         }
     }
     buildTypes {

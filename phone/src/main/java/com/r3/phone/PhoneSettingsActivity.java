@@ -179,39 +179,6 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, cs, T.switchRow(this, R.drawable.ic_call, 0xFF30D158, com.r3.common.Loc.t("Turn screen off at your ear"), "proximity", true));
         box.addView(cs);
 
-        // ---- Call recording & translation ----
-        box.addView(T.section(this, com.r3.common.Loc.t("Call recording & translation")));
-        LinearLayout rc = T.group(this);
-        boolean recOn = sp.getBoolean("callRec", false);
-        T.add(this, rc, T.row(this, R.drawable.ic_record, 0xFFFF375F, com.r3.common.Loc.t("Record calls"), recOn ? com.r3.common.Loc.t("On") : com.r3.common.Loc.t("Off"), () -> {
-            if (sp.getBoolean("callRec", false)) { sp.edit().putBoolean("callRec", false).apply(); build(); return; }
-            if (sp.getBoolean("callRecConfirmed", false)) { sp.edit().putBoolean("callRec", true).apply(); build(); return; }
-            new AlertDialog.Builder(this)
-                    .setTitle(com.r3.common.Loc.t("Call recording"))
-                    .setMessage(com.r3.common.Loc.t("Recording is a trust: never use it to harm anyone. You are responsible for your recordings before God and the law. Recordings stay on your phone; the app never shares them."))
-                    .setPositiveButton(com.r3.common.Loc.t("I understand, enable"), (d, w) -> {
-                        sp.edit().putBoolean("callRec", true).putBoolean("callRecConfirmed", true).apply();
-                        build();
-                    })
-                    .setNegativeButton(com.r3.common.Loc.t("Cancel"), null)
-                    .show();
-        }));
-        if (recOn) {
-            boolean helperOn = RecHelperService.isEnabled(this);
-            T.add(this, rc, T.row(this, R.drawable.ic_mic, 0xFF30D158, com.r3.common.Loc.t("Call audio helper"),
-                    helperOn ? com.r3.common.Loc.t("On") : com.r3.common.Loc.t("Off — many phones need it"), this::helperDialog));
-            T.add(this, rc, T.switchRow(this, R.drawable.ic_volume, 0xFFFF9F0A, com.r3.common.Loc.t("Play a notice to the other party"), "recNotice", true));
-            T.add(this, rc, T.switchRow(this, R.drawable.ic_translate, 0xFF0A84FF, com.r3.common.Loc.t("Live translation on the call screen"), "liveTranslate", true));
-            T.add(this, rc, T.row(this, R.drawable.ic_dialpad, 0xFF5E5CE6, com.r3.common.Loc.t("In-call buttons"), com.r3.common.Loc.t("Arrange & hide"), this::editInCallButtons));
-            T.add(this, rc, T.row(this, R.drawable.ic_record, 0xFFFF375F, com.r3.common.Loc.t("All recordings"), "",
-                    () -> startActivity(new Intent(this, RecordingsActivity.class))));
-            T.add(this, rc, T.row(this, R.drawable.ic_download, 0xFF30D158, com.r3.common.Loc.t("Save recordings to"), CallRecorder.dirLabel(this), this::pickRecDir));
-            TextView resp = G.tv(this, com.r3.common.Loc.t("Recording is a trust: never use it to harm anyone. You are responsible for your recordings before God and the law. Recordings stay on your phone; the app never shares them."), 13, 0xFFFFCC66);
-            resp.setPadding(dp(16), dp(10), dp(16), dp(12));
-            rc.addView(resp);
-        }
-        box.addView(rc);
-
         // ---- Incoming calls ----
         box.addView(T.section(this, com.r3.common.Loc.t("Incoming calls & capsule")));
         LinearLayout ic = T.group(this);
@@ -306,60 +273,9 @@ public class PhoneSettingsActivity extends Activity {
         } catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("No photo picker"), Toast.LENGTH_SHORT).show(); }
     }
 
-    /** Folder choices for recordings: private, Music, or a picked folder. */
-    private void helperDialog() {
-        if (RecHelperService.isEnabled(this)) {
-            new AlertDialog.Builder(this)
-                    .setTitle(com.r3.common.Loc.t("Call audio helper"))
-                    .setMessage(com.r3.common.Loc.t("The helper is on. Recording and translation can hear the call. To turn it off, open Accessibility settings and switch off the 3R call audio helper."))
-                    .setPositiveButton(com.r3.common.Loc.t("Open Accessibility settings"), (d, w) ->
-                            startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                    .setNegativeButton(com.r3.common.Loc.t("Close"), null)
-                    .show();
-            return;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle(com.r3.common.Loc.t("Call audio helper"))
-                .setMessage(com.r3.common.Loc.t("Android only lets an app hear the microphone during a call when its accessibility helper is on. Turn on the 3R call audio helper so recording and translation can hear the call. The helper reads nothing on your screen and collects no data."))
-                .setPositiveButton(com.r3.common.Loc.t("Turn it on"), (d, w) ->
-                        startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                .setNegativeButton(com.r3.common.Loc.t("Not now"), null)
-                .show();
-    }
-
-    private void pickRecDir() {
-        String[] opts = {
-                com.r3.common.Loc.t("Music / 3R Recordings (recommended)"),
-                com.r3.common.Loc.t("Private app folder"),
-                com.r3.common.Loc.t("Choose a folder...")
-        };
-        new AlertDialog.Builder(this)
-                .setTitle(com.r3.common.Loc.t("Save recordings to"))
-                .setItems(opts, (d, w) -> {
-                    if (w == 0) { sp.edit().putInt("recDirMode", 1).apply(); build(); }
-                    else if (w == 1) { sp.edit().putInt("recDirMode", 0).apply(); build(); }
-                    else {
-                        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 41); }
-                        catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("Unavailable"), Toast.LENGTH_SHORT).show(); }
-                    }
-                })
-                .show();
-    }
-
     @Override
     protected void onActivityResult(int rc, int res, Intent d) {
         super.onActivityResult(rc, res, d);
-        if (rc == 41 && res == RESULT_OK && d != null && d.getData() != null) {
-            try {
-                getContentResolver().takePersistableUriPermission(d.getData(),
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                sp.edit().putInt("recDirMode", 2).putString("recDirUri", d.getData().toString()).apply();
-            } catch (Exception e) {
-                Toast.makeText(this, com.r3.common.Loc.t("Could not use this folder"), Toast.LENGTH_SHORT).show();
-            }
-            build();
-            return;
-        }
         if (rc != 31 || res != RESULT_OK || d == null || d.getData() == null) return;
         try {
             int W = getResources().getDisplayMetrics().widthPixels, H = getResources().getDisplayMetrics().heightPixels;
@@ -408,9 +324,9 @@ public class PhoneSettingsActivity extends Activity {
     }
 
     // ---- in-call buttons editor ----
-    private static final String[] BTN_IDS = {"mute", "speaker", "keypad", "hold", "merge", "addcall", "notes", "bt", "record", "translate"};
-    private static final String[] BTN_LABELS = {"Mute", "Speaker", "Keypad", "Hold", "Merge", "Add call", "Notes", "Bluetooth / Message", "Record", "Translate"};
-    private static final String BTN_DEFAULT = "mute,speaker,keypad,hold,merge,addcall,notes,bt,record,translate";
+    private static final String[] BTN_IDS = {"mute", "speaker", "keypad", "hold", "merge", "addcall", "notes", "bt"};
+    private static final String[] BTN_LABELS = {"Mute", "Speaker", "Keypad", "Hold", "Merge", "Add call", "Notes", "Bluetooth / Message"};
+    private static final String BTN_DEFAULT = "mute,speaker,keypad,hold,merge,addcall,notes,bt";
 
     private void editInCallButtons() {
         java.util.List<String> order = new java.util.ArrayList<>();

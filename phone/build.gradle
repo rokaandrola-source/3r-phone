@@ -8,8 +8,8 @@ android {
         applicationId 'com.r3.phone.direct'
         minSdk 26
         targetSdk 36
-        versionCode 12        // raise this number for every release you publish
-        versionName '2027.12'
+        versionCode 14        // raise this number for every release you publish
+        versionName '2027.14'
         // Phones only; skipping x86 keeps the ML Kit translation libs small.
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }
@@ -19,9 +19,9 @@ android {
             // Local dev key lives in keystore/r3phone.jks (not committed).
             // CI injects the official key through these environment variables.
             storeFile rootProject.file('keystore/r3phone.jks')
-            storePassword System.getenv('R3_STORE_PASS') ?: 'r3phone2027'
+            storePassword System.getenv('R3_STORE_PASS') ?: 'CHANGE_ME_LOCAL_DEV_PASS'
             keyAlias System.getenv('R3_KEY_ALIAS') ?: 'r3phone'
-            keyPassword System.getenv('R3_KEY_PASS') ?: 'r3phone2027'
+            keyPassword System.getenv('R3_KEY_PASS') ?: 'CHANGE_ME_LOCAL_DEV_PASS'
         }
     }
     buildTypes {
@@ -37,9 +37,6 @@ android {
 }
 dependencies {
     implementation project(':common')
-    // On-device English -> Arabic model for live call translation.
-    implementation 'com.google.mlkit:translate:17.0.1'
-    implementation 'com.alphacephei:vosk-android:0.3.75'
     // FileProvider for sharing private recordings when the user chooses to.
     implementation 'androidx.core:core:1.13.1'
 }

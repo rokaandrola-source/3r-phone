@@ -124,11 +124,6 @@ public class DialerActivity extends Activity {
         TextView title = G.tv(this, com.r3.common.Loc.t("Phone"), 32, 0xFFFFFFFF);
         title.setTypeface(com.r3.common.Loc.bold());
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        if (T.sp(this).getBoolean("callRec", false)) {
-            View recs = T.badge(this, R.drawable.ic_record, 44, 22, T.card(this, 22), 0xFFFFFFFF);
-            recs.setOnClickListener(v -> startActivity(new Intent(this, RecordingsActivity.class)));
-            head.addView(recs);
-        }
         View gear = T.badge(this, R.drawable.ic_gear, 44, 22, T.card(this, 22), 0xFFFFFFFF);
         ((LinearLayout.LayoutParams) gear.getLayoutParams()).leftMargin = dp(10);
         gear.setOnClickListener(v -> startActivity(new Intent(this, PhoneSettingsActivity.class)));

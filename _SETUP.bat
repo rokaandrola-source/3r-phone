@@ -49,7 +49,7 @@ echo.
 echo === [5/5] Signing key ===
 if not exist "%~dp0keystore\r3phone.jks" (
   mkdir "%~dp0keystore" 2>nul
-  "%JAVA_HOME%\bin\keytool.exe" -genkeypair -keystore "%~dp0keystore\r3phone.jks" -storepass r3phone2027 -keypass r3phone2027 -alias r3phone -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=3R Phone, O=3R, C=EG"
+  "%JAVA_HOME%\bin\keytool.exe" -genkeypair -keystore "%~dp0keystore\r3phone.jks" -storepass CHANGE_ME_LOCAL_DEV_PASS -keypass CHANGE_ME_LOCAL_DEV_PASS -alias r3phone -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=3R Phone, O=3R, C=EG"
   if errorlevel 1 exit /b 1
   echo.
   echo  !!  The key was created in the "keystore" folder. BACK IT UP and never lose it:
