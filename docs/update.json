@@ -1,8 +1,8 @@
 {
-  "versionCode": 14,
-  "versionName": "2027.14",
-  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.7/3R_Phone.apk",
+  "versionCode": 15,
+  "versionName": "2027.15",
+  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.8/3R_Phone.apk",
   "notes": "",
-  "sha256": "0fcfe347c9923e610a672f211e54db2159d1b08deccf09c02dec8be078d69898",
+  "sha256": "2a5d109d11b588c64c58f945424e356889aa6d315621cadc57baf5db632484a9",
   "mandatory": false
 }
