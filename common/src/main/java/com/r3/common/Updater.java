@@ -33,8 +33,20 @@ import java.security.MessageDigest;
 public final class Updater {
     public static class Info { public int code; public String name, url, notes, sha256; public boolean mandatory; }
     public interface CheckCb { void done(Info newer, String error); }
-    public interface ProgressCb { void on(int pct); }
-    public interface DoneCb { void done(File apk, String error); }
+    public interface ProgressCb { void on(long got, long total); }   // total <= 0 when the server sends no size
+    public interface DoneCb { void done(File apk, String error, boolean cancelled); }
+
+    /** A download in flight. cancel() stops the transfer and removes the partial file. */
+    public static final class Task {
+        private volatile boolean cancelled;
+        private volatile HttpURLConnection conn;
+        public void cancel() {
+            cancelled = true;
+            HttpURLConnection c = conn;
+            if (c != null) { try { c.disconnect(); } catch (Exception ignored) {} }
+        }
+        public boolean isCancelled() { return cancelled; }
+    }
 
     private static final Handler H = new Handler(Looper.getMainLooper());
 
@@ -104,32 +116,46 @@ public final class Updater {
         }, "upd-check").start();
     }
 
-    public static void download(Context ctx, Info info, ProgressCb p, DoneCb d) {
+    public static Task download(Context ctx, Info info, ProgressCb p, DoneCb d) {
         final Context c = ctx.getApplicationContext();
+        final Task task = new Task();
         new Thread(() -> {
             File f = new File(c.getCacheDir(), "update.apk");
             try {
                 HttpURLConnection h = (HttpURLConnection) new URL(info.url).openConnection();
+                task.conn = h;
                 h.setConnectTimeout(15000);
                 h.setReadTimeout(30000);
                 if (h.getResponseCode() != 200) throw new Exception("Download failed (" + h.getResponseCode() + ")");
-                long total = h.getContentLengthLong(), got = 0;
+                long total = h.getContentLengthLong(), got = 0, lastPost = 0;
                 InputStream in = h.getInputStream();
                 OutputStream out = new FileOutputStream(f);
                 MessageDigest md = MessageDigest.getInstance("SHA-256");
                 byte[] buf = new byte[32768];
-                int n, last = -1;
+                int n;
+                boolean stopped = false;
                 while ((n = in.read(buf)) > 0) {
+                    if (task.cancelled) { stopped = true; break; }
                     out.write(buf, 0, n);
                     md.update(buf, 0, n);
                     got += n;
-                    if (total > 0) {
-                        final int pct = (int) (got * 100 / total);
-                        if (pct != last) { last = pct; H.post(() -> p.on(pct)); }
+                    long now = System.currentTimeMillis();
+                    if (now - lastPost > 120) {
+                        lastPost = now;
+                        final long g = got, t = total;
+                        H.post(() -> p.on(g, t));
                     }
                 }
                 out.close();
                 in.close();
+                if (stopped) {
+                    f.delete();
+                    H.post(() -> d.done(null, null, true));
+                    return;
+                }
+                final long g = got, t = total;
+                H.post(() -> p.on(g, t));
+                if (total > 0 && got < total) throw new Exception("Download stopped early (" + got + " of " + total + " bytes)");
                 if (!info.sha256.isEmpty()) {
                     StringBuilder hex = new StringBuilder();
                     for (byte b : md.digest()) hex.append(String.format("%02x", b));
@@ -137,13 +163,17 @@ public final class Updater {
                 }
                 PackageInfo pi = c.getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
                 if (pi == null || !c.getPackageName().equals(pi.packageName)) throw new Exception("This file is not an update for this app");
-                H.post(() -> d.done(f, null));
+                H.post(() -> d.done(f, null, false));
             } catch (Exception e) {
                 f.delete();
+                if (task.cancelled) { H.post(() -> d.done(null, null, true)); return; }
                 final String m = e.getMessage() == null ? e.toString() : e.getMessage();
-                H.post(() -> d.done(null, m));
+                H.post(() -> d.done(null, m, false));
+            } finally {
+                task.conn = null;
             }
         }, "upd-download").start();
+        return task;
     }
 
     public static boolean canInstall(Context c) {

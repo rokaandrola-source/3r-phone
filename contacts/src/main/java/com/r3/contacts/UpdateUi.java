@@ -7,6 +7,8 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.Settings;
+import android.view.View;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -51,18 +53,60 @@ final class UpdateUi {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(G.dp(a, 24), G.dp(a, 16), G.dp(a, 24), G.dp(a, 8));
-        TextView t = new TextView(a);
+        final TextView t = new TextView(a);
         t.setText(com.r3.common.Loc.t("Downloading…"));
         box.addView(t);
-        ProgressBar pb = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
+        final ProgressBar pb = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
         pb.setMax(100);
-        box.addView(pb, new LinearLayout.LayoutParams(-1, -2));
-        AlertDialog dlg = new AlertDialog.Builder(a).setTitle(com.r3.common.Loc.t("Updating 3R Contacts")).setView(box).setCancelable(false).show();
-        Updater.download(a, i, p -> { pb.setProgress(p); t.setText(com.r3.common.Loc.t("Downloading…  ") + p + "%"); }, (file, err) -> {
+        pb.setIndeterminate(true);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
+        plp.topMargin = G.dp(a, 10);
+        box.addView(pb, plp);
+
+        final AlertDialog dlg = new AlertDialog.Builder(a)
+                .setTitle(com.r3.common.Loc.t("Updating 3R Contacts"))
+                .setView(box)
+                .setPositiveButton(com.r3.common.Loc.t("Retry"), null)
+                .setNegativeButton(com.r3.common.Loc.t("Cancel"), null)
+                .setCancelable(false)
+                .create();
+        dlg.setOnShowListener(x -> {
+            Button retry = dlg.getButton(AlertDialog.BUTTON_POSITIVE);
+            retry.setVisibility(View.GONE);
+            retry.setOnClickListener(v -> { dlg.dismiss(); download(a, i); });
+        });
+        dlg.show();
+
+        final Updater.Task task = Updater.download(a, i, (got, total) -> {
+            if (!dlg.isShowing()) return;
+            if (total > 0) {
+                int pct = (int) Math.min(100, got * 100 / total);
+                pb.setIndeterminate(false);
+                pb.setProgress(pct);
+                t.setText(pct + "%  •  " + mb(got) + " / " + mb(total) + " " + com.r3.common.Loc.t("MB"));
+            } else {
+                pb.setIndeterminate(true);
+                t.setText(mb(got) + " " + com.r3.common.Loc.t("MB"));
+            }
+        }, (file, err, cancelled) -> {
+            if (!dlg.isShowing()) return;
+            if (cancelled) { dlg.dismiss(); return; }
+            if (err != null) {
+                pb.setVisibility(View.GONE);
+                t.setText(com.r3.common.Loc.t("Download failed") + ": " + err);
+                dlg.getButton(AlertDialog.BUTTON_POSITIVE).setVisibility(View.VISIBLE);
+                dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setText(com.r3.common.Loc.t("Close"));
+                return;
+            }
             dlg.dismiss();
-            if (err != null) { Toast.makeText(a, com.r3.common.Loc.t("Update failed: ") + err, Toast.LENGTH_LONG).show(); return; }
             try { Updater.install(a, file); }
             catch (Exception e) { Toast.makeText(a, com.r3.common.Loc.t("Install failed: ") + e.getMessage(), Toast.LENGTH_LONG).show(); }
         });
+        // Cancel must actually stop the transfer, not just hide the dialog.
+        dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> { task.cancel(); dlg.dismiss(); });
+    }
+
+    private static String mb(long bytes) {
+        return String.format(java.util.Locale.US, "%.1f", bytes / 1048576.0);
     }
 }

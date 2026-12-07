@@ -503,5 +503,8 @@ final class ArDict {
         m.put("No recordings yet", "لا توجد تسجيلات بعد");
         m.put("Share", "مشاركة");
         m.put("Open with", "فتح بواسطة");
+        m.put("Retry", "إعادة المحاولة");
+        m.put("MB", "ميجا");
+        m.put("Download failed", "فشل التحميل");
     }
 }
