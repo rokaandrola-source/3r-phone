@@ -1,6 +1,8 @@
 package com.r3.phone;
 
 import android.app.AlarmManager;
+import android.os.Build;
+import android.telecom.TelecomManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -46,6 +48,8 @@ final class AutoRedial {
     static void tick(Context c) {
         String num = number(c);
         if (num.isEmpty()) { stop(c); return; }
+        // Never dial on top of a call that is still up: the previous try may still be ringing.
+        if (inCall(c)) { schedule(c); notifyState(c); return; }
         int n = attempt(c) + 1;
         T.sp(c).edit().putInt("ar_attempt", n).apply();
         boolean placed = Dial.call(c, num);
@@ -56,6 +60,14 @@ final class AutoRedial {
         }
         schedule(c);
         notifyState(c);
+    }
+
+    private static boolean inCall(Context c) {
+        try {
+            TelecomManager tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
+            if (tm == null) return false;
+            return Build.VERSION.SDK_INT >= 31 ? tm.isInCall() : tm.isInManagedCall();
+        } catch (Exception e) { return false; }
     }
 
     private static void schedule(Context c) {

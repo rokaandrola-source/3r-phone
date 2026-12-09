@@ -312,6 +312,8 @@ public class GlassInCallService extends InCallService {
 
     @Override public void onDestroy() {
         inst = null;
+        synchronized (calls) { calls.clear(); }
+        everActive.clear();
         uiRefresh = null;
         stopWatch();
         CallOverlay.hideAll(this);
