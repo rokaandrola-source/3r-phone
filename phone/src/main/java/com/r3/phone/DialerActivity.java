@@ -65,7 +65,7 @@ public class DialerActivity extends Activity {
     }
 
 
-    static class Rec { String number, name, photo; long id = -1; int type, count = 1; long date; }
+    static class Rec { String number, name, photo, digits, key; long id = -1; int type, count = 1; long date; }
     static class RowH { AvatarView av; TextView nm, sub, when; ImageView star; View call; View row; SwipeRow sw; }
 
     private SharedPreferences sp;
@@ -93,6 +93,9 @@ public class DialerActivity extends Activity {
     private long customDay = 0;
     private final TextView[] dateChips = new TextView[4];
     private TextView pickChip;
+    /** Latest call per number, built once from the call log: the keypad matches against this instead of querying on every keypress. */
+    private final java.util.LinkedHashMap<String, Rec> histByKey = new java.util.LinkedHashMap<>();
+    private List<Rec> histOrder = new ArrayList<>();
 
     private int dp(float v) { return G.dp(this, v); }
     private boolean has(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
@@ -164,12 +167,9 @@ public class DialerActivity extends Activity {
 
         body = new FrameLayout(this);
         col.addView(body, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // Only the keypad is built at start: the recents and contacts pages are built the first time they are opened.
         pageKeys = buildKeypad();
-        pageRecents = buildRecents();
-        pageContacts = buildContacts();
         body.addView(pageKeys);
-        body.addView(pageRecents);
-        body.addView(pageContacts);
 
         // bottom tab bar (icon above its label)
         LinearLayout bar = new LinearLayout(this);
@@ -196,9 +196,8 @@ public class DialerActivity extends Activity {
         bp.setMargins(dp(14), dp(6), dp(14), dp(12));
         col.addView(bar, bp);
         setContentView(root);
-        csearch.setText("");                 // a fresh start always begins with an empty search
+        if (csearch != null) csearch.setText("");  // a fresh start always begins with an empty search
 
-        refreshChips();
         applyIntent(getIntent());
 
         if (!has(Manifest.permission.READ_CONTACTS) || !has(Manifest.permission.CALL_PHONE) || !has(Manifest.permission.READ_CALL_LOG)) {
@@ -287,7 +286,7 @@ public class DialerActivity extends Activity {
         if (!sig.equals(T.sig(this))) { recreate(); return; }
         banner.setVisibility(isDefault() ? View.GONE : View.VISIBLE);
         if (has(Manifest.permission.READ_CALL_LOG)) loadRecents();
-        ca.filter(csearch.getText().toString());
+        if (csearch != null) ca.filter(csearch.getText().toString());
     }
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) {
@@ -303,15 +302,25 @@ public class DialerActivity extends Activity {
 
     private void startLoads() {
         if (has(Manifest.permission.READ_CONTACTS)) {
-            ContactsCache.load(this, () -> { ca.filter(csearch.getText().toString()); updateSmart(); ra.notifyDataSetChanged(); });
+            ContactsCache.load(this, () -> { if (csearch != null) ca.filter(csearch.getText().toString()); updateSmart(); ra.notifyDataSetChanged(); });
         }
     }
 
     private void showTab(int i) {
         tab = Math.max(0, Math.min(2, i));
+        if (tab == 1 && pageRecents == null) {
+            pageRecents = buildRecents();
+            body.addView(pageRecents);
+            ra.filter();
+        }
+        if (tab == 2 && pageContacts == null) {
+            pageContacts = buildContacts();
+            body.addView(pageContacts);
+            ca.filter(csearch == null ? "" : csearch.getText().toString());
+        }
         pageKeys.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
-        pageRecents.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
-        pageContacts.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
+        if (pageRecents != null) pageRecents.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
+        if (pageContacts != null) pageContacts.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
         for (int k = 0; k < 3; k++) tabs[k].setBackground(k == tab ? T.accentBg(this, 20) : null);
     }
 
@@ -388,19 +397,34 @@ public class DialerActivity extends Activity {
             cur.setCornerRadius(dp(2));
             display.setTextCursorDrawable(cur);
         }
+        final View[] clearRef = new View[1];
         display.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b2, int c) {}
             public void onTextChanged(CharSequence s, int a, int b2, int c) {}
             public void afterTextChanged(Editable e) {
                 display.setTextSize(e.length() > 17 ? 24 : e.length() > 12 ? 28 : 34);
                 if (addBtn != null) addBtn.setVisibility(e.length() > 0 ? View.VISIBLE : View.INVISIBLE);
+                if (clearRef[0] != null) clearRef[0].setVisibility(e.length() > 0 ? View.VISIBLE : View.GONE);
                 updateSmart();
             }
         });
-        k.addView(display, new LinearLayout.LayoutParams(-1, dp(60)));
+        FrameLayout fieldBox = new FrameLayout(this);
+        fieldBox.addView(display, new FrameLayout.LayoutParams(-1, dp(60)));
+        // One tap wipes the whole number, instead of deleting it digit by digit.
+        View clearX = T.badge(this, R.drawable.ic_close, 34, 16, G.round(this, 17, 0x33FFFFFF), 0xFFFFFFFF);
+        FrameLayout.LayoutParams xl = new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.CENTER_VERTICAL | Gravity.END);
+        xl.rightMargin = dp(12);
+        clearX.setOnClickListener(v -> { display.setText(""); display.setSelection(0); });
+        clearX.setVisibility(View.GONE);
+        clearRef[0] = clearX;
+        fieldBox.addView(clearX, xl);
+        k.addView(fieldBox, new LinearLayout.LayoutParams(-1, dp(60)));
         smartRow = new LinearLayout(this);
         smartRow.setGravity(Gravity.CENTER);
-        k.addView(smartRow, new LinearLayout.LayoutParams(-1, dp(46)));
+        HorizontalScrollView smartScroll = new HorizontalScrollView(this);
+        smartScroll.setHorizontalScrollBarEnabled(false);
+        smartScroll.addView(smartRow);
+        k.addView(smartScroll, new LinearLayout.LayoutParams(-1, dp(54)));
 
         String[][] rows = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"*", "0", "#"}};
         String[][] subs = {{"", com.r3.common.Loc.t("ABC"), com.r3.common.Loc.t("DEF")}, {com.r3.common.Loc.t("GHI"), com.r3.common.Loc.t("JKL"), com.r3.common.Loc.t("MNO")}, {com.r3.common.Loc.t("PQRS"), com.r3.common.Loc.t("TUV"), com.r3.common.Loc.t("WXYZ")}, {"", "+", ""}};
@@ -483,48 +507,79 @@ public class DialerActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
-    /** Shows the last call with this number, even if it is not saved as a contact. */
-    private void addHistoryChip(String n) {
-        String key = G.key(n);
-        if (key.length() < 7 || !has(Manifest.permission.READ_CALL_LOG)) return;
-        Cursor c = null;
-        try {
-            c = getContentResolver().query(CallLog.Calls.CONTENT_URI, new String[]{CallLog.Calls.TYPE, CallLog.Calls.DATE},
-                    CallLog.Calls.NUMBER + " LIKE ?", new String[]{"%" + key}, CallLog.Calls.DATE + " DESC");
-            if (c != null && c.moveToFirst()) {
-                int type = c.getInt(0);
-                long date = c.getLong(1);
-                String kind = type == CallLog.Calls.OUTGOING_TYPE ? com.r3.common.Loc.t("Outgoing")
-                        : type == CallLog.Calls.MISSED_TYPE ? com.r3.common.Loc.t("Missed") : com.r3.common.Loc.t("Incoming");
-                TextView chip = G.tv(this, com.r3.common.Loc.t("Last call: ") + kind + "  \u2022  " + when(date), 12, 0xFFFFFFFF);
-                chip.setSingleLine(true);
-                chip.setPadding(dp(14), dp(8), dp(14), dp(8));
-                chip.setBackground(T.card(this, 18));
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-                lp.setMargins(dp(4), 0, dp(4), 0);
-                smartRow.addView(chip, lp);
-            }
-        } catch (Exception ignored) {
-        } finally { if (c != null) c.close(); }
+    /** Latest call per number, newest first: the keypad suggestions are matched against this. */
+    private void rebuildHistory() {
+        java.util.LinkedHashMap<String, Rec> by = new java.util.LinkedHashMap<>();
+        for (Rec r : ra.all) {
+            if (r.digits == null) r.digits = ContactsCache.digits(r.number);   // computed once, not on every keypress
+            if (r.key == null) r.key = G.key(r.number);
+            String k = r.key;
+            if (k.isEmpty()) k = r.number;
+            if (!by.containsKey(k)) by.put(k, r);          // ra.all is newest first
+        }
+        histByKey.clear();
+        histByKey.putAll(by);
+        histOrder = new ArrayList<>(by.values());
+        updateSmart();
     }
 
+    private String kindOf(Rec r) {
+        return r.type == CallLog.Calls.OUTGOING_TYPE ? com.r3.common.Loc.t("Outgoing")
+                : (r.type == CallLog.Calls.MISSED_TYPE || r.type == CallLog.Calls.REJECTED_TYPE || r.type == CallLog.Calls.BLOCKED_TYPE)
+                ? com.r3.common.Loc.t("Missed") : com.r3.common.Loc.t("Incoming");
+    }
+
+    /** One suggestion: a name (or the number), a line saying where it comes from, and the number it fills in. */
+    private View smartChip(String title, String sub, final String fill) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(14), dp(5), dp(14), dp(5));
+        box.setBackground(T.card(this, 18));
+        TextView t = G.tv(this, title, 13, 0xFFFFFFFF);
+        t.setTypeface(com.r3.common.Loc.bold());
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setMaxWidth(dp(160));
+        box.addView(t);
+        TextView s = G.tv(this, sub, 10, 0xCCFFFFFF);
+        s.setSingleLine(true);
+        s.setEllipsize(TextUtils.TruncateAt.END);
+        s.setMaxWidth(dp(160));
+        box.addView(s);
+        box.setOnClickListener(v -> { display.setText(fill); display.setSelection(display.length()); });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMargins(dp(4), 0, dp(4), 0);
+        box.setLayoutParams(lp);
+        return box;
+    }
+
+    /**
+     * Suggestions while he is still typing: saved contacts and numbers he has called before, matched
+     * on part of the number, refreshed on every keypress.
+     */
     private void updateSmart() {
         if (smartRow == null) return;
         smartRow.removeAllViews();
-        String n = number();
-        addHistoryChip(n);
-        if (!ContactsCache.loaded || n.isEmpty()) return;
-        for (ContactsCache.C c : ContactsCache.smart(ContactsCache.digits(n), 3)) {
-            TextView chip = G.tv(this, c.name, 13, 0xFFFFFFFF);
-            chip.setSingleLine(true);
-            chip.setEllipsize(TextUtils.TruncateAt.END);
-            chip.setMaxWidth(dp(120));
-            chip.setPadding(dp(14), dp(8), dp(14), dp(8));
-            chip.setBackground(T.card(this, 18));
-            chip.setOnClickListener(v -> { display.setText(c.number); display.setSelection(display.length()); });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-            lp.setMargins(dp(4), 0, dp(4), 0);
-            smartRow.addView(chip, lp);
+        String typed = ContactsCache.digits(number());
+        if (typed.length() < 2) return;
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        int hist = 0;
+        if (has(Manifest.permission.READ_CALL_LOG)) {
+            for (Rec r : histOrder) {
+                if (r.digits == null || r.digits.isEmpty() || !r.digits.contains(typed)) continue;
+                if (!seen.add(r.key)) continue;
+                ContactsCache.C ct = ContactsCache.find(r.number);
+                String sub = com.r3.common.Loc.t("Called before") + "  \u2022  " + kindOf(r) + "  \u2022  " + when(r.date);
+                smartRow.addView(smartChip(ct != null ? ct.name : r.number, sub, r.number));
+                if (++hist >= 3) break;
+            }
+        }
+        if (ContactsCache.loaded) {
+            for (ContactsCache.C c : ContactsCache.smart(typed, 6)) {
+                if (!seen.add(G.key(c.number))) continue;
+                smartRow.addView(smartChip(c.name, c.number, c.number));
+                if (smartRow.getChildCount() >= 6) break;
+            }
         }
     }
 
@@ -548,7 +603,7 @@ public class DialerActivity extends Activity {
         recSearch.setTextColor(0xFFFFFFFF);
         recSearch.setSingleLine(true);
         recSearch.setTextSize(15);
-        recSearch.setPadding(dp(18), dp(9), dp(18), dp(9));
+        recSearch.setPadding(dp(18), dp(9), dp(46), dp(9));
         recSearch.setBackground(T.card(this, 22));
         recSearch.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence a, int b, int c, int d) {}
@@ -557,7 +612,21 @@ public class DialerActivity extends Activity {
         });
         LinearLayout.LayoutParams rsl = new LinearLayout.LayoutParams(-1, -2);
         rsl.setMargins(dp(14), dp(2), dp(14), dp(6));
-        box.addView(recSearch, rsl);
+        // Clear the whole search in one tap.
+        FrameLayout recBox = new FrameLayout(this);
+        recBox.addView(recSearch, new FrameLayout.LayoutParams(-1, -2));
+        View recX = T.badge(this, R.drawable.ic_close, 32, 15, G.round(this, 16, 0x33FFFFFF), 0xFFFFFFFF);
+        FrameLayout.LayoutParams rxl = new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER_VERTICAL | Gravity.END);
+        rxl.rightMargin = dp(8);
+        recX.setVisibility(View.GONE);
+        recX.setOnClickListener(v -> recSearch.setText(""));
+        recSearch.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence a, int b, int c, int d) {}
+            public void onTextChanged(CharSequence a, int b, int c, int d) { recX.setVisibility(a.length() > 0 ? View.VISIBLE : View.GONE); }
+            public void afterTextChanged(Editable e) {}
+        });
+        recBox.addView(recX, rxl);
+        box.addView(recBox, rsl);
         box.addView(T.segment(this, null, new String[]{com.r3.common.Loc.t("All"), com.r3.common.Loc.t("Missed"), com.r3.common.Loc.t("Incoming"), com.r3.common.Loc.t("Outgoing")}, 0, v -> { typeFilter = v; ra.filter(); }),
                 new LinearLayout.LayoutParams(-1, -2));
 
@@ -592,6 +661,7 @@ public class DialerActivity extends Activity {
         recEmpty.setGravity(Gravity.CENTER);
         f.addView(recEmpty, new FrameLayout.LayoutParams(-1, -1));
         box.addView(f, new LinearLayout.LayoutParams(-1, 0, 1f));
+        refreshChips();
         return box;
     }
 
@@ -604,6 +674,7 @@ public class DialerActivity extends Activity {
     }
 
     private void refreshChips() {
+        if (dateChips[0] == null || pickChip == null) return;
         for (int k = 0; k < 4; k++) dateChips[k].setBackground(dateMode == k ? T.accentBg(this, 16) : T.card(this, 16));
         pickChip.setBackground(dateMode == 4 ? T.accentBg(this, 16) : T.card(this, 16));
         pickChip.setText(dateMode == 4 ? new SimpleDateFormat(com.r3.common.Loc.t("EEE d MMM yyyy"), Locale.getDefault()).format(new Date(customDay)) : com.r3.common.Loc.t("Pick a date"));
@@ -660,11 +731,13 @@ public class DialerActivity extends Activity {
                     r.name = c.getString(1) == null ? "" : c.getString(1);
                     r.type = c.getInt(2);
                     r.date = c.getLong(3);
+                    r.digits = ContactsCache.digits(r.number);   // done here, off the UI thread
+                    r.key = G.key(r.number);
                     list.add(r);
                 }
             } catch (Exception ignored) {
             } finally { if (c != null) c.close(); }
-            ui.post(() -> { ra.all = list; ra.filter(); });
+            ui.post(() -> { ra.all = list; ra.filter(); rebuildHistory(); });
         }).start();
     }
 
@@ -774,8 +847,10 @@ public class DialerActivity extends Activity {
             }
             data = out;
             notifyDataSetChanged();
-            recEmpty.setText(dateMode != 0 || typeFilter != 0 ? com.r3.common.Loc.t("No calls match this filter") : com.r3.common.Loc.t("No calls"));
-            recEmpty.setVisibility(out.isEmpty() ? View.VISIBLE : View.GONE);
+            if (recEmpty != null) {
+                recEmpty.setText(dateMode != 0 || typeFilter != 0 ? com.r3.common.Loc.t("No calls match this filter") : com.r3.common.Loc.t("No calls"));
+                recEmpty.setVisibility(out.isEmpty() ? View.VISIBLE : View.GONE);
+            }
         }
 
         @Override public int getCount() { return data.size(); }
@@ -804,7 +879,10 @@ public class DialerActivity extends Activity {
             h.nm.setText((r.name.isEmpty() ? (r.number.isEmpty() ? com.r3.common.Loc.t("Unknown") : r.number) : r.name) + (r.count > 1 ? "  (" + r.count + ")" : ""));
             h.nm.setTextColor(missed ? 0xFFFF7B72 : 0xFFFFFFFF);
             String kind = r.type == CallLog.Calls.OUTGOING_TYPE ? com.r3.common.Loc.t("Outgoing") : missed ? com.r3.common.Loc.t("Missed") : com.r3.common.Loc.t("Incoming");
-            h.sub.setText((r.name.isEmpty() ? kind : r.number + "  \u2022  " + kind) + (r.count > 1 ? "  \u2022  " + r.count + com.r3.common.Loc.t(" calls") : ""));
+            String why = DisconnectReasons.recall(DialerActivity.this, r.number, r.date);
+            h.sub.setText((r.name.isEmpty() ? kind : r.number + "  \u2022  " + kind)
+                    + (why != null && !why.isEmpty() ? "  \u2022  " + why : "")
+                    + (r.count > 1 ? "  \u2022  " + r.count + com.r3.common.Loc.t(" calls") : ""));
             h.when.setText(when(r.date));
             h.star.setVisibility(View.GONE);
             configSwipe(h, r.number);
@@ -825,7 +903,7 @@ public class DialerActivity extends Activity {
         csearch.setTextColor(0xFFFFFFFF);
         csearch.setSingleLine(true);
         csearch.setTextSize(15);
-        csearch.setPadding(dp(44), dp(9), dp(18), dp(9));
+        csearch.setPadding(dp(44), dp(9), dp(46), dp(9));
         csearch.setBackground(T.card(this, 22));
         csearch.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b2, int c) {}
@@ -838,6 +916,17 @@ public class DialerActivity extends Activity {
         FrameLayout.LayoutParams sil = new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER_VERTICAL);
         sil.leftMargin = dp(14);
         sf.addView(si, sil);
+        View csX = T.badge(this, R.drawable.ic_close, 32, 15, G.round(this, 16, 0x33FFFFFF), 0xFFFFFFFF);
+        FrameLayout.LayoutParams cxl = new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER_VERTICAL | Gravity.END);
+        cxl.rightMargin = dp(6);
+        csX.setVisibility(View.GONE);
+        csX.setOnClickListener(v -> csearch.setText(""));
+        csearch.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b2, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b2, int c) { csX.setVisibility(s.length() > 0 ? View.VISIBLE : View.GONE); }
+            public void afterTextChanged(Editable e) {}
+        });
+        sf.addView(csX, cxl);
         top.addView(sf, new LinearLayout.LayoutParams(0, -2, 1f));
         View add = T.badge(this, R.drawable.ic_person_add, 42, 20, T.card(this, 21), 0xFFFFFFFF);
         ((LinearLayout.LayoutParams) add.getLayoutParams()).leftMargin = dp(8);

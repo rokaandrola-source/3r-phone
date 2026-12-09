@@ -44,14 +44,20 @@ final class CallOverlay {
     private static ImageView capsuleMic;
     private static final Runnable TICK = new Runnable() {
         @Override public void run() {
-            Call c = GlassInCallService.current;
+            Call c = GlassInCallService.current != null ? GlassInCallService.current : GlassInCallService.pickPrimary();
             if (capsule != null && capsuleTime != null && c != null) {
+                String t;
+                int color;
                 if (c.getState() == Call.STATE_ACTIVE) {
                     long s = Math.max(0, (System.currentTimeMillis() - c.getDetails().getConnectTimeMillis()) / 1000);
-                    capsuleTime.setText(String.format(Locale.US, com.r3.common.Loc.t("%d:%02d"), s / 60, s % 60));
-                    capsuleTime.setTextColor(0xFF30D158);
-                } else if (c.getState() == Call.STATE_HOLDING) { capsuleTime.setText(com.r3.common.Loc.t("Hold")); capsuleTime.setTextColor(0xFFFFB300); }
-                else { capsuleTime.setText(com.r3.common.Loc.t("Calling")); capsuleTime.setTextColor(0xFF30D158); }
+                    t = String.format(Locale.US, com.r3.common.Loc.t("%d:%02d"), s / 60, s % 60);
+                    color = 0xFF30D158;
+                } else if (c.getState() == Call.STATE_HOLDING) { t = com.r3.common.Loc.t("Hold"); color = 0xFFFFB300; }
+                else { t = com.r3.common.Loc.t("Calling"); color = 0xFF30D158; }
+                int n = GlassInCallService.live().size();
+                if (n > 1) t = n + "x " + t;                 // more than one call alive behind the bubble
+                capsuleTime.setText(t);
+                capsuleTime.setTextColor(color);
                 GlassInCallService svc = GlassInCallService.inst;
                 CallAudioState as = svc == null ? null : svc.getCallAudioState();
                 if (as != null && as.isMuted()) capsuleTime.setText(capsuleTime.getText() + " \ud83d\udd07");
@@ -274,9 +280,11 @@ final class CallOverlay {
     // ---------------- floating call bubble (drag it anywhere, tap to return) ----------------
     static void sync(Context ctx) {
         final Context c = ctx.getApplicationContext();
-        Call call = GlassInCallService.current;
-        boolean want = call != null && canDraw(c) && T.sp(c).getBoolean("capsule", true) && !InCallActivity.visible
-                && call.getState() != Call.STATE_RINGING && call.getState() != Call.STATE_DISCONNECTED;
+        boolean alive = false;
+        for (Call x : GlassInCallService.live()) {
+            if (x.getState() != Call.STATE_RINGING) { alive = true; break; }
+        }
+        boolean want = alive && canDraw(c) && T.sp(c).getBoolean("capsule", true) && !InCallActivity.visible;
         if (!want) { hideCapsule(c); return; }
         if (capsule != null) return;
 

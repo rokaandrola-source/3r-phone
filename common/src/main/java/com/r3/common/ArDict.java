@@ -506,5 +506,15 @@ final class ArDict {
         m.put("Retry", "إعادة المحاولة");
         m.put("MB", "ميجا");
         m.put("Download failed", "فشل التحميل");
+        m.put("Call cancelled", "المكالمة اتلغت");
+        m.put("Answered on another device", "اترد عليها من جهاز تاني");
+        m.put("Moved to another device", "المكالمة اتنقلت لجهاز تاني");
+        m.put("The network didn't say why", "الشبكة مبعتتش سبب");
+        m.put("Called before", "اتصلت بيه قبل كده");
+        m.put("Auto redial", "إعادة اتصال تلقائية");
+        m.put("Attempt %d of %d", "محاولة %d من %d");
+        m.put("Next try in %d s", "المحاولة الجاية بعد %d ثانية");
+        m.put("Auto redial stopped", "إعادة الاتصال التلقائية وقفت");
+        m.put("%d tries, no answer", "%d محاولات ومحدش رد");
     }
 }

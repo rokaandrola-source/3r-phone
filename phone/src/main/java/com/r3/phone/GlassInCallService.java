@@ -9,6 +9,8 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.telecom.Call;
@@ -17,39 +19,155 @@ import android.telecom.InCallService;
 
 import com.r3.common.G;
 
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The bridge to Telecom. It owns the list of live calls, decides which one is in front, keeps the
+ * ongoing notification alive for as long as any call is alive, and keeps the screen-off sensor
+ * working whether or not the call screen is open.
+ */
 public class GlassInCallService extends InCallService {
 
+    /** The call the call screen is showing right now. */
     public static Call current;
-    public static final java.util.List<Call> calls = new java.util.ArrayList<>();
+    /** Every call Telecom has handed us, in the order it arrived. */
+    public static final List<Call> calls = new ArrayList<>();
     public static GlassInCallService inst;
     public static Runnable onAudio;
+    /** The call screen registers here so it can follow the list: a call arriving, ending, or going on hold. */
+    static Runnable uiRefresh;
     public static boolean incoming;
     private static final int NID = 77, ONGOING = 78;
 
-    public static String numberOf(Call c) {
-        Uri h = c.getDetails().getHandle();
-        return h == null ? "" : h.getSchemeSpecificPart();
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private final List<Call> everActive = new ArrayList<>();
+    private boolean watching = false;
+
+    private final Call.Callback cb = new Call.Callback() {
+        @Override public void onStateChanged(Call c, int state) {
+            if (state == Call.STATE_ACTIVE) {
+                if (!everActive.contains(c)) everActive.add(c);
+                onActive();
+                current = c;                          // whichever call just became live is the one in front
+                // the other side answered: the automatic redial did its job
+                if (AutoRedial.running(GlassInCallService.this) && AutoRedial.number(GlassInCallService.this).equals(numberOf(c)))
+                    AutoRedial.stop(GlassInCallService.this);
+            }
+            if (!anyRinging()) { cancelNotif(); CallOverlay.hideIncoming(GlassInCallService.this); }
+            refreshAll();
+        }
+    };
+
+    /** Every call that is still alive (not disconnected). */
+    public static List<Call> live() {
+        List<Call> out = new ArrayList<>();
+        synchronized (calls) {
+            for (Call c : calls) if (c != null && c.getState() != Call.STATE_DISCONNECTED) out.add(c);
+        }
+        return out;
+    }
+
+    /** The call to show: a connected one first, then a dialling one, then one left on hold. */
+    static Call pickPrimary() {
+        List<Call> l = live();
+        for (Call c : l) if (c.getState() == Call.STATE_ACTIVE) return c;
+        for (Call c : l) {
+            int s = c.getState();
+            if (s == Call.STATE_DIALING || s == Call.STATE_CONNECTING || s == Call.STATE_SELECT_PHONE_ACCOUNT) return c;
+        }
+        for (Call c : l) if (c.getState() == Call.STATE_HOLDING) return c;
+        return l.isEmpty() ? null : l.get(0);
+    }
+
+    private static boolean anyRinging() {
+        for (Call c : live()) if (c.getState() == Call.STATE_RINGING) return true;
+        return false;
+    }
+
+    /** One place that every call surface follows: the list, the notification, the bubble, the sensor. */
+    private void refreshAll() {
+        if (current == null || current.getState() == Call.STATE_DISCONNECTED) current = pickPrimary();
+        updateOngoing();
+        CallOverlay.sync(this);
+        Proximity.update(this, InCallActivity.keypadShowing());
+        if (uiRefresh != null) {
+            try { uiRefresh.run(); } catch (Exception ignored) {}
+        }
     }
 
     @Override
     public void onCallAdded(Call call) {
         inst = this;
-        if (!calls.contains(call)) calls.add(call);
+        synchronized (calls) { if (!calls.contains(call)) calls.add(call); }
         current = call;
         incoming = call.getState() == Call.STATE_RINGING;
-        call.registerCallback(new Call.Callback() {
-            @Override public void onStateChanged(Call c, int state) {
-                if (state != Call.STATE_RINGING) { cancelNotif(); CallOverlay.hideIncoming(GlassInCallService.this); }
-                if (state == Call.STATE_ACTIVE) onActive();
-                CallOverlay.sync(GlassInCallService.this);
-                updateOngoing();
-            }
-        });
+        // A new call to a different number ends any auto-redial that was running.
+        if (AutoRedial.running(this) && !AutoRedial.number(this).equals(numberOf(call))) AutoRedial.stop(this);
+        try { call.registerCallback(cb); } catch (Exception ignored) {}
         if (incoming) handleIncoming(call);
         else openCallScreen();
-        CallOverlay.sync(this);
-        updateOngoing();
+        startWatch();
+        refreshAll();
     }
+
+    @Override
+    public void onCallRemoved(Call call) {
+        synchronized (calls) { calls.remove(call); }
+        boolean wasReal = everActive.remove(call);          // true only if the call had actually connected
+        if (!anyRinging()) { cancelNotif(); CallOverlay.hideIncoming(this); }
+        List<Call> rest = live();
+        if (rest.isEmpty()) {
+            current = null;
+            try { getSystemService(NotificationManager.class).cancel(ONGOING); } catch (Exception ignored) {}
+            CallOverlay.hideAll(this);
+            Proximity.update(this, false);
+            stopWatch();
+            if (uiRefresh != null) {
+                try { uiRefresh.run(); } catch (Exception ignored) {}
+            }
+            return;
+        }
+        // Something is still alive: it takes the screen over, and a call left on hold comes back by itself.
+        current = pickPrimary();
+        refreshAll();
+        resumeHeld();
+        if (wasReal) returnToCall(this);
+    }
+
+    /** After a call ends, a call left on hold is picked up again instead of staying stranded. */
+    private void resumeHeld() {
+        h.postDelayed(() -> {
+            List<Call> rest = live();
+            if (rest.size() != 1) return;
+            Call c = rest.get(0);
+            if (c.getState() == Call.STATE_HOLDING) {
+                try { c.unhold(); } catch (Exception ignored) {}
+            }
+        }, 450);
+    }
+
+    /** Keeps a live call visible for as long as it exists: the shade entry never goes away mid-call. */
+    private void startWatch() {
+        if (watching) return;
+        watching = true;
+        h.postDelayed(watch, 3000);
+    }
+
+    private void stopWatch() {
+        watching = false;
+        h.removeCallbacks(watch);
+    }
+
+    private final Runnable watch = new Runnable() {
+        @Override public void run() {
+            if (live().isEmpty()) { watching = false; return; }
+            updateOngoing();
+            CallOverlay.sync(GlassInCallService.this);
+            Proximity.update(GlassInCallService.this, InCallActivity.keypadShowing());
+            h.postDelayed(this, 3000);
+        }
+    };
 
     /** Brings the call screen back from anywhere: tries the service first, then the notification's own intent. */
     static void returnToCall(Context ctx) {
@@ -69,11 +187,29 @@ public class GlassInCallService extends InCallService {
         }, 350);
     }
 
-    /** The ongoing-call notification in the shade: End / Speaker / Open, with a running timer. */
+    static String label(Context c, Call call) {
+        String num = numberOf(call);
+        ContactsCache.C ct = ContactsCache.find(num);
+        String name = ct != null ? ct.name : G.name(c, num);
+        if (name != null && !name.isEmpty()) return name;
+        return num.isEmpty() ? com.r3.common.Loc.t("Unknown") : num;
+    }
+
+    static String stateWord(Call call) {
+        int s = call.getState();
+        if (s == Call.STATE_ACTIVE) return com.r3.common.Loc.t("Active");
+        if (s == Call.STATE_HOLDING) return com.r3.common.Loc.t("On hold");
+        if (s == Call.STATE_DIALING || s == Call.STATE_CONNECTING) return com.r3.common.Loc.t("Calling");
+        if (s == Call.STATE_RINGING) return com.r3.common.Loc.t("Incoming call");
+        return "";
+    }
+
+    /** The ongoing notification in the shade: every live call, with End / Speaker / Open and a running timer. */
     void updateOngoing() {
-        Call c = current;
         NotificationManager nm = getSystemService(NotificationManager.class);
-        if (c == null || c.getState() == Call.STATE_RINGING || c.getState() == Call.STATE_DISCONNECTED) {
+        List<Call> shown = new ArrayList<>();
+        for (Call c : live()) if (c.getState() != Call.STATE_RINGING) shown.add(c);
+        if (shown.isEmpty()) {
             try { nm.cancel(ONGOING); } catch (Exception ignored) {}
             return;
         }
@@ -81,18 +217,44 @@ public class GlassInCallService extends InCallService {
             NotificationChannel ch = new NotificationChannel("ongoing", com.r3.common.Loc.t("Ongoing call"), NotificationManager.IMPORTANCE_LOW);
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
-            String num = numberOf(c);
-            ContactsCache.C ct = ContactsCache.find(num);
-            String name = ct != null ? ct.name : G.name(this, num);
+            Call main = current != null && shown.contains(current) ? current : shown.get(0);
             CallAudioState as = getCallAudioState();
             boolean spk = as != null && as.getRoute() == CallAudioState.ROUTE_SPEAKER;
             PendingIntent open = PendingIntent.getActivity(this, 3,
                     new Intent(this, InCallActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            String title, text;
+            long when = 0;
+            boolean chrono = false;
+            if (shown.size() == 1) {
+                title = label(this, main);
+                int st = main.getState();
+                if (st == Call.STATE_ACTIVE && main.getDetails().getConnectTimeMillis() > 0) {
+                    text = com.r3.common.Loc.t("Ongoing call  \u2022  tap to return");
+                    when = main.getDetails().getConnectTimeMillis();
+                    chrono = true;
+                } else if (st == Call.STATE_HOLDING) text = com.r3.common.Loc.t("On hold  \u2022  tap to return");
+                else text = com.r3.common.Loc.t("Calling\u2026  \u2022  tap to return");
+            } else {
+                title = shown.size() + " " + com.r3.common.Loc.t("calls");
+                StringBuilder sb = new StringBuilder();
+                for (Call c : shown) {
+                    if (sb.length() > 0) sb.append("  \u2022  ");
+                    sb.append(label(this, c));
+                    String w = stateWord(c);
+                    if (!w.isEmpty()) sb.append(" \u2014 ").append(w);
+                }
+                text = sb.toString();
+                if (main.getState() == Call.STATE_ACTIVE && main.getDetails().getConnectTimeMillis() > 0) {
+                    when = main.getDetails().getConnectTimeMillis();
+                    chrono = true;
+                }
+            }
             Notification.Builder b = new Notification.Builder(this, "ongoing")
                     .setSmallIcon(android.R.drawable.sym_action_call)
                     .setColor(0xFF30D158)
-                    .setContentTitle(name.isEmpty() ? (num.isEmpty() ? com.r3.common.Loc.t("Unknown") : num) : name)
+                    .setContentTitle(title)
+                    .setContentText(text)
                     .setCategory(Notification.CATEGORY_CALL)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
@@ -100,10 +262,8 @@ public class GlassInCallService extends InCallService {
                     .addAction(action(com.r3.common.Loc.t("End call"), com.r3.common.Loc.t("com.r3.phone.END"), 11, android.R.drawable.ic_menu_close_clear_cancel))
                     .addAction(action(spk ? com.r3.common.Loc.t("Earpiece") : com.r3.common.Loc.t("Speaker"), com.r3.common.Loc.t("com.r3.phone.SPEAKER"), 12, android.R.drawable.ic_lock_silent_mode_off))
                     .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_menu_view), com.r3.common.Loc.t("Open"), open).build());
-            if (c.getState() == Call.STATE_ACTIVE && c.getDetails().getConnectTimeMillis() > 0) {
-                b.setContentText(com.r3.common.Loc.t("Ongoing call  \u2022  tap to return"))
-                        .setShowWhen(true).setUsesChronometer(true).setWhen(c.getDetails().getConnectTimeMillis());
-            } else b.setContentText(c.getState() == Call.STATE_HOLDING ? com.r3.common.Loc.t("On hold  \u2022  tap to return") : com.r3.common.Loc.t("Calling\u2026  \u2022  tap to return"));
+            if (chrono) b.setShowWhen(true).setUsesChronometer(true).setWhen(when);
+            else b.setShowWhen(false).setUsesChronometer(false);
             nm.notify(ONGOING, b.build());
         } catch (Exception ignored) {}
     }
@@ -138,23 +298,26 @@ public class GlassInCallService extends InCallService {
         if (draw && inUse) CallOverlay.showThumb(this, call);
     }
 
-    @Override
-    public void onCallRemoved(Call call) {
-        calls.remove(call);
-        if (current == call) current = null;
-        cancelNotif();
-        CallOverlay.hideIncoming(this);
-        CallOverlay.sync(this);
-        updateOngoing();
+    public static String numberOf(Call c) {
+        Uri h = c.getDetails().getHandle();
+        return h == null ? "" : h.getSchemeSpecificPart();
     }
 
     @Override
     public void onCallAudioStateChanged(CallAudioState s) {
         if (onAudio != null) onAudio.run();
         updateOngoing();
+        Proximity.update(this, InCallActivity.keypadShowing());
     }
 
-    @Override public void onDestroy() { inst = null; CallOverlay.hideAll(this); super.onDestroy(); }
+    @Override public void onDestroy() {
+        inst = null;
+        uiRefresh = null;
+        stopWatch();
+        CallOverlay.hideAll(this);
+        Proximity.update(this, false);
+        super.onDestroy();
+    }
 
     private void onActive() {
         if (T.sp(this).getBoolean("vibConnect", true)) {

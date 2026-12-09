@@ -73,8 +73,10 @@ public class InCallActivity extends Activity {
     private LinearLayout controls, chips;
     private String contactName = "", contactLabel = "", simLabel = "";
     private SharedPreferences sp;
-    private PowerManager.WakeLock prox;
     private final Handler h = new Handler(Looper.getMainLooper());
+    private LinearLayout callStrip;
+    /** The keypad hides the screen-off sensor while it is open; the call service reads this. */
+    static volatile boolean keypadVisible = false;
     private final StringBuilder dtmf = new StringBuilder();
     private static final String[] BTN_IDS = {"mute", "speaker", "keypad", "hold", "merge", "addcall", "notes", "bt"};
     private static final String BTN_DEFAULT = "mute,speaker,keypad,hold,merge,addcall,notes,bt";
@@ -172,6 +174,17 @@ public class InCallActivity extends Activity {
 
         col.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1f));
 
+        // Two or three calls at once: one card per call, tap to switch, the red button ends that one.
+        callStrip = new LinearLayout(this);
+        callStrip.setOrientation(LinearLayout.HORIZONTAL);
+        callStrip.setPadding(dp(10), 0, dp(10), dp(6));
+        callStrip.setVisibility(View.GONE);
+        android.widget.HorizontalScrollView stripScroll = new android.widget.HorizontalScrollView(this);
+        stripScroll.setHorizontalScrollBarEnabled(false);
+        stripScroll.setFillViewport(false);
+        stripScroll.addView(callStrip);
+        col.addView(stripScroll, new LinearLayout.LayoutParams(-1, -2));
+
         controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.VERTICAL);
         controls.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -182,11 +195,6 @@ public class InCallActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
-        try {
-            PowerManager pm = getSystemService(PowerManager.class);
-            if (pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK))
-                prox = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, com.r3.common.Loc.t("3r:proximity"));
-        } catch (Exception ignored) {}
         bind(c);
         GlassInCallService.onAudio = () -> { lastState = -99; render(); };
         h.postDelayed(tick, 1000);
@@ -205,11 +213,14 @@ public class InCallActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         visible = true;
+        GlassInCallService.uiRefresh = this::onCallsChanged;
+        buildStrip();
         CallOverlay.sync(this);
     }
 
     @Override protected void onStop() {
         visible = false;
+        if (GlassInCallService.uiRefresh != null) GlassInCallService.uiRefresh = null;
         CallOverlay.sync(this);
         super.onStop();
     }
@@ -226,6 +237,9 @@ public class InCallActivity extends Activity {
     }
 
     private void bind(Call c) {
+        if (call != null && call != c) {
+            try { call.unregisterCallback(cb); } catch (Exception ignored) {}
+        }
         call = c;
         c.registerCallback(cb);
         number = GlassInCallService.numberOf(c);
@@ -408,21 +422,12 @@ public class InCallActivity extends Activity {
                         : String.format(Locale.US, com.r3.common.Loc.t("%02d:%02d"), sec / 60, sec % 60);
                 break;
             }
-            default: st = com.r3.common.Loc.t("Calling\u2026");
+            default: st = AutoRedial.running(this)
+                    ? String.format(com.r3.common.Loc.t("Attempt %d of %d"), Math.max(1, AutoRedial.attempt(this)), AutoRedial.MAX_ATTEMPTS)
+                    : com.r3.common.Loc.t("Calling\u2026");
         }
         statusT.setTextColor(0xFFFFFFFF);
         statusT.setText(st);
-    }
-
-    private void updateProximity(CallAudioState as, int state) {
-        if (prox == null) return;
-        boolean ear = as == null || as.getRoute() == CallAudioState.ROUTE_EARPIECE || as.getRoute() == CallAudioState.ROUTE_WIRED_HEADSET;
-        boolean want = sp.getBoolean("proximity", true) && ear && !keypadOpen && !ended
-                && (state == Call.STATE_ACTIVE || state == Call.STATE_DIALING || state == Call.STATE_CONNECTING);
-        try {
-            if (want && !prox.isHeld()) prox.acquire(4 * 60 * 60 * 1000L);
-            else if (!want && prox.isHeld()) prox.release();
-        } catch (Exception ignored) {}
     }
 
     // ---------------- controls ----------------
@@ -486,7 +491,9 @@ public class InCallActivity extends Activity {
         int s = call.getState();
         GlassInCallService svc = GlassInCallService.inst;
         CallAudioState as = svc == null ? null : svc.getCallAudioState();
-        updateProximity(as, s);
+        keypadVisible = keypadOpen;
+        Proximity.update(this, keypadOpen);          // also keeps the ear sensor working behind the bubble
+        buildStrip();
         pulse.setActive(s != Call.STATE_HOLDING);
         wave.setActive(s == Call.STATE_ACTIVE);
         if (s == Call.STATE_DISCONNECTED) { onDisconnected(); return; }
@@ -658,20 +665,34 @@ public class InCallActivity extends Activity {
         if (ended) return;
         ended = true;
         keypadOpen = false;
-        updateProximity(null, Call.STATE_DISCONNECTED);
+        keypadVisible = false;
+        Proximity.update(this, false);
         controls.removeAllViews();
         wave.setActive(false);
         DisconnectCause dc = call.getDetails().getDisconnectCause();
-        int code = dc == null ? DisconnectCause.UNKNOWN : dc.getCode();
-        String reason = com.r3.common.Loc.t("Call ended");
-        retry = false;
-        if (!incoming) {
-            if (code == DisconnectCause.BUSY) { reason = com.r3.common.Loc.t("Line busy"); retry = true; }
-            else if (code == DisconnectCause.ERROR) { reason = com.r3.common.Loc.t("Call failed"); retry = true; }
-            else if (code == DisconnectCause.REJECTED) { reason = com.r3.common.Loc.t("Call declined"); retry = true; }
-            else if (code == DisconnectCause.RESTRICTED) reason = com.r3.common.Loc.t("Call restricted");
-        } else if (code == DisconnectCause.MISSED) reason = com.r3.common.Loc.t("Missed call");
+        // Say what actually happened. When the cause is unknown we say so instead of guessing.
+        String reason = DisconnectReasons.text(dc);
+        String detail = DisconnectReasons.detail(dc);
+        retry = !incoming && DisconnectReasons.retryable(dc);
         statusT.setText(reason);
+        if (!detail.isEmpty()) subT.setText(detail);
+        DisconnectReasons.remember(this, number, System.currentTimeMillis(), dc);
+
+        // A second or third call is still alive: it takes the screen over instead of closing it.
+        Call next = null;
+        for (Call c : GlassInCallService.live()) {
+            if (c != call && c.getState() != Call.STATE_DISCONNECTED) { next = c; break; }
+        }
+        if (next != null) {
+            final Call nn = next;
+            h.postDelayed(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                Call p = GlassInCallService.pickPrimary();
+                ended = false; retry = false; keypadOpen = false; lastState = -99; countdown = 10;
+                bind(p != null ? p : nn);
+            }, 600);
+            return;
+        }
         if (retry) {
             countdown = 10;
             LinearLayout row = new LinearLayout(this);
@@ -684,10 +705,100 @@ public class InCallActivity extends Activity {
             });
             row.addView(cancel);
             row.addView(redial);
+            LinearLayout auto = retryBtn(R.drawable.ic_alarm, com.r3.common.Loc.t("Auto redial"), G.circle(0xFF6B7380), () -> {
+                AutoRedial.start(this, number);
+                finish();
+            });
+            row.addView(auto);
             controls.addView(row, new LinearLayout.LayoutParams(-1, -2));
         } else {
             h.postDelayed(this::finish, 900);
         }
+    }
+
+    static boolean keypadShowing() { return keypadVisible; }
+
+    /** One card per live call: who it is, what state it is in, tap to bring it to the front, red button to end it. */
+    private void buildStrip() {
+        if (callStrip == null) return;
+        List<Call> l = GlassInCallService.live();
+        callStrip.removeAllViews();
+        if (l.size() < 2) { callStrip.setVisibility(View.GONE); return; }
+        callStrip.setVisibility(View.VISIBLE);
+        for (Call c : l) callStrip.addView(callCard(c));
+    }
+
+    private View callCard(final Call c) {
+        boolean front = c == call;
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(dp(12), dp(7), dp(12), dp(7));
+        card.setBackground(front ? T.accentBg(this, 18) : T.card(this, 18));
+        TextView nm = G.tv(this, GlassInCallService.label(this, c), 13, 0xFFFFFFFF);
+        nm.setTypeface(com.r3.common.Loc.bold());
+        nm.setSingleLine(true);
+        nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nm.setMaxWidth(dp(130));
+        nm.setGravity(Gravity.CENTER);
+        card.addView(nm, new LinearLayout.LayoutParams(-2, -2));
+        int st = c.getState();
+        TextView state = G.tv(this, GlassInCallService.stateWord(c), 11,
+                st == Call.STATE_HOLDING ? 0xFFFFB300 : st == Call.STATE_ACTIVE ? 0xFF30D158 : 0xCCFFFFFF);
+        state.setGravity(Gravity.CENTER);
+        state.setPadding(0, dp(2), 0, 0);
+        card.addView(state, new LinearLayout.LayoutParams(-2, -2));
+        View end = T.badge(this, R.drawable.ic_call_end, 34, 16, G.circle(0xFFFF3B30), 0xFFFFFFFF);
+        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(dp(34), dp(34));
+        el.topMargin = dp(6);
+        el.gravity = Gravity.CENTER_HORIZONTAL;
+        end.setOnClickListener(v -> endCall(c));
+        card.addView(end, el);
+        card.setOnClickListener(v -> switchTo(c));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.rightMargin = dp(8);
+        card.setLayoutParams(lp);
+        return card;
+    }
+
+    /** Tap a card: that call comes to the front and the one that was live goes on hold. */
+    private void switchTo(final Call target) {
+        if (target == null || target == call) return;
+        if (target.getState() == Call.STATE_RINGING) {
+            try { target.answer(VideoProfile.STATE_AUDIO_ONLY); } catch (Exception ignored) {}
+            return;
+        }
+        final Call from = call;
+        if (target.getState() == Call.STATE_HOLDING) {
+            try {
+                if (from != null && from.getState() == Call.STATE_ACTIVE) from.hold();
+            } catch (Exception ignored) {}
+            h.postDelayed(() -> { try { target.unhold(); } catch (Exception ignored) {} }, 300);
+        }
+        lastState = -99;
+        bind(target);
+        render();
+    }
+
+    private void endCall(Call c) {
+        if (c == null) return;
+        try { c.disconnect(); } catch (Exception ignored) {}
+    }
+
+    /** The call list changed under us: follow it, so no call is ever left without a screen. */
+    private void onCallsChanged() {
+        if (isFinishing() || isDestroyed()) return;
+        List<Call> l = GlassInCallService.live();
+        if (l.isEmpty()) return;                        // the last call ended: onDisconnected says goodbye
+        if (call == null || call.getState() == Call.STATE_DISCONNECTED || !l.contains(call)) {
+            Call next = GlassInCallService.pickPrimary();
+            if (next != null && next != call) {
+                ended = false; retry = false; keypadOpen = false; lastState = -99; countdown = 10;
+                bind(next);
+            }
+        }
+        buildStrip();
+        render();
     }
 
     private LinearLayout retryBtn(int icon, String label, Drawable bgd, Runnable r) {
@@ -709,7 +820,9 @@ public class InCallActivity extends Activity {
     protected void onDestroy() {
         h.removeCallbacksAndMessages(null);
         visible = false;
-        try { if (prox != null && prox.isHeld()) prox.release(); } catch (Exception ignored) {}
+        keypadVisible = false;
+        Proximity.update(this, false);
+        if (GlassInCallService.uiRefresh != null) GlassInCallService.uiRefresh = null;
         GlassInCallService.onAudio = null;
         if (call != null) call.unregisterCallback(cb);
         super.onDestroy();

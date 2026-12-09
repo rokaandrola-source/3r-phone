@@ -83,6 +83,7 @@
         <activity android:name=".PhoneSettingsActivity" android:exported="false" android:screenOrientation="portrait" />
 
         <receiver android:name=".CallActionReceiver" android:exported="false" />
+        <receiver android:name=".AutoRedialReceiver" android:exported="false" />
 
         <activity android:name=".RelationsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".AboutActivity" android:exported="false" android:screenOrientation="portrait" />

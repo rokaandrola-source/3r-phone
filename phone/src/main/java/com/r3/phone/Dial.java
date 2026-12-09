@@ -4,6 +4,7 @@ import com.r3.common.Loc;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -42,6 +43,18 @@ final class Dial {
         } catch (Exception e) {
             Toast.makeText(a, com.r3.common.Loc.t("Cannot place call"), Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /** Places a call from a context that is not a screen (the auto-redial timer). */
+    static boolean call(Context c, String number) {
+        if (number == null || number.trim().isEmpty()) return false;
+        if (c.checkSelfPermission(android.Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) return false;
+        try {
+            TelecomManager tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
+            if (tm == null) return false;
+            tm.placeCall(Uri.fromParts("tel", number, null), new Bundle());
+            return true;
+        } catch (Exception e) { return false; }
     }
 
     private static void place(Activity a, TelecomManager tm, String number, PhoneAccountHandle h) {
