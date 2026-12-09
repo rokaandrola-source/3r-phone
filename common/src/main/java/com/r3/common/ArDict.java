@@ -516,5 +516,16 @@ final class ArDict {
         m.put("Next try in %d s", "المحاولة الجاية بعد %d ثانية");
         m.put("Auto redial stopped", "إعادة الاتصال التلقائية وقفت");
         m.put("%d tries, no answer", "%d محاولات ومحدش رد");
+        m.put("Repeated calls & auto reply", "المكالمات المتكررة والرد التلقائي");
+        m.put("Let a second call from the same number ring", "خلي المكالمة التانية من نفس الرقم ترن");
+        m.put("Allow Do Not Disturb access", "اسمح بالوصول لوضع عدم الإزعاج");
+        m.put("Auto reply when I don't answer", "رد تلقائي لما مردش");
+        m.put("Ring time before the reply", "مدة الرنة قبل الرد");
+        m.put("seconds", "ثانية");
+        m.put("The message", "الرسالة");
+        m.put("One sentence. It goes out as a text message when you don't answer.", "جملة واحدة. بتتبعت رسالة نصية لما مردش.");
+        m.put("Allow sending messages", "اسمح بإرسال الرسائل");
+        m.put("Auto reply sent", "اتبعت الرد التلقائي");
+        m.put("Sorry I can't talk right now, I'll call you back.", "معلش مش قادر أتكلم دلوقتي، هكلمك تاني.");
     }
 }

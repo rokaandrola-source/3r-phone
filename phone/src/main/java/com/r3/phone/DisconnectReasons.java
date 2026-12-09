@@ -54,11 +54,16 @@ final class DisconnectReasons {
 
     /** Keeps the reason next to the call-log entry this call is about to make. */
     static void remember(Context ctx, String number, long when, DisconnectCause dc) {
+        remember(ctx, number, when, text(dc));
+    }
+
+    /** Same, for something the app did itself rather than something the network said. */
+    static void remember(Context ctx, String number, long when, String label) {
         try {
             String k = G.key(number);
             if (k.isEmpty() || when <= 0) return;
             SharedPreferences sp = T.sp(ctx);
-            sp.edit().putString(P + k + "_" + (when / 1000), text(dc)).apply();
+            sp.edit().putString(P + k + "_" + (when / 1000), label).apply();
             prune(sp);
         } catch (Exception ignored) {}
     }

@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Call-back timer button -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- Auto reply when a call is not answered -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
     <!-- In-call behaviour -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
