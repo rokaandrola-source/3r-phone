@@ -121,7 +121,7 @@ public class GlassInCallService extends InCallService {
             current = null;
             try { getSystemService(NotificationManager.class).cancel(ONGOING); } catch (Exception ignored) {}
             CallOverlay.hideAll(this);
-            Proximity.update(this, false);
+            Proximity.release();                 // last call gone: let the sensor go now, not later
             stopWatch();
             if (uiRefresh != null) {
                 try { uiRefresh.run(); } catch (Exception ignored) {}
@@ -162,12 +162,21 @@ public class GlassInCallService extends InCallService {
     private final Runnable watch = new Runnable() {
         @Override public void run() {
             if (live().isEmpty()) { watching = false; return; }
-            updateOngoing();
+            ensureOngoing();                 // the shade entry has to exist; re-posting it on a timer is noise
             CallOverlay.sync(GlassInCallService.this);
-            Proximity.update(GlassInCallService.this, InCallActivity.keypadShowing());
-            h.postDelayed(this, 3000);
+            h.postDelayed(this, 5000);
         }
     };
+
+    /** Re-posts only when the entry is actually gone, never on a timer. */
+    private void ensureOngoing() {
+        try {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            for (android.service.notification.StatusBarNotification s : nm.getActiveNotifications())
+                if (s.getId() == ONGOING) return;
+        } catch (Exception ignored) {}
+        updateOngoing();
+    }
 
     /** Brings the call screen back from anywhere: tries the service first, then the notification's own intent. */
     static void returnToCall(Context ctx) {
@@ -317,7 +326,7 @@ public class GlassInCallService extends InCallService {
         uiRefresh = null;
         stopWatch();
         CallOverlay.hideAll(this);
-        Proximity.update(this, false);
+        Proximity.release();
         super.onDestroy();
     }
 
