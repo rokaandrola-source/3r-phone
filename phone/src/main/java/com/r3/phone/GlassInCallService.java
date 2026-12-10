@@ -83,6 +83,8 @@ public class GlassInCallService extends InCallService {
     static Call pickPrimary() {
         List<Call> l = live();
         for (Call c : l) if (c.getState() == Call.STATE_ACTIVE) return c;
+        // A ringing call is the one that needs a screen with answer and decline, so it comes before a held call.
+        for (Call c : l) if (c.getState() == Call.STATE_RINGING) return c;
         for (Call c : l) {
             int s = c.getState();
             if (s == Call.STATE_DIALING || s == Call.STATE_CONNECTING || s == Call.STATE_SELECT_PHONE_ACCOUNT) return c;
@@ -164,15 +166,23 @@ public class GlassInCallService extends InCallService {
         if (wasReal) returnToCall(this);
     }
 
-    /** After a call ends, a call left on hold is picked up again instead of staying stranded. */
+    /**
+     * After a call ends, a call left on hold comes back on its own instead of staying stranded with no audio.
+     * With two calls on hold the most recent one is the one resumed. If anything else is still live or ringing,
+     * the user is already looking at it and the held call waits its turn.
+     */
     private void resumeHeld() {
         h.postDelayed(() -> {
             List<Call> rest = live();
-            if (rest.size() != 1) return;
-            Call c = rest.get(0);
-            if (c.getState() == Call.STATE_HOLDING) {
-                try { c.unhold(); } catch (Exception ignored) {}
+            Call held = null;
+            for (Call c : rest) {
+                int s = c.getState();
+                if (s == Call.STATE_RINGING || s == Call.STATE_ACTIVE || s == Call.STATE_DIALING
+                        || s == Call.STATE_CONNECTING || s == Call.STATE_SELECT_PHONE_ACCOUNT) return;
+                if (s == Call.STATE_HOLDING) held = c;      // arrival order: the last one is the most recently held
             }
+            if (held == null) return;
+            try { held.unhold(); } catch (Exception ignored) {}
         }, 450);
     }
 

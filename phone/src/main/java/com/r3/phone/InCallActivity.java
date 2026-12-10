@@ -222,6 +222,7 @@ public class InCallActivity extends Activity {
         visible = false;
         if (GlassInCallService.uiRefresh != null) GlassInCallService.uiRefresh = null;
         CallOverlay.sync(this);
+        Proximity.update(this, false);      // off this screen the keypad is gone, so the ear sensor takes over again
         super.onStop();
     }
 
@@ -716,7 +717,8 @@ public class InCallActivity extends Activity {
         }
     }
 
-    static boolean keypadShowing() { return keypadVisible; }
+    /** The keypad only matters while the call screen is on top; behind the bubble it must not hold the sensor off. */
+    static boolean keypadShowing() { return keypadVisible && visible; }
 
     /** One card per live call: who it is, what state it is in, tap to bring it to the front, red button to end it. */
     private void buildStrip() {
