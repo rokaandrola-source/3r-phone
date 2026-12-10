@@ -48,6 +48,34 @@ final class AudioRoute {
         }, SCO_SETTLE_MS);
     }
 
+    /** A headset seen at any point in this call stays offered, even after its link is closed to reach the earpiece. */
+    private static boolean btSeen = false;
+
+    /** Whether the three-way choice should be offered: a headset is connected now, or was during this call. */
+    static boolean btOffered(Context ctx, CallAudioState as) {
+        if (!btSeen) btSeen = bluetoothAvailable(ctx, as);
+        return btSeen;
+    }
+
+    /** A call ended: the next call works out its own headset state again. */
+    static void forget() {
+        btSeen = false;
+    }
+
+    /** True when a Bluetooth headset is actually connected to this call, so the three-way choice makes sense. */
+    static boolean bluetoothAvailable(Context ctx, CallAudioState as) {
+        if (as != null && (as.getSupportedRouteMask() & CallAudioState.ROUTE_BLUETOOTH) != 0) return true;
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                if (am != null)
+                    for (AudioDeviceInfo d : am.getAvailableCommunicationDevices())
+                        if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) return true;
+            } catch (Exception ignored) {}
+        }
+        return false;
+    }
+
     private static int routeOf(GlassInCallService svc) {
         try {
             CallAudioState as = svc == null ? null : svc.getCallAudioState();

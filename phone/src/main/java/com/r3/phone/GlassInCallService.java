@@ -153,6 +153,7 @@ public class GlassInCallService extends InCallService {
             try { getSystemService(NotificationManager.class).cancel(ONGOING); } catch (Exception ignored) {}
             CallOverlay.hideAll(this);
             Proximity.release();                 // last call gone: let the sensor go now, not later
+            AudioRoute.forget();                 // and the next call works out its own headset state
             stopWatch();
             if (uiRefresh != null) {
                 try { uiRefresh.run(); } catch (Exception ignored) {}
@@ -267,7 +268,11 @@ public class GlassInCallService extends InCallService {
             nm.createNotificationChannel(ch);
             Call main = current != null && shown.contains(current) ? current : shown.get(0);
             CallAudioState as = getCallAudioState();
-            boolean spk = as != null && as.getRoute() == CallAudioState.ROUTE_SPEAKER;
+            // The shade button names the route carrying the call; tapping it moves to the next one.
+            String audioName = as == null || as.getRoute() == CallAudioState.ROUTE_EARPIECE ? com.r3.common.Loc.t("Earpiece")
+                    : as.getRoute() == CallAudioState.ROUTE_SPEAKER ? com.r3.common.Loc.t("Speaker")
+                    : as.getRoute() == CallAudioState.ROUTE_BLUETOOTH ? com.r3.common.Loc.t("Bluetooth")
+                    : com.r3.common.Loc.t("Earpiece");
             PendingIntent open = PendingIntent.getActivity(this, 3,
                     new Intent(this, InCallActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -308,7 +313,7 @@ public class GlassInCallService extends InCallService {
                     .setOnlyAlertOnce(true)
                     .setContentIntent(open)
                     .addAction(action(com.r3.common.Loc.t("End call"), com.r3.common.Loc.t("com.r3.phone.END"), 11, android.R.drawable.ic_menu_close_clear_cancel))
-                    .addAction(action(spk ? com.r3.common.Loc.t("Earpiece") : com.r3.common.Loc.t("Speaker"), com.r3.common.Loc.t("com.r3.phone.SPEAKER"), 12, android.R.drawable.ic_lock_silent_mode_off))
+                    .addAction(action(audioName, com.r3.common.Loc.t("com.r3.phone.SPEAKER"), 12, android.R.drawable.ic_lock_silent_mode_off))
                     .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_menu_view), com.r3.common.Loc.t("Open"), open).build());
             if (chrono) b.setShowWhen(true).setUsesChronometer(true).setWhen(when);
             else b.setShowWhen(false).setUsesChronometer(false);

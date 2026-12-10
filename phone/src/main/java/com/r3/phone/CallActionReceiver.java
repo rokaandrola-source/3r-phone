@@ -20,8 +20,18 @@ public class CallActionReceiver extends BroadcastReceiver {
             else if (com.r3.common.Loc.t("com.r3.phone.END").equals(i.getAction())) call.disconnect();
             else if (com.r3.common.Loc.t("com.r3.phone.SPEAKER").equals(i.getAction()) && GlassInCallService.inst != null) {
                 android.telecom.CallAudioState as = GlassInCallService.inst.getCallAudioState();
-                boolean spk = as != null && as.getRoute() == android.telecom.CallAudioState.ROUTE_SPEAKER;
-                AudioRoute.switchTo(c, spk ? android.telecom.CallAudioState.ROUTE_EARPIECE : android.telecom.CallAudioState.ROUTE_SPEAKER);
+                int cur = as == null ? android.telecom.CallAudioState.ROUTE_EARPIECE : as.getRoute();
+                int next;
+                if (AudioRoute.btOffered(c, as)) {
+                    // Earpiece -> Speaker -> Bluetooth -> back, so the shade can reach all three with one button.
+                    next = cur == android.telecom.CallAudioState.ROUTE_EARPIECE ? android.telecom.CallAudioState.ROUTE_SPEAKER
+                            : cur == android.telecom.CallAudioState.ROUTE_SPEAKER ? android.telecom.CallAudioState.ROUTE_BLUETOOTH
+                            : android.telecom.CallAudioState.ROUTE_EARPIECE;
+                } else {
+                    next = cur == android.telecom.CallAudioState.ROUTE_SPEAKER
+                            ? android.telecom.CallAudioState.ROUTE_EARPIECE : android.telecom.CallAudioState.ROUTE_SPEAKER;
+                }
+                AudioRoute.switchTo(c, next);
             }
         } catch (Exception ignored) {}
         CallOverlay.hideIncoming(c);
