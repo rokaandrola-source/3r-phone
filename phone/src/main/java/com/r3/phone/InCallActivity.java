@@ -75,6 +75,8 @@ public class InCallActivity extends Activity {
     private SharedPreferences sp;
     private final Handler h = new Handler(Looper.getMainLooper());
     private LinearLayout callStrip;
+    /** When he last picked a call himself, so the screen does not jump to another one right after. */
+    private long switchedAt = 0;
     /** The keypad hides the screen-off sensor while it is open; the call service reads this. */
     static volatile boolean keypadVisible = false;
     private final StringBuilder dtmf = new StringBuilder();
@@ -766,6 +768,7 @@ public class InCallActivity extends Activity {
     /** Tap a card: that call comes to the front and the one that was live goes on hold. */
     private void switchTo(final Call target) {
         if (target == null || target == call) return;
+        switchedAt = System.currentTimeMillis();          // his own choice: the automatic follow below stays out of it
         if (target.getState() == Call.STATE_RINGING) {
             try { target.answer(VideoProfile.STATE_AUDIO_ONLY); } catch (Exception ignored) {}
             return;
@@ -797,6 +800,13 @@ public class InCallActivity extends Activity {
             if (next != null && next != call) {
                 ended = false; retry = false; keypadOpen = false; lastState = -99; countdown = 10;
                 bind(next);
+            }
+        } else if (call.getState() == Call.STATE_HOLDING && System.currentTimeMillis() - switchedAt > 800) {
+            // A call left on hold must never sit in front while another call is live: the live one takes the screen.
+            Call front = GlassInCallService.pickPrimary();
+            if (front != null && front != call && front.getState() == Call.STATE_ACTIVE) {
+                ended = false; retry = false; keypadOpen = false; lastState = -99; countdown = 10;
+                bind(front);
             }
         }
         buildStrip();
