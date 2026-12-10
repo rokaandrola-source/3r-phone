@@ -21,7 +21,7 @@ public class CallActionReceiver extends BroadcastReceiver {
             else if (com.r3.common.Loc.t("com.r3.phone.SPEAKER").equals(i.getAction()) && GlassInCallService.inst != null) {
                 android.telecom.CallAudioState as = GlassInCallService.inst.getCallAudioState();
                 boolean spk = as != null && as.getRoute() == android.telecom.CallAudioState.ROUTE_SPEAKER;
-                GlassInCallService.inst.setAudioRoute(spk ? android.telecom.CallAudioState.ROUTE_EARPIECE : android.telecom.CallAudioState.ROUTE_SPEAKER);
+                AudioRoute.switchTo(c, spk ? android.telecom.CallAudioState.ROUTE_EARPIECE : android.telecom.CallAudioState.ROUTE_SPEAKER);
             }
         } catch (Exception ignored) {}
         CallOverlay.hideIncoming(c);
