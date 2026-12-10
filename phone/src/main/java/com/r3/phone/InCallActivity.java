@@ -56,6 +56,8 @@ public class InCallActivity extends Activity {
 
 
     static boolean visible = false;
+    /** 1.0 on a tall phone, smaller when the screen has less height: every size on this screen comes from it. */
+    private float ui = 1f;
 
     private Call call;
     private String number = "";
@@ -100,12 +102,20 @@ public class InCallActivity extends Activity {
 
     private int dp(float v) { return G.dp(this, v); }
 
+    /** Everything here is sized from the height the screen actually has, never from a fixed dp. */
+    private float uiScale() {
+        int h = getResources().getConfiguration().screenHeightDp;
+        if (h <= 0) return 1f;
+        return Math.max(0.62f, Math.min(1f, h / 780f));
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
         G.style(this);
         sp = T.sp(this);
+        ui = uiScale();
         Call c = GlassInCallService.current;
         if (c == null) { finish(); return; }
 
@@ -124,15 +134,28 @@ public class InCallActivity extends Activity {
         effect.setClipBounds(null);
         root.addView(effect, new FrameLayout.LayoutParams(-1, -1));
 
+        CallFit fit = new CallFit(this);
+        fit.setOnApplyWindowInsetsListener((v, ins) -> {
+            int top = ins.getSystemWindowInsetTop(), bottom = ins.getSystemWindowInsetBottom();
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets sb = ins.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout());
+                top = Math.max(top, sb.top);
+                bottom = Math.max(bottom, sb.bottom);
+            }
+            v.setPadding(0, top, 0, bottom);      // the bars take their space instead of sitting on the buttons
+            return ins;
+        });
+        root.addView(fit, new FrameLayout.LayoutParams(-1, -1));
+
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.addView(col, new FrameLayout.LayoutParams(-1, -1));
-        G.insets(root, col);
+        fit.addView(col, new FrameLayout.LayoutParams(-1, -1));
 
         chips = new LinearLayout(this);
         chips.setGravity(Gravity.CENTER);
-        chips.setPadding(dp(16), dp(34), dp(16), 0);
+        chips.setPadding(dp(16), dp(10 * ui), dp(16), 0);
         simChip = chip("", 0x33FFFFFF);
         relChip = chip("", 0xCCFF4D8D);
         relChip.setVisibility(View.GONE);
@@ -147,11 +170,12 @@ public class InCallActivity extends Activity {
         pulse = new CallViews.PulseView(this, T.lighten(T.accent(this), 0.25f));
         if (T.lite(this)) pulse.setVisibility(View.GONE);
         stage.addView(pulse, new FrameLayout.LayoutParams(-1, -1));
-        avatar = new AvatarView(this, 128);
-        stage.addView(avatar, new FrameLayout.LayoutParams(dp(128), dp(128), Gravity.CENTER));
-        col.addView(stage, new LinearLayout.LayoutParams(dp(300), dp(280)));
+        int avSize = Math.round(128 * ui);
+        avatar = new AvatarView(this, avSize);
+        stage.addView(avatar, new FrameLayout.LayoutParams(dp(avSize), dp(avSize), Gravity.CENTER));
+        col.addView(stage, new LinearLayout.LayoutParams(dp(Math.round(300 * ui)), dp(Math.round(280 * ui))));
 
-        nameT = G.tv(this, "", 36, 0xFFFFFFFF);
+        nameT = G.tv(this, "", Math.round(36 * ui), 0xFFFFFFFF);
         nameT.setTypeface(com.r3.common.Loc.bold());
         nameT.setGravity(Gravity.CENTER);
         nameT.setSingleLine(true);
@@ -159,19 +183,19 @@ public class InCallActivity extends Activity {
         nameT.setShadowLayer(10, 0, 2, 0x66000000);
         col.addView(nameT, new LinearLayout.LayoutParams(-1, -2));
 
-        subT = G.tv(this, "", 15, 0xCCFFFFFF);
+        subT = G.tv(this, "", Math.round(15 * ui), 0xCCFFFFFF);
         subT.setGravity(Gravity.CENTER);
         subT.setPadding(0, dp(4), 0, 0);
         col.addView(subT, new LinearLayout.LayoutParams(-1, -2));
 
-        statusT = G.tv(this, "", 19, 0xFFFFFFFF);
+        statusT = G.tv(this, "", Math.round(19 * ui), 0xFFFFFFFF);
         statusT.setGravity(Gravity.CENTER);
         statusT.setPadding(0, dp(8), 0, 0);
         col.addView(statusT, new LinearLayout.LayoutParams(-1, -2));
 
         wave = new CallViews.WaveView(this, T.lighten(T.accent(this), 0.35f));
-        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(dp(230), dp(34));
-        wl.topMargin = dp(12);
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(dp(Math.round(230 * ui)), dp(Math.round(34 * ui)));
+        wl.topMargin = dp(12 * ui);
         col.addView(wave, wl);
 
         col.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -179,7 +203,7 @@ public class InCallActivity extends Activity {
         // Two or three calls at once: one card per call, tap to switch, the red button ends that one.
         callStrip = new LinearLayout(this);
         callStrip.setOrientation(LinearLayout.HORIZONTAL);
-        callStrip.setPadding(dp(10), 0, dp(10), dp(6));
+        callStrip.setPadding(dp(10), dp(6 * ui), dp(10), dp(6));
         callStrip.setVisibility(View.GONE);
         android.widget.HorizontalScrollView stripScroll = new android.widget.HorizontalScrollView(this);
         stripScroll.setHorizontalScrollBarEnabled(false);
@@ -190,7 +214,7 @@ public class InCallActivity extends Activity {
         controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.VERTICAL);
         controls.setGravity(Gravity.CENTER_HORIZONTAL);
-        controls.setPadding(dp(18), dp(8), dp(18), dp(30));
+        controls.setPadding(dp(18), dp(8 * ui), dp(18), dp(12 * ui));
         col.addView(controls, new LinearLayout.LayoutParams(-1, -2));
 
         setContentView(root);
@@ -255,7 +279,7 @@ public class InCallActivity extends Activity {
         contactName = "";
         contactLabel = "";
         nameT.setText(number.isEmpty() ? com.r3.common.Loc.t("Unknown") : number);
-        nameT.setTextSize(number.length() > 12 ? 30 : 36);
+        nameT.setTextSize(Math.round((number.length() > 12 ? 30 : 36) * ui));
         avatar.bind("", null, number);
         contactId = -1;
         applyRelation();
@@ -506,8 +530,8 @@ public class InCallActivity extends Activity {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         Drawable bgd = on ? T.accentBg(this, 30) : G.round(this, 30, 0x22FFFFFF);
-        c.addView(T.badge(this, icon, 58, 26, bgd, 0xFFFFFFFF));
-        TextView l = G.tv(this, label, 11, 0xFFFFFFFF);
+        c.addView(T.badge(this, icon, Math.round(58 * ui), Math.round(26 * ui), bgd, 0xFFFFFFFF));
+        TextView l = G.tv(this, label, Math.round(11 * ui), 0xFFFFFFFF);
         l.setGravity(Gravity.CENTER);
         l.setSingleLine(true);
         l.setPadding(0, dp(5), 0, 0);
@@ -520,7 +544,7 @@ public class InCallActivity extends Activity {
 
     private LinearLayout deckRow(LinearLayout... vs) {
         LinearLayout r = new LinearLayout(this);
-        r.setPadding(0, dp(6), 0, dp(6));
+        r.setPadding(0, dp(6 * ui), 0, dp(6 * ui));
         for (LinearLayout v : vs) r.addView(v);
         return r;
     }
@@ -528,14 +552,14 @@ public class InCallActivity extends Activity {
     private LinearLayout deck() {
         LinearLayout d = new LinearLayout(this);
         d.setOrientation(LinearLayout.VERTICAL);
-        d.setPadding(dp(8), dp(10), dp(8), dp(10));
+        d.setPadding(dp(8), dp(10 * ui), dp(8), dp(10 * ui));
         d.setBackground(G.grad(this, 34, new int[]{0x40FFFFFF, 0x18FFFFFF}, 0x55FFFFFF));
         return d;
     }
 
     private View endButton() {
-        FrameLayout end = T.badge(this, R.drawable.ic_call_end, 76, 34, G.red(this, 38), 0xFFFFFFFF);
-        ((LinearLayout.LayoutParams) end.getLayoutParams()).topMargin = dp(16);
+        FrameLayout end = T.badge(this, R.drawable.ic_call_end, Math.round(76 * ui), Math.round(34 * ui), G.red(this, 38), 0xFFFFFFFF);
+        ((LinearLayout.LayoutParams) end.getLayoutParams()).topMargin = dp(12 * ui);
         end.setOnClickListener(v -> call.disconnect());
         return end;
     }
@@ -881,8 +905,8 @@ public class InCallActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        c.addView(T.badge(this, icon, 78, 34, bgd, 0xFFFFFFFF));
-        TextView l = G.tv(this, label, 14, 0xFFFFFFFF);
+        c.addView(T.badge(this, icon, Math.round(78 * ui), Math.round(34 * ui), bgd, 0xFFFFFFFF));
+        TextView l = G.tv(this, label, Math.round(14 * ui), 0xFFFFFFFF);
         l.setGravity(Gravity.CENTER);
         l.setPadding(0, dp(6), 0, 0);
         l.setTag("label");
