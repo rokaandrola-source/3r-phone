@@ -323,6 +323,31 @@ public class DialerActivity extends Activity {
         if (pageRecents != null) pageRecents.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
         if (pageContacts != null) pageContacts.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
         for (int k = 0; k < 3; k++) tabs[k].setBackground(k == tab ? T.accentBg(this, 20) : null);
+        // The keypad has no search box, so the search keyboard must not stay open under the digits.
+        if (tab == 0) {
+            hideSearchKeyboard();
+            if (display != null) display.requestFocus();   // the keypad's own field takes the focus, and it raises no keyboard
+        }
+    }
+
+    /** Drops the search field's focus and closes its keyboard, so it cannot follow him to the keypad. */
+    private void hideSearchKeyboard() {
+        try {
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            View focus = getCurrentFocus();
+            android.os.IBinder token = focus != null ? focus.getWindowToken()
+                    : recSearch != null ? recSearch.getWindowToken()
+                    : csearch != null ? csearch.getWindowToken() : null;
+            if (focus != null) focus.clearFocus();
+            if (recSearch != null) recSearch.clearFocus();
+            if (csearch != null) csearch.clearFocus();
+            if (imm != null && token != null) imm.hideSoftInputFromWindow(token, 0);
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsetsController wic = getWindow().getDecorView().getWindowInsetsController();
+                if (wic != null) wic.hide(android.view.WindowInsets.Type.ime());
+            }
+        } catch (Exception ignored) {}
     }
 
     // ---------------- profile / menus ----------------
