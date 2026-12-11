@@ -529,6 +529,13 @@ final class ArDict {
         m.put("Auto reply sent", "اتبعت الرد التلقائي");
         m.put("Sorry I can't talk right now, I'll call you back.", "معلش مش قادر أتكلم دلوقتي، هكلمك تاني.");
         m.put("Auto reply", "الرد التلقائي");
+        m.put("Ring again if they call twice", "لو رن تاني، الجرس يشتغل");
+        m.put("Do Not Disturb access", "الوصول لوضع عدم الإزعاج");
+        m.put("Let the ringer work when someone calls twice", "خلي الجرس يشتغل لما حد يرن تاني");
+        m.put("Without this access 3R Phone cannot bring the ringer back on a silent phone.", "من غير الإذن ده، 3R Phone مش هيعرف يرجّع الجرس على موبايل صامت.");
+        m.put("Turn on 3R Phone under \"Do Not Disturb access\"", "فعّل 3R Phone من داخل \"الوصول لوضع عدم الإزعاج\"");
+        m.put("For the ringer to come back when this contact calls twice, 3R Phone needs access to Do Not Disturb. Without it the call still arrives, but it stays silent.", "عشان الجرس يشتغل لما الشخص ده يرن تاني، 3R Phone محتاج إذن الوصول لوضع عدم الإزعاج. من غيره المكالمة بتيجي عادي بس بتفضل صامتة.");
+        m.put("Open settings", "افتح الإعدادات");
         m.put("When you don't pick up, 3R Phone sends one message you can edit in Settings. It needs permission to send that message.", "لما م تردش، 3R Phone بيبعت رسالة واحدة تقدر تعدّلها من الإعدادات. محتاج إذن عشان يبعتها.");
     }
 }

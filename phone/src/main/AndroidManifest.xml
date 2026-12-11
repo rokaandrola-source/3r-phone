@@ -10,7 +10,6 @@
     <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
     <!-- Incoming-call UI -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Call-back timer button -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />

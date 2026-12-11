@@ -24,6 +24,14 @@ final class Silence {
 
     private Silence() {}
 
+    /** Sends him to the one system screen that grants this, with the reason already on screen. */
+    static void ask(android.app.Activity a) {
+        try {
+            a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+            android.widget.Toast.makeText(a, com.r3.common.Loc.t("Turn on 3R Phone under \"Do Not Disturb access\""), android.widget.Toast.LENGTH_LONG).show();
+        } catch (Exception ignored) {}
+    }
+
     static boolean allowed(Context c) {
         try {
             NotificationManager nm = c.getSystemService(NotificationManager.class);

@@ -425,7 +425,6 @@ public class GlassInCallService extends InCallService {
                     .setContentText(com.r3.common.Loc.t("Incoming call"))
                     .setCategory(Notification.CATEGORY_CALL)
                     .setOngoing(true)
-                    .setFullScreenIntent(pi, true)
                     .setContentIntent(pi)
                     .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel), com.r3.common.Loc.t("Decline"), dec).build())
                     .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.sym_action_call), com.r3.common.Loc.t("Answer"), ans).build())

@@ -241,20 +241,22 @@ public class PhoneSettingsActivity extends Activity {
                 () -> SupportUi.showSupporters(this)));
         box.addView(sg);
 
+        // The ringer can only come back on a silent phone with this access, so it is asked for plainly.
+        if (!Silence.allowed(this)) {
+            box.addView(T.section(this, com.r3.common.Loc.t("Do Not Disturb access")));
+            LinearLayout dn = T.group(this);
+            T.add(this, dn, T.row(this, R.drawable.ic_moon, 0xFF5E5CE6,
+                    com.r3.common.Loc.t("Let the ringer work when someone calls twice"),
+                    com.r3.common.Loc.t("Allow"), () -> Silence.ask(this)));
+            T.add(this, dn, T.row(this, R.drawable.ic_info, 0xFF8E8E93,
+                    com.r3.common.Loc.t("Without this access 3R Phone cannot bring the ringer back on a silent phone."), "", () -> {}));
+            box.addView(dn);
+        }
         box.addView(T.section(this, com.r3.common.Loc.t("About")));
         LinearLayout ab = T.group(this);
         T.add(this, ab, T.row(this, R.drawable.ic_info, 0xFF0A84FF, com.r3.common.Loc.t("About & developer"), "", () -> startActivity(new Intent(this, AboutActivity.class))));
         T.add(this, ab, T.row(this, R.drawable.ic_download, 0xFF30D158, com.r3.common.Loc.t("Check for updates"),
                 "v" + Updater.versionName(this), () -> UpdateUi.check(this, true)));
-        if (Build.VERSION.SDK_INT >= 34) {
-            android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
-            if (!nm.canUseFullScreenIntent()) {
-                T.add(this, ab, T.row(this, R.drawable.ic_call, 0xFFFF9F0A, com.r3.common.Loc.t("Allow full-screen incoming calls"), com.r3.common.Loc.t("Allow"), () -> {
-                    try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse(com.r3.common.Loc.t("package:") + getPackageName()))); }
-                    catch (Exception ignored) {}
-                }));
-            }
-        }
         box.addView(ab);
     }
 

@@ -324,7 +324,10 @@ public class ProfileActivity extends Activity {
             T.add(this, cg, toggle(R.drawable.ic_voicemail, 0xFF5E5CE6, com.r3.common.Loc.t("Send calls to voicemail"), in.voicemail, on -> setVoicemail(on)));
         }
         T.add(this, cg, toggle(R.drawable.ic_ring, 0xFFFF9F0A, com.r3.common.Loc.t("Ring again if they call twice"),
-                CallRules.ringAgain(this, in.number), on -> CallRules.setRingAgain(this, in.number, on)));
+                CallRules.ringAgain(this, in.number), on -> {
+                    CallRules.setRingAgain(this, in.number, on);
+                    if (on && !Silence.allowed(this)) askDnd();
+                }));
         T.add(this, cg, toggle(R.drawable.ic_block, 0xFFFF453A, com.r3.common.Loc.t("Block this number"), in.blocked, on -> setBlocked(on)));
         T.add(this, cg, T.row(this, R.drawable.ic_copy, 0xFF8E8E93, com.r3.common.Loc.t("Copy number"), "", () -> {
             ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
@@ -393,6 +396,16 @@ public class ProfileActivity extends Activity {
     }
 
     private interface BoolCb { void on(boolean b); }
+
+    /** The switch cannot do its job on a silent phone without this access, so it is asked for on the spot. */
+    private void askDnd() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(com.r3.common.Loc.t("Do Not Disturb access"))
+                .setMessage(com.r3.common.Loc.t("For the ringer to come back when this contact calls twice, 3R Phone needs access to Do Not Disturb. Without it the call still arrives, but it stays silent."))
+                .setPositiveButton(com.r3.common.Loc.t("Open settings"), (d, w) -> Silence.ask(this))
+                .setNegativeButton(com.r3.common.Loc.t("Later"), null)
+                .show();
+    }
 
     private View toggle(int icon, int color, String title, boolean checked, BoolCb cb) {
         LinearLayout row = new LinearLayout(this);
