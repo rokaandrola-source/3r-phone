@@ -18,8 +18,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Moving the call audio between earpiece, speaker and a Bluetooth headset -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <!-- Update check + supporters feed -->
+    <!-- Update check + self-update + supporters feed -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Lets the user give 3R Phone Do Not Disturb access, so the ringer can come back for a repeat call -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
@@ -80,6 +81,16 @@
 
         <activity android:name=".RelationsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".AboutActivity" android:exported="false" android:screenOrientation="portrait" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/r3_paths" />
+        </provider>
         <activity android:name=".ContactEditActivity" android:exported="false" android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
 
