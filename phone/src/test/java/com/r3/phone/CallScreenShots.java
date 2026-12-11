@@ -101,6 +101,82 @@ public class CallScreenShots {
         System.out.println("SHOT " + out.getAbsolutePath() + " " + w + "x" + h);
     }
 
+
+    // ---------------- the dialpad tab: no field may take focus, no keyboard may open ----------------
+
+    @Test public void keypadSmall() throws Exception { dialer("w360dp-h640dp-xhdpi", "dialer-360x640"); }
+    @Test public void keypadMedium() throws Exception { dialer("w411dp-h891dp-xhdpi", "dialer-411x891"); }
+    @Test public void keypadLarge() throws Exception { dialer("w480dp-h1000dp-xxhdpi", "dialer-480x1000"); }
+
+    private void dialer(String qualifiers, String name) throws Exception {
+        RuntimeEnvironment.setQualifiers(qualifiers);
+        android.app.Application app = RuntimeEnvironment.getApplication();
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(
+                android.Manifest.permission.READ_CONTACTS,
+                android.Manifest.permission.CALL_PHONE,
+                android.Manifest.permission.READ_CALL_LOG,
+                android.Manifest.permission.WRITE_CALL_LOG,
+                android.Manifest.permission.READ_PHONE_STATE);
+
+        ActivityController<DialerActivity> ctl = Robolectric.buildActivity(DialerActivity.class).setup();
+        DialerActivity a = ctl.get();
+        View decor = a.getWindow().getDecorView();
+        int w = a.getResources().getDisplayMetrics().widthPixels;
+        int h = a.getResources().getDisplayMetrics().heightPixels;
+        lay(decor, w, h);
+
+        View keypadTab = byText(decor, "Keypad");
+        if (keypadTab != null) keypadTab.performClick();
+        lay(decor, w, h);
+
+        for (String d : new String[]{"0", "1", "0", "2"}) {
+            View k = byText(decor, d);
+            if (k != null) k.performClick();
+        }
+        lay(decor, w, h);
+
+        DialField field = (DialField) byClass(decor, DialField.class);
+        org.junit.Assert.assertNotNull("the dialpad has no number field", field);
+        org.junit.Assert.assertNull("the dialpad field hands out an input connection, a keyboard could open",
+                field.onCreateInputConnection(new android.view.inputmethod.EditorInfo()));
+        org.junit.Assert.assertFalse("the dialpad field can take focus", field.isFocusable());
+        View focus = a.getCurrentFocus();
+        org.junit.Assert.assertFalse("something took focus on the keypad tab",
+                focus instanceof android.widget.EditText);
+
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        decor.draw(new Canvas(bmp));
+        write(bmp, name);
+    }
+
+    private static void lay(View v, int w, int h) {
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+    }
+
+    private static View byClass(View v, Class<?> cls) {
+        if (cls.isInstance(v)) return v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = byClass(g.getChildAt(i), cls);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    private static void write(Bitmap bmp, String name) throws Exception {
+        File out = new File("/tmp/shots/" + name + ".png");
+        File parent = out.getParentFile();
+        if (parent != null) parent.mkdirs();
+        FileOutputStream fos = new FileOutputStream(out);
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        fos.close();
+        System.out.println("SHOT " + out.getAbsolutePath());
+    }
+
     /** Finds the clickable deck button whose label is this text. */
     private static View byText(View v, String text) {
         if (v instanceof android.widget.TextView && text.equals(((android.widget.TextView) v).getText().toString())) {

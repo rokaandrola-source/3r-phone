@@ -197,6 +197,10 @@ public class DialerActivity extends Activity {
         bp.setMargins(dp(14), dp(6), dp(14), dp(12));
         col.addView(bar, bp);
         setContentView(root);
+        // Nothing grabs focus on start: otherwise the first search box takes it and opens a keyboard
+        // the moment the app is opened, which then follows him to the dialpad tab.
+        body.setFocusableInTouchMode(true);
+        body.requestFocus();
         if (csearch != null) csearch.setText("");  // a fresh start always begins with an empty search
 
         applyIntent(getIntent());
@@ -324,10 +328,7 @@ public class DialerActivity extends Activity {
         if (pageContacts != null) pageContacts.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
         for (int k = 0; k < 3; k++) tabs[k].setBackground(k == tab ? T.accentBg(this, 20) : null);
         // The keypad has no search box, so the search keyboard must not stay open under the digits.
-        if (tab == 0) {
-            hideSearchKeyboard();
-            if (display != null) display.requestFocus();   // the keypad's own field takes the focus, and it raises no keyboard
-        }
+        if (tab == 0) hideSearchKeyboard();   // the keypad has no field that may take focus, so nothing can open a keyboard
     }
 
     /** Drops the search field's focus and closes its keyboard, so it cannot follow him to the keypad. */
@@ -405,7 +406,9 @@ public class DialerActivity extends Activity {
         k.setOrientation(LinearLayout.VERTICAL);
         k.setGravity(Gravity.CENTER);
 
-        display = com.r3.common.Loc.edit(this);
+        DialField df = new DialField(this);        // never focusable, no input connection: no system keyboard can open
+        display = df;
+        display.setTypeface(com.r3.common.Loc.regular());
         display.setBackground(null);
         display.setTextColor(0xFFFFFFFF);
         display.setTextSize(34);
@@ -413,16 +416,10 @@ public class DialerActivity extends Activity {
         display.setSingleLine(true);
         display.setInputType(InputType.TYPE_CLASS_PHONE);
         display.setShowSoftInputOnFocus(false);              // no system keyboard: tap to place the cursor, use our keys
-        display.setCursorVisible(true);
+        display.setCursorVisible(false);                     // the field draws its own caret instead
         display.setHighlightColor(0x66FFFFFF);
         display.setPadding(dp(20), 0, dp(20), 0);
-        if (Build.VERSION.SDK_INT >= 29) {
-            GradientDrawable cur = new GradientDrawable();
-            cur.setColor(T.lighten(T.accent(this), 0.35f));
-            cur.setSize(dp(3), dp(44));
-            cur.setCornerRadius(dp(2));
-            display.setTextCursorDrawable(cur);
-        }
+        df.setCaret(T.lighten(T.accent(this), 0.35f), dp(3));
         final View[] clearRef = new View[1];
         display.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b2, int c) {}
@@ -499,7 +496,10 @@ public class DialerActivity extends Activity {
         del.setOnLongClickListener(v -> { display.setText(""); return true; });
         last.addView(del);
         k.addView(last);
-        return k;
+        // Same guard as the call screen: on a short phone the keypad fits instead of losing the call button.
+        CallFit fit = new CallFit(this);
+        fit.addView(k, new FrameLayout.LayoutParams(-1, -1));
+        return fit;
     }
 
     private boolean speedDial(int digit) {
