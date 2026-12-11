@@ -1,8 +1,8 @@
 {
-  "versionCode": 101,
+  "versionCode": 102,
   "versionName": "1.0.0",
   "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.0-official/3R_Phone.apk",
   "notes": "",
-  "sha256": "c58d1dfc4c1845c82160a8aa1a363fcc89ae94461bfbe520382d08621805c203",
+  "sha256": "6fda70e870df8215dfc90c5b234675aba53548edf9f085dce91cba2099b43f7c",
   "mandatory": false
 }
