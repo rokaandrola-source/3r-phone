@@ -441,7 +441,7 @@ public class InCallActivity extends Activity {
         if (call == null) return;
         String st;
         switch (call.getState()) {
-            case Call.STATE_RINGING: st = "Incoming call\u2026"; break;
+            case Call.STATE_RINGING: st = com.r3.common.Loc.t("Incoming call\u2026"); break;
             case Call.STATE_HOLDING: st = "On hold"; break;
             case Call.STATE_ACTIVE: {
                 long sec = Math.max(0, (System.currentTimeMillis() - call.getDetails().getConnectTimeMillis()) / 1000);
@@ -709,11 +709,14 @@ public class InCallActivity extends Activity {
         controls.addView(pill(R.drawable.ic_back, com.r3.common.Loc.t("Back to call"), this::closeKeypad), new LinearLayout.LayoutParams(-2, -2));
         dtmfT = G.tv(this, dtmf.toString(), 28, 0xFFFFFFFF);
         dtmfT.setGravity(Gravity.CENTER);
+        dtmfT.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         controls.addView(dtmfT, new LinearLayout.LayoutParams(-1, dp(40)));
         String[][] rows = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"*", "0", "#"}};
         for (String[] r : rows) {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER);
+            // Digits read 1-2-3 left to right even in Arabic RTL.
+            row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             for (String k : r) {
                 TextView t = G.tv(this, k, 24, 0xFFFFFFFF);
                 t.setGravity(Gravity.CENTER);

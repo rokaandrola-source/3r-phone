@@ -158,7 +158,7 @@ public class AboutActivity extends Activity {
         // ---- stats ----
         LinearLayout stats = new LinearLayout(this);
         stats.setPadding(0, dp(12), 0, 0);
-        String[][] st = {{"15", "relations"}, {"6", com.r3.common.Loc.t("call effects")}, {"5", com.r3.common.Loc.t("photo frames")}};
+        String[][] st = {{"15", com.r3.common.Loc.t("relations")}, {"6", com.r3.common.Loc.t("call effects")}, {"5", com.r3.common.Loc.t("photo frames")}};
         for (String[] s : st) stats.addView(statCard(s[0], s[1]));
         box.addView(stats, new LinearLayout.LayoutParams(-1, -2));
 

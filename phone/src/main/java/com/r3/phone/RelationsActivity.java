@@ -80,7 +80,7 @@ public class RelationsActivity extends Activity {
             TextView n = G.tv(this, r.label(), 16, 0xFFFFFFFF);
             n.setTypeface(com.r3.common.Loc.bold());
             mid.addView(n);
-            mid.addView(G.tv(this, Relations.EFFECTS[r.effect] + "  \u2022  " + Relations.FRAMES[r.frame] + com.r3.common.Loc.t(" frame"), 12, 0xCCFFFFFF));
+            mid.addView(G.tv(this, Relations.EFFECTS[r.effect] + "  \u2022  " + " " + com.r3.common.Loc.t("frame") + " " + Relations.FRAMES[r.frame], 12, 0xCCFFFFFF));
             row.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
             row.addView(T.icon(this, R.drawable.ic_chevron, 20, 0x99FFFFFF));
             row.setOnClickListener(v -> edit(r));

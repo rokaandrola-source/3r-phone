@@ -454,6 +454,8 @@ public class DialerActivity extends Activity {
         for (int r = 0; r < 4; r++) {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER);
+            // 1-2-3 left to right, the way every phone keypad reads, even in an Arabic screen.
+            row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             for (int c = 0; c < 3; c++) {
                 final String key = rows[r][c];
                 SpannableStringBuilder sb = new SpannableStringBuilder(key);
@@ -624,7 +626,7 @@ public class DialerActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         recSearch = Loc.edit(this);
-        recSearch.setHint("Search recent calls");
+        recSearch.setHint(com.r3.common.Loc.t("Search recent calls"));
         recSearch.setHintTextColor(0x99FFFFFF);
         recSearch.setTextColor(0xFFFFFFFF);
         recSearch.setSingleLine(true);

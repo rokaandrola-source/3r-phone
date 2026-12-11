@@ -11,6 +11,7 @@ final class ArDict {
         m.put(" assigned", " \u0627\u062a\u062d\u062f\u062f");
         m.put("calls", "\u0645\u0643\u0627\u0644\u0645\u0627\u062a");
         m.put("frame", "\u0625\u0637\u0627\u0631");
+        m.put("relations", "\u0642\u0631\u0627\u0628\u0629");
         m.put("set", "\u0645\u062a\u0639\u064a\u0651\u0646");
         m.put("(translation needs internet)", "(\u0627\u0644\u062a\u0631\u062c\u0645\u0629 \u0645\u062d\u062a\u0627\u062c\u0629 \u0646\u062a)");
         m.put("3R Phone - a smarter, prettier phone app by ", "3R Phone - \u062a\u0637\u0628\u064a\u0642 \u0627\u062a\u0635\u0627\u0644 \u0623\u0630\u0643\u0649 \u0648\u0623\u062c\u0645\u0644 \u0645\u0646 \u062a\u0623\u0644\u064a\u0641 ");
@@ -530,6 +531,8 @@ final class ArDict {
         m.put("Sorry I can't talk right now, I'll call you back.", "معلش مش قادر أتكلم دلوقتي، هكلمك تاني.");
         m.put("Auto reply", "الرد التلقائي");
         m.put("Ring again if they call twice", "لو رن تاني، الجرس يشتغل");
+        m.put("Search recent calls", "ابحث في المكالمات الأخيرة");
+        m.put("Incoming call…", "مكالمة جاية…");
         m.put("Do Not Disturb access", "الوصول لوضع عدم الإزعاج");
         m.put("Let the ringer work when someone calls twice", "خلي الجرس يشتغل لما حد يرن تاني");
         m.put("Without this access 3R Phone cannot bring the ringer back on a silent phone.", "من غير الإذن ده، 3R Phone مش هيعرف يرجّع الجرس على موبايل صامت.");
