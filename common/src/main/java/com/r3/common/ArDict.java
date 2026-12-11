@@ -528,5 +528,7 @@ final class ArDict {
         m.put("Allow sending messages", "اسمح بإرسال الرسائل");
         m.put("Auto reply sent", "اتبعت الرد التلقائي");
         m.put("Sorry I can't talk right now, I'll call you back.", "معلش مش قادر أتكلم دلوقتي، هكلمك تاني.");
+        m.put("Auto reply", "الرد التلقائي");
+        m.put("When you don't pick up, 3R Phone sends one message you can edit in Settings. It needs permission to send that message.", "لما م تردش، 3R Phone بيبعت رسالة واحدة تقدر تعدّلها من الإعدادات. محتاج إذن عشان يبعتها.");
     }
 }

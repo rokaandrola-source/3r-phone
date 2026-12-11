@@ -209,30 +209,6 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, ic, T.row(this, R.drawable.ic_info, 0xFF5E5CE6, com.r3.common.Loc.t("Display over other apps"), canDraw ? com.r3.common.Loc.t("Allowed") : com.r3.common.Loc.t("Allow"), askOverlay));
         box.addView(ic);
 
-        // ---- Repeated calls & auto reply ----
-        box.addView(T.section(this, com.r3.common.Loc.t("Repeated calls & auto reply")));
-        LinearLayout rp = T.group(this);
-        T.add(this, rp, switchAndRebuild(R.drawable.ic_ring, 0xFFFF9F0A, com.r3.common.Loc.t("Let a second call from the same number ring"), "repeatCalls", false));
-        if (T.sp(this).getBoolean("repeatCalls", false) && !Silence.allowed(this)) {
-            T.add(this, rp, T.row(this, R.drawable.ic_moon, 0xFF5E5CE6, com.r3.common.Loc.t("Allow Do Not Disturb access"),
-                    com.r3.common.Loc.t("Allow"), () -> {
-                        try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }
-                        catch (Exception ignored) {}
-                    }));
-        }
-        T.add(this, rp, switchAndRebuild(R.drawable.ic_sms, 0xFF30D158, com.r3.common.Loc.t("Auto reply when I don't answer"), "autoReply", false));
-        if (T.sp(this).getBoolean("autoReply", false)) {
-            T.add(this, rp, T.row(this, R.drawable.ic_clock, 0xFF0A84FF, com.r3.common.Loc.t("Ring time before the reply"),
-                    CallRules.replySeconds(this) + " " + com.r3.common.Loc.t("seconds"), this::askReplySeconds));
-            T.add(this, rp, T.row(this, R.drawable.ic_sms, 0xFF30D158, com.r3.common.Loc.t("The message"),
-                    CallRules.replyText(this), this::askReplyText));
-            if (!CallRules.canReply(this)) {
-                T.add(this, rp, T.row(this, R.drawable.ic_shield, 0xFFFF453A, com.r3.common.Loc.t("Allow sending messages"),
-                        com.r3.common.Loc.t("Allow"),
-                        () -> requestPermissions(new String[]{android.Manifest.permission.SEND_SMS}, 41)));
-            }
-        }
-        box.addView(rp);
 
         // ---- Dialing ----
         box.addView(T.section(this, com.r3.common.Loc.t("Dialing")));
@@ -298,52 +274,6 @@ public class PhoneSettingsActivity extends Activity {
             }
         }
         return row;
-    }
-
-    private void askReplySeconds() {
-        final android.widget.EditText et = new android.widget.EditText(this);
-        et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        et.setText(String.valueOf(CallRules.replySeconds(this)));
-        et.setSelection(et.getText().length());
-        FrameLayout wrap = new FrameLayout(this);
-        wrap.setPadding(dp(22), dp(8), dp(22), 0);
-        wrap.addView(et);
-        new AlertDialog.Builder(this)
-                .setTitle(com.r3.common.Loc.t("Ring time before the reply"))
-                .setView(wrap)
-                .setPositiveButton(com.r3.common.Loc.t("Save"), (d, w) -> {
-                    int v;
-                    try { v = Integer.parseInt(et.getText().toString().trim()); }
-                    catch (Exception e) { v = CallRules.DEFAULT_SECONDS; }
-                    if (v < 5) v = 5;
-                    if (v > 120) v = 120;
-                    T.sp(this).edit().putInt("autoReplySec", v).apply();
-                    build();
-                })
-                .setNegativeButton(com.r3.common.Loc.t("Cancel"), null)
-                .show();
-    }
-
-    private void askReplyText() {
-        final android.widget.EditText et = new android.widget.EditText(this);
-        et.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        et.setText(CallRules.replyText(this));
-        et.setSelection(et.getText().length());
-        FrameLayout wrap = new FrameLayout(this);
-        wrap.setPadding(dp(22), dp(8), dp(22), 0);
-        wrap.addView(et);
-        new AlertDialog.Builder(this)
-                .setTitle(com.r3.common.Loc.t("The message"))
-                .setMessage(com.r3.common.Loc.t("One sentence. It goes out as a text message when you don't answer."))
-                .setView(wrap)
-                .setPositiveButton(com.r3.common.Loc.t("Save"), (d, w) -> {
-                    String t = et.getText().toString().trim();
-                    if (t.isEmpty()) T.sp(this).edit().remove("autoReplyText").apply();
-                    else T.sp(this).edit().putString("autoReplyText", t).apply();
-                    build();
-                })
-                .setNegativeButton(com.r3.common.Loc.t("Cancel"), null)
-                .show();
     }
 
     @Override

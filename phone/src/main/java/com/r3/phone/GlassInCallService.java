@@ -45,14 +45,10 @@ public class GlassInCallService extends InCallService {
     /** Calls that came in ringing, and the number each call is on (the details can be gone by the time it ends). */
     private final List<Call> incomingCalls = new ArrayList<>();
     private final java.util.Map<Call, String> numOf = new java.util.HashMap<>();
-    /** The ringing call the auto-reply clock belongs to. */
-    private Call replyCall;
-    private Runnable replyTask;
     private boolean watching = false;
 
     private final Call.Callback cb = new Call.Callback() {
         @Override public void onStateChanged(Call c, int state) {
-            if (c == replyCall && state != Call.STATE_RINGING) cancelReplyClock();
             if (state == Call.STATE_ACTIVE) {
                 if (!everActive.contains(c)) everActive.add(c);
                 onActive();
@@ -139,7 +135,6 @@ public class GlassInCallService extends InCallService {
         String num = numOf.containsKey(call) ? numOf.remove(call) : numberOf(call);
         boolean wasIncoming = incomingCalls.remove(call);
         boolean wasReal = everActive.remove(call);          // true only if the call had actually connected
-        if (call == replyCall) cancelReplyClock();
         if (wasIncoming && !wasReal) CallRules.noteMissed(this, num);   // it rang and nobody picked up
         synchronized (calls) { calls.remove(call); }
         if (!anyRinging()) {
@@ -334,15 +329,14 @@ public class GlassInCallService extends InCallService {
         } catch (Exception ignored) {}
     }
 
-    /** A call is ringing: a second try from the same number gets through, and the reply clock starts. */
+    /** A call is ringing: if this contact asked for it, their second try gets a ringer that gets through. */
     private void onRinging(Call call) {
         String num = numOf.containsKey(call) ? numOf.get(call) : numberOf(call);
-        if (CallRules.repeatOn(this) && CallRules.isRepeat(this, num)) {
+        if (CallRules.ringAgain(this, num) && CallRules.isRepeat(this, num)) {
             CallRules.clearMissed(this, num);                  // counted once: this call is the answer to that miss
             if (Silence.silenced(this)) Silence.lift(this);     // ring and notification have to get past Do Not Disturb
             buzz();
         }
-        if (CallRules.replyOn(this) && CallRules.canReply(this)) startReplyClock(call, num);
     }
 
     /** A call that is trying again gets a vibration you cannot miss. */
@@ -352,34 +346,6 @@ public class GlassInCallService extends InCallService {
             if (v == null || !v.hasVibrator()) return;
             v.vibrate(VibrationEffect.createWaveform(new long[]{0, 700, 250, 700, 250, 700}, -1));
         } catch (Exception ignored) {}
-    }
-
-    /** After the set ring time: send the one written message and let the call go. */
-    private void startReplyClock(final Call call, final String num) {
-        if (com.r3.common.G.key(num).length() < 4) return;      // no short codes, no emergency numbers
-        cancelReplyClock();
-        replyCall = call;
-        replyTask = new Runnable() {
-            @Override public void run() {
-                replyTask = null;
-                if (replyCall != call) return;
-                replyCall = null;
-                if (call.getState() != Call.STATE_RINGING) return;
-                if (live().size() != 1) return;                 // someone is already on the line: leave a waiting call alone
-                if (!CallRules.sendReply(GlassInCallService.this, num)) return;
-                try { call.reject(false, null); } catch (Exception ignored) {}
-                DisconnectReasons.remember(GlassInCallService.this, num, System.currentTimeMillis(),
-                        com.r3.common.Loc.t("Auto reply sent"));
-                toast(com.r3.common.Loc.t("Auto reply sent"));
-            }
-        };
-        h.postDelayed(replyTask, CallRules.replySeconds(this) * 1000L);
-    }
-
-    private void cancelReplyClock() {
-        if (replyTask != null) h.removeCallbacks(replyTask);
-        replyTask = null;
-        replyCall = null;
     }
 
     private void toast(String s) {
@@ -421,7 +387,6 @@ public class GlassInCallService extends InCallService {
         everActive.clear();
         incomingCalls.clear();
         numOf.clear();
-        cancelReplyClock();
         Silence.restore(this);
         uiRefresh = null;
         stopWatch();

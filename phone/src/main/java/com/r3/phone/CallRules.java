@@ -25,7 +25,7 @@ final class CallRules {
     // ---------- repeated calls ----------
 
     static boolean repeatOn(Context c) {
-        return T.sp(c).getBoolean("repeatCalls", false);
+        return true;   // the per-contact switch decides; there is no global switch any more
     }
 
     /** This incoming call rang and nobody picked it up. */
@@ -53,42 +53,18 @@ final class CallRules {
         try { T.sp(c).edit().remove(MISS + k).apply(); } catch (Exception ignored) {}
     }
 
-    // ---------- auto reply ----------
+    // ---------- per contact: let their second call ring ----------
 
-    static boolean replyOn(Context c) {
-        return T.sp(c).getBoolean("autoReply", false);
+    /** The switch on the contact's page: if this one calls twice, the ringer comes back. */
+    static boolean ringAgain(Context c, String number) {
+        String k = G.key(number);
+        if (k.isEmpty()) return false;
+        try { return T.sp(c).getBoolean("ring_" + k, false); } catch (Exception e) { return false; }
     }
 
-    /** Ring time in seconds, kept inside a range that makes sense. */
-    static int replySeconds(Context c) {
-        int v;
-        try { v = T.sp(c).getInt("autoReplySec", DEFAULT_SECONDS); } catch (Exception e) { v = DEFAULT_SECONDS; }
-        return v < 5 ? 5 : v > 120 ? 120 : v;
-    }
-
-    static String replyText(Context c) {
-        String t;
-        try { t = T.sp(c).getString("autoReplyText", ""); } catch (Exception e) { t = ""; }
-        if (t == null) t = "";
-        t = t.trim();
-        return t.isEmpty() ? Loc.t("Sorry I can't talk right now, I'll call you back.") : t;
-    }
-
-    static boolean canReply(Context c) {
-        try {
-            return c.checkSelfPermission(android.Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
-        } catch (Exception e) { return false; }
-    }
-
-    /** Sends the one written message. True only when it actually went out. */
-    static boolean sendReply(Context c, String number) {
-        if (!canReply(c)) return false;
-        if (G.key(number).length() < 4) return false;      // no short codes, no emergency numbers
-        try {
-            SmsManager sm = SmsManager.getDefault();
-            if (sm == null) return false;
-            sm.sendTextMessage(number, null, replyText(c), null, null);
-            return true;
-        } catch (Exception e) { return false; }
+    static void setRingAgain(Context c, String number, boolean on) {
+        String k = G.key(number);
+        if (k.isEmpty()) return;
+        try { T.sp(c).edit().putBoolean("ring_" + k, on).apply(); } catch (Exception ignored) {}
     }
 }

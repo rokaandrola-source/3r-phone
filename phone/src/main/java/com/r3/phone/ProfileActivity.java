@@ -323,6 +323,8 @@ public class ProfileActivity extends Activity {
                     in.ringtone.isEmpty() ? com.r3.common.Loc.t("Default") : com.r3.common.Loc.t("Custom"), this::pickRingtone));
             T.add(this, cg, toggle(R.drawable.ic_voicemail, 0xFF5E5CE6, com.r3.common.Loc.t("Send calls to voicemail"), in.voicemail, on -> setVoicemail(on)));
         }
+        T.add(this, cg, toggle(R.drawable.ic_ring, 0xFFFF9F0A, com.r3.common.Loc.t("Ring again if they call twice"),
+                CallRules.ringAgain(this, in.number), on -> CallRules.setRingAgain(this, in.number, on)));
         T.add(this, cg, toggle(R.drawable.ic_block, 0xFFFF453A, com.r3.common.Loc.t("Block this number"), in.blocked, on -> setBlocked(on)));
         T.add(this, cg, T.row(this, R.drawable.ic_copy, 0xFF8E8E93, com.r3.common.Loc.t("Copy number"), "", () -> {
             ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
