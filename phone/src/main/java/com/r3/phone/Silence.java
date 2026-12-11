@@ -27,6 +27,7 @@ final class Silence {
     /** Sends him to the one system screen that grants this, with the reason already on screen. */
     static void ask(android.app.Activity a) {
         try {
+            // The list of apps with this access; 3R Phone is in it because it declares the permission.
             a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
             android.widget.Toast.makeText(a, com.r3.common.Loc.t("Turn on 3R Phone under \"Do Not Disturb access\""), android.widget.Toast.LENGTH_LONG).show();
         } catch (Exception ignored) {}

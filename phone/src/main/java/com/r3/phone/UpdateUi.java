@@ -37,75 +37,18 @@ final class UpdateUi {
     private static void show(Activity a, Updater.Info i) {
         AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle(com.r3.common.Loc.t("Update available  •  ") + i.name)
                 .setMessage(i.notes.isEmpty() ? com.r3.common.Loc.t("A new version of 3R Phone is ready.") : i.notes)
-                .setPositiveButton(com.r3.common.Loc.t("Update now"), (d, w) -> download(a, i))
+                .setPositiveButton(com.r3.common.Loc.t("Download the update"), (d, w) -> open(a, i))
                 .setCancelable(!i.mandatory);
         if (!i.mandatory) b.setNegativeButton(com.r3.common.Loc.t("Later"), (d, w) -> Updater.snooze(a, i.code));
         b.show();
     }
 
-    private static void download(Activity a, Updater.Info i) {
-        if (!Updater.canInstall(a)) {
-            Toast.makeText(a, com.r3.common.Loc.t("Allow \"Install unknown apps\" for 3R Phone, then tap Update again"), Toast.LENGTH_LONG).show();
-            try { a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse(com.r3.common.Loc.t("package:") + a.getPackageName()))); } catch (Exception ignored) {}
-            return;
+    /** The browser does the download and the install: the app asks for no install permission at all. */
+    private static void open(Activity a, Updater.Info i) {
+        try {
+            a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(i.url)));
+        } catch (Exception e) {
+            Toast.makeText(a, com.r3.common.Loc.t("No browser to open the download page"), Toast.LENGTH_LONG).show();
         }
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(G.dp(a, 24), G.dp(a, 16), G.dp(a, 24), G.dp(a, 8));
-        final TextView t = new TextView(a);
-        t.setText(com.r3.common.Loc.t("Downloading…"));
-        box.addView(t);
-        final ProgressBar pb = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
-        pb.setMax(100);
-        pb.setIndeterminate(true);
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
-        plp.topMargin = G.dp(a, 10);
-        box.addView(pb, plp);
-
-        final AlertDialog dlg = new AlertDialog.Builder(a)
-                .setTitle(com.r3.common.Loc.t("Updating 3R Phone"))
-                .setView(box)
-                .setPositiveButton(com.r3.common.Loc.t("Retry"), null)
-                .setNegativeButton(com.r3.common.Loc.t("Cancel"), null)
-                .setCancelable(false)
-                .create();
-        dlg.setOnShowListener(x -> {
-            Button retry = dlg.getButton(AlertDialog.BUTTON_POSITIVE);
-            retry.setVisibility(View.GONE);
-            retry.setOnClickListener(v -> { dlg.dismiss(); download(a, i); });
-        });
-        dlg.show();
-
-        final Updater.Task task = Updater.download(a, i, (got, total) -> {
-            if (!dlg.isShowing()) return;
-            if (total > 0) {
-                int pct = (int) Math.min(100, got * 100 / total);
-                pb.setIndeterminate(false);
-                pb.setProgress(pct);
-                t.setText(pct + "%  •  " + mb(got) + " / " + mb(total) + " " + com.r3.common.Loc.t("MB"));
-            } else {
-                pb.setIndeterminate(true);
-                t.setText(mb(got) + " " + com.r3.common.Loc.t("MB"));
-            }
-        }, (file, err, cancelled) -> {
-            if (!dlg.isShowing()) return;
-            if (cancelled) { dlg.dismiss(); return; }
-            if (err != null) {
-                pb.setVisibility(View.GONE);
-                t.setText(com.r3.common.Loc.t("Download failed") + ": " + err);
-                dlg.getButton(AlertDialog.BUTTON_POSITIVE).setVisibility(View.VISIBLE);
-                dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setText(com.r3.common.Loc.t("Close"));
-                return;
-            }
-            dlg.dismiss();
-            try { Updater.install(a, file); }
-            catch (Exception e) { Toast.makeText(a, com.r3.common.Loc.t("Install failed: ") + e.getMessage(), Toast.LENGTH_LONG).show(); }
-        });
-        // Cancel must actually stop the transfer, not just hide the dialog.
-        dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> { task.cancel(); dlg.dismiss(); });
-    }
-
-    private static String mb(long bytes) {
-        return String.format(java.util.Locale.US, "%.1f", bytes / 1048576.0);
     }
 }
