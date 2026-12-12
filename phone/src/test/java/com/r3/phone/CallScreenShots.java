@@ -139,7 +139,10 @@ public class CallScreenShots {
         org.junit.Assert.assertNotNull("the dialpad has no number field", field);
         org.junit.Assert.assertNull("the dialpad field hands out an input connection, a keyboard could open",
                 field.onCreateInputConnection(new android.view.inputmethod.EditorInfo()));
-        org.junit.Assert.assertFalse("the dialpad field can take focus", field.isFocusable());
+        // Focusable in touch mode is what lets the framework run its own selection and Copy/Paste on the
+        // number; the keyboard still cannot open because the field never hands out an input connection.
+        org.junit.Assert.assertTrue("the dialpad field must take focus in touch mode for selection and paste",
+                field.isFocusableInTouchMode());
         View focus = a.getCurrentFocus();
         org.junit.Assert.assertFalse("something took focus on the keypad tab",
                 focus instanceof android.widget.EditText);
