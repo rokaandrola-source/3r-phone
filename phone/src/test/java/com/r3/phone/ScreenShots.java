@@ -48,6 +48,7 @@ public class ScreenShots {
         relations();
         inCall();
         incoming();
+        overlay();
     }
 
     private void dialer() {
@@ -79,10 +80,27 @@ public class ScreenShots {
     private void about() {
         try { RuntimeEnvironment.setQualifiers(Q);
             ActivityController<AboutActivity> c = Robolectric.buildActivity(AboutActivity.class).setup();
-            lay(c.get(), c.get().getWindow().getDecorView());
-            save(c.get(), c.get().getWindow().getDecorView(), "06-about");
+            View decor = c.get().getWindow().getDecorView();
+            lay(c.get(), decor);
+            // the sparkles are a live animation: in a still they land on the name and make it unreadable
+            hideEffects(decor);
+            // let the typed greeting finish so the still shows a whole sentence, not one letter
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1200));
+            lay(c.get(), decor);
+            save(c.get(), decor, "06-about");
         } catch (Throwable t) { System.out.println("SCREEN FAIL about: " + t); }
     }
+
+
+
+    private static void hideEffects(View v) {
+        if (v instanceof EffectView) { v.setVisibility(View.GONE); return; }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) hideEffects(g.getChildAt(i));
+        }
+    }
+
 
     private void profile() {
         try { RuntimeEnvironment.setQualifiers(Q);
@@ -166,6 +184,59 @@ public class ScreenShots {
             lay(a, decor);
             save(a, decor, "13-incoming-call");
         } catch (Throwable t) { System.out.println("SCREEN FAIL incoming: " + t); }
+    }
+
+
+    /** The floating UI that shows over other apps: the incoming pop-up card and the floating buttons. */
+    private void overlay() {
+        try { RuntimeEnvironment.setQualifiers(Q); arabic();
+            Call call = mock(Call.class);
+            Call.Details d = mock(Call.Details.class);
+            when(call.getState()).thenReturn(Call.STATE_RINGING);
+            when(call.getDetails()).thenReturn(d);
+            when(d.getHandle()).thenReturn(Uri.fromParts("tel", "01015599581", null));
+            when(d.getCallDirection()).thenReturn(Call.Details.DIRECTION_INCOMING);
+            GlassInCallService.current = call;
+            GlassInCallService.calls.clear();
+            GlassInCallService.calls.add(call);
+            ActivityController<DialerActivity> ctl = Robolectric.buildActivity(DialerActivity.class).setup();
+            DialerActivity a = ctl.get();
+            View decor = a.getWindow().getDecorView();
+            lay(a, decor);
+            CallOverlay.showIncoming(a, call);
+            composite(a, decor, (View) overlayField("popup"), -1, dp(a, 34), "14-overlay-incoming", true);
+            a.getSharedPreferences("phone", 0).edit().putInt("thumb", 1).apply();
+            CallOverlay.showThumb(a, call);
+            composite(a, decor, (View) overlayField("thumb"), -1, -1, "15-overlay-thumb", false);
+        } catch (Throwable t) { System.out.println("SCREEN FAIL overlay: " + t); }
+    }
+
+    private static Object overlayField(String n) throws Exception {
+        java.lang.reflect.Field f = CallOverlay.class.getDeclaredField(n);
+        f.setAccessible(true);
+        return f.get(null);
+    }
+
+    private static void composite(Activity a, View decor, View v, int x, int y, String name, boolean matchW) throws Exception {
+        if (v == null) { System.out.println("SHOT SKIP " + name); return; }
+        int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bmp);
+        decor.draw(cv);
+        v.measure(matchW ? View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY)
+                        : View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
+        int px = x >= 0 ? x : Math.max(0, w - v.getMeasuredWidth() - dp(a, 6));
+        int py = y >= 0 ? y : Math.round(h * 0.52f);
+        cv.save(); cv.translate(px, py); v.draw(cv); cv.restore();
+        File out = new File("/tmp/study/" + name + ".png");
+        File parent = out.getParentFile();
+        if (parent != null) parent.mkdirs();
+        FileOutputStream fos = new FileOutputStream(out);
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        fos.close();
+        System.out.println("SHOT " + name + " " + v.getMeasuredWidth() + "x" + v.getMeasuredHeight());
     }
 
     private static View scrollable(View v) {
