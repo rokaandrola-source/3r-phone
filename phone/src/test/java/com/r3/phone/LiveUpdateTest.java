@@ -44,7 +44,7 @@ public class LiveUpdateTest {
         pump(checked, 25000);
         assertNull("check failed: " + err[0], err[0]);
         assertNotNull("a build 100 phone did not see the new release", got[0]);
-        assertEquals(101, got[0].code);
+        assertEquals(102, got[0].code);
         assertEquals("1.0.0", got[0].name);
         System.out.println("LIVE check -> " + got[0].code + " " + got[0].name + " " + got[0].url);
 
