@@ -77,6 +77,11 @@
         <activity android:name=".PhoneSettingsActivity" android:exported="false" android:screenOrientation="portrait" />
 
         <receiver android:name=".CallActionReceiver" android:exported="false" />
+        <receiver android:name=".MissedCalls" android:exported="true">
+            <intent-filter>
+                <action android:name="android.telecom.action.SHOW_MISSED_CALLS_NOTIFICATION" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".AutoRedialReceiver" android:exported="false" />
 
         <activity android:name=".RelationsActivity" android:exported="false" android:screenOrientation="portrait" />

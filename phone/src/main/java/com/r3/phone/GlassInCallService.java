@@ -16,6 +16,7 @@ import android.os.Vibrator;
 import android.telecom.Call;
 import android.telecom.CallAudioState;
 import android.telecom.InCallService;
+import android.telecom.TelecomManager;
 
 import com.r3.common.G;
 
@@ -38,7 +39,7 @@ public class GlassInCallService extends InCallService {
     /** The call screen registers here so it can follow the list: a call arriving, ending, or going on hold. */
     static Runnable uiRefresh;
     public static boolean incoming;
-    private static final int NID = 77, ONGOING = 78;
+    private static final int NID = MissedCalls.NID, ONGOING = 78;
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private final List<Call> everActive = new ArrayList<>();
@@ -105,10 +106,16 @@ public class GlassInCallService extends InCallService {
         }
     }
 
+    /** The system's own missed-call broadcast, listened to while this service is alive. */
+    private MissedCalls missedRx;
+
     @Override public void onCreate() {
         super.onCreate();
         inst = this;
         Silence.restore(this);            // a lifted Do Not Disturb must never outlive the process that lifted it
+        missedRx = new MissedCalls();
+        try { registerReceiver(missedRx, new android.content.IntentFilter(TelecomManager.ACTION_SHOW_MISSED_CALLS_NOTIFICATION)); }
+        catch (Exception ignored) {}
     }
 
     @Override
@@ -135,10 +142,21 @@ public class GlassInCallService extends InCallService {
         String num = numOf.containsKey(call) ? numOf.remove(call) : numberOf(call);
         boolean wasIncoming = incomingCalls.remove(call);
         boolean wasReal = everActive.remove(call);          // true only if the call had actually connected
-        if (wasIncoming && !wasReal) CallRules.noteMissed(this, num);   // it rang and nobody picked up
+        long startedAt = 0;
+        int cause = -1;
+        try {
+            startedAt = call.getDetails().getCreationTimeMillis();
+            android.telecom.DisconnectCause dc = call.getDetails().getDisconnectCause();
+            cause = dc == null ? -1 : dc.getCode();
+        } catch (Exception ignored) {}
+        boolean missed = MissedCalls.countsAsMissed(wasIncoming, wasReal, cause);
+        if (missed) CallRules.noteMissed(this, num);        // it rang and nobody picked up
         synchronized (calls) { calls.remove(call); }
         if (!anyRinging()) {
-            cancelNotif();
+            // The ringing notification must not vanish: it becomes the missed-call one, which stays
+            // in the shade with the number and a call-back button until the user clears it.
+            if (missed) MissedCalls.post(this, num, startedAt);
+            else cancelNotif();
             CallOverlay.hideIncoming(this);
             Silence.restore(this);
         }
@@ -360,12 +378,11 @@ public class GlassInCallService extends InCallService {
         boolean draw = CallOverlay.canDraw(this);
         int style = T.sp(this).getInt("inStyle", 0);        // 0 auto, 1 pop-up, 2 full screen
         boolean popup = draw && inUse && (style == 0 || style == 1);
-        if (popup) {
-            CallOverlay.showIncoming(this, call);
-        } else {
-            notifyIncoming(call);                                  // heads-up when in use, full-screen when locked
-            if (style == 2 || !inUse) openCallScreen();
-        }
+        // The shade entry is always posted: it is the one place that can answer or refuse the call
+        // from wherever the user is, even with no floating permission and no call screen open.
+        notifyIncoming(call);
+        if (popup) CallOverlay.showIncoming(this, call);
+        else if (style == 2 || !inUse) openCallScreen();
         if (draw && inUse) CallOverlay.showThumb(this, call);
     }
 
@@ -382,6 +399,8 @@ public class GlassInCallService extends InCallService {
     }
 
     @Override public void onDestroy() {
+        try { if (missedRx != null) unregisterReceiver(missedRx); } catch (Exception ignored) {}
+        missedRx = null;
         inst = null;
         synchronized (calls) { calls.clear(); }
         everActive.clear();
@@ -431,6 +450,14 @@ public class GlassInCallService extends InCallService {
                     .build();
             nm.notify(NID, n);
         } catch (Exception ignored) {}
+    }
+
+    /** A ringing call with no pop-up on screen still needs its shade entry, or nothing is left to tap. */
+    static void ringingNotification() {
+        if (inst == null) return;
+        for (Call c : live()) {
+            if (c.getState() == Call.STATE_RINGING) { inst.notifyIncoming(c); return; }
+        }
     }
 
     private void cancelNotif() {

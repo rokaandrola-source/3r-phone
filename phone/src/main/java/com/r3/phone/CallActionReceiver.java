@@ -12,8 +12,14 @@ import android.telecom.VideoProfile;
 public class CallActionReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
+        if (i == null) return;
+        // The call-back button on a missed-call notification: the call is over, so there is nothing to answer.
+        if (com.r3.common.Loc.t("com.r3.phone.CALLBACK").equals(i.getAction())) {
+            Dial.call(c, i.getStringExtra("number"));
+            return;
+        }
         Call call = GlassInCallService.current;
-        if (call == null || i == null) return;
+        if (call == null) return;
         try {
             if (com.r3.common.Loc.t("com.r3.phone.ANSWER").equals(i.getAction())) call.answer(VideoProfile.STATE_AUDIO_ONLY);
             else if (com.r3.common.Loc.t("com.r3.phone.DECLINE").equals(i.getAction())) call.reject(false, null);

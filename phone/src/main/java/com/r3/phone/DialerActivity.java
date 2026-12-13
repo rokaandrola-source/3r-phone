@@ -77,6 +77,8 @@ public class DialerActivity extends Activity {
     private TextView banner, recEmpty, contEmpty, pasteTxt;
     private LinearLayout pasteBar;
     private String pasteNum = "";
+    /** Set when the call log could not be read, so an empty list is never shown as "no calls". */
+    private String logProblem;
     private View addBtn;
     private LinearLayout smartRow;
     private FrameLayout body;
@@ -99,6 +101,12 @@ public class DialerActivity extends Activity {
 
     private int dp(float v) { return G.dp(this, v); }
     private boolean has(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
+
+    /** The message about a missing call-log permission is a way to go and grant it, not just text. */
+    private void openAppPermissions() {
+        try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+        catch (Exception ignored) {}
+    }
 
     private boolean isDefault() {
         try { return getPackageName().equals(getSystemService(TelecomManager.class).getDefaultDialerPackage()); }
@@ -743,9 +751,15 @@ public class DialerActivity extends Activity {
     }
 
     private void loadRecents() {
+        if (!has(Manifest.permission.READ_CALL_LOG)) {
+            logProblem = com.r3.common.Loc.t("The app cannot read the call log: the call-log permission is off");
+            ui.post(() -> { ra.all = new ArrayList<>(); ra.filter(); rebuildHistory(); });
+            return;
+        }
         new Thread(() -> {
             List<Rec> list = new ArrayList<>();
             Cursor c = null;
+            String problem = null;
             try {
                 Bundle q = new Bundle();
                 q.putInt(ContentResolver.QUERY_ARG_LIMIT, 800);
@@ -763,9 +777,11 @@ public class DialerActivity extends Activity {
                     r.key = G.key(r.number);
                     list.add(r);
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                problem = com.r3.common.Loc.t("Could not read the call log");
             } finally { if (c != null) c.close(); }
-            ui.post(() -> { ra.all = list; ra.filter(); rebuildHistory(); });
+            final String p = problem;
+            ui.post(() -> { logProblem = p; ra.all = list; ra.filter(); rebuildHistory(); });
         }).start();
     }
 
@@ -876,8 +892,11 @@ public class DialerActivity extends Activity {
             data = out;
             notifyDataSetChanged();
             if (recEmpty != null) {
-                recEmpty.setText(dateMode != 0 || typeFilter != 0 ? com.r3.common.Loc.t("No calls match this filter") : com.r3.common.Loc.t("No calls"));
+                boolean problem = logProblem != null && out.isEmpty();
+                recEmpty.setText(problem ? logProblem
+                        : dateMode != 0 || typeFilter != 0 ? com.r3.common.Loc.t("No calls match this filter") : com.r3.common.Loc.t("No calls"));
                 recEmpty.setVisibility(out.isEmpty() ? View.VISIBLE : View.GONE);
+                recEmpty.setOnClickListener(problem ? v -> openAppPermissions() : null);
             }
         }
 

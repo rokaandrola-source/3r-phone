@@ -53,6 +53,7 @@ final class CallOverlay {
                     t = String.format(Locale.US, com.r3.common.Loc.t("%d:%02d"), s / 60, s % 60);
                     color = 0xFF30D158;
                 } else if (c.getState() == Call.STATE_HOLDING) { t = com.r3.common.Loc.t("Hold"); color = 0xFFFFB300; }
+                else if (c.getState() == Call.STATE_RINGING) { t = com.r3.common.Loc.t("Incoming call"); color = 0xFF30D158; }
                 else { t = com.r3.common.Loc.t("Calling"); color = 0xFF30D158; }
                 int n = GlassInCallService.live().size();
                 if (n > 1) t = n + "x " + t;                 // more than one call alive behind the bubble
@@ -140,7 +141,10 @@ final class CallOverlay {
         card.setOnTouchListener((v, e) -> {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { sy[0] = e.getRawY(); return true; }
             if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-                if (sy[0] - e.getRawY() > G.dp(c, 40)) hidePopupOnly(c);          // swipe up: hide, keep ringing
+                if (sy[0] - e.getRawY() > G.dp(c, 40)) {                          // swipe up: hide, keep ringing
+                    hidePopupOnly(c);
+                    GlassInCallService.ringingNotification();                     // the call must stay reachable in the shade
+                }
                 else { openCallScreen(c); hideIncoming(c); }
                 return true;
             }
@@ -278,13 +282,25 @@ final class CallOverlay {
     }
 
     // ---------------- floating call bubble (drag it anywhere, tap to return) ----------------
+    /**
+     * Whether the floating bubble belongs on screen right now. A call that is still ringing counts:
+     * when its screen is gone and its pop-up is not showing, the bubble is the only thing telling the
+     * user a call is waiting, and tapping it opens the answer screen.
+     */
+    static boolean capsuleWanted(boolean alive, boolean ringing, boolean popupShowing,
+                                 boolean canDraw, boolean capsuleOn, boolean callScreenVisible) {
+        if (!canDraw || !capsuleOn || callScreenVisible) return false;
+        return alive || (ringing && !popupShowing);
+    }
+
     static void sync(Context ctx) {
         final Context c = ctx.getApplicationContext();
-        boolean alive = false;
+        boolean alive = false, ringing = false;
         for (Call x : GlassInCallService.live()) {
-            if (x.getState() != Call.STATE_RINGING) { alive = true; break; }
+            if (x.getState() != Call.STATE_RINGING) alive = true; else ringing = true;
         }
-        boolean want = alive && canDraw(c) && T.sp(c).getBoolean("capsule", true) && !InCallActivity.visible;
+        boolean want = capsuleWanted(alive, ringing, popup != null, canDraw(c),
+                T.sp(c).getBoolean("capsule", true), InCallActivity.visible);
         if (!want) { hideCapsule(c); return; }
         if (capsule != null) return;
 
