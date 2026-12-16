@@ -459,70 +459,25 @@ public class InCallActivity extends Activity {
 
     // ---------------- controls ----------------
     /**
-     * The one audio control on the deck. With a headset connected it opens a small menu with the three
-     * places the call can go; without one it is a plain speaker toggle. It always shows where the audio is.
+     * The one audio control on the deck. One tap moves the call to the next place it can go - earpiece,
+     * then speaker, then the headset when one is connected - through Telecom's own route request, and
+     * the button always says where the audio is right now.
      */
     private LinearLayout audioDeckBtn(boolean spk, boolean btOn, boolean btAvail) {
         int icon = btOn ? R.drawable.ic_bluetooth : R.drawable.ic_volume;
-        String label = btOn ? com.r3.common.Loc.t("Bluetooth") : com.r3.common.Loc.t("Speaker");
+        String label = btOn ? com.r3.common.Loc.t("Bluetooth")
+                : spk ? com.r3.common.Loc.t("Speaker") : com.r3.common.Loc.t("Earpiece");
         LinearLayout b = deckBtn(icon, label, spk || btOn, () -> {});
-        b.setOnClickListener(v -> {
-            if (btAvail) {
-                GlassInCallService svc = GlassInCallService.inst;
-                showAudioChooser(v, svc == null ? null : svc.getCallAudioState());
-            } else {
-                AudioRoute.switchTo(this, spk ? CallAudioState.ROUTE_EARPIECE : CallAudioState.ROUTE_SPEAKER);
-            }
-        });
+        b.setOnClickListener(v -> cycleAudio());
         return b;
     }
 
-    /** One small menu above the button: where the call audio should go, with the live one ticked. */
-    private void showAudioChooser(View anchor, CallAudioState as) {
-        final int cur = as == null ? CallAudioState.ROUTE_EARPIECE : as.getRoute();
-        final android.widget.PopupWindow pw = new android.widget.PopupWindow();
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(6), dp(6), dp(6), dp(6));
-        panel.setBackground(G.round(this, 18, 0xFF1B2233));
-        panel.addView(audioRow(pw, R.drawable.ic_bluetooth, com.r3.common.Loc.t("Bluetooth"), CallAudioState.ROUTE_BLUETOOTH, cur));
-        panel.addView(audioRow(pw, R.drawable.ic_call, com.r3.common.Loc.t("Earpiece"), CallAudioState.ROUTE_EARPIECE, cur));
-        panel.addView(audioRow(pw, R.drawable.ic_volume, com.r3.common.Loc.t("Speaker"), CallAudioState.ROUTE_SPEAKER, cur));
-        panel.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        int w = panel.getMeasuredWidth(), h = panel.getMeasuredHeight();
-        pw.setWidth(w);
-        pw.setHeight(h);
-        pw.setContentView(panel);
-        pw.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
-        pw.setOutsideTouchable(true);
-        pw.setFocusable(true);
-        pw.setElevation(dp(12));
-        int[] loc = new int[2];
-        anchor.getLocationOnScreen(loc);
-        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
-        int x = Math.max(dp(8), Math.min(m.widthPixels - w - dp(8), loc[0] + anchor.getWidth() / 2 - w / 2));
-        int y = loc[1] - h - dp(10);
-        if (y < dp(8)) y = loc[1] + anchor.getHeight() + dp(10);   // no room above: drop below the button instead
-        pw.showAtLocation(anchor, Gravity.NO_GRAVITY, x, y);
-    }
-
-    private View audioRow(final android.widget.PopupWindow pw, int icon, String label, final int route, int cur) {
-        boolean on = route == cur;
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(dp(14), dp(11), dp(14), dp(11));
-        r.setBackground(on ? T.accentBg(this, 14) : null);
-        r.addView(T.icon(this, icon, 20, on ? T.accent(this) : 0xCCFFFFFF));
-        TextView t = G.tv(this, label, 15, 0xFFFFFFFF);
-        t.setPadding(dp(12), 0, dp(18), 0);
-        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView chk = G.tv(this, on ? "\u2713" : "", 16, T.accent(this));
-        chk.setTypeface(com.r3.common.Loc.bold());
-        r.addView(chk);
-        r.setOnClickListener(v -> { pw.dismiss(); AudioRoute.switchTo(this, route); });
-        return r;
+    /** Earpiece -> speaker -> headset -> earpiece, one tap each, no menu in between. */
+    private void cycleAudio() {
+        GlassInCallService svc = GlassInCallService.inst;
+        CallAudioState as = svc == null ? null : svc.getCallAudioState();
+        int cur = as == null ? CallAudioState.ROUTE_EARPIECE : as.getRoute();
+        AudioRoute.switchTo(this, AudioRoute.nextRoute(cur, AudioRoute.btOffered(this, as)));
     }
 
     private LinearLayout deckBtn(int icon, String label, boolean on, Runnable r) {

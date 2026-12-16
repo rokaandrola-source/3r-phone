@@ -11,14 +11,18 @@ import android.telecom.CallAudioState;
  * Turns the screen off against the ear while a call needs it: on the call screen, in another app,
  * or with only the floating bubble showing.
  *
- * One owner, one wake lock, and every change is debounced. The audio route and the call state
- * report small flips while the screen is already off, and arming and disarming on each of those
- * flips is what made the screen flash off and on at the ear. Now the app only changes the lock
- * once the state has been quiet for a moment, so it cannot oscillate.
+ * The proximity wake lock is a switch, not a loop: while it is armed the system itself blanks the
+ * screen when the phone comes near the ear and lights it again when it moves away. Touching the
+ * lock again while it is already armed - even just to "make sure" - is what makes the screen flash
+ * on and off at the ear, because a proximity lock is re-evaluated on every acquire. So this class
+ * only acts when the answer actually changes, and never faster than {@link #MIN_TOGGLE_MS}.
  */
 final class Proximity {
     private static final Handler H = new Handler(Looper.getMainLooper());
     private static final long SETTLE_MS = 600;
+    /** The screen must never be flipped by us more often than this, whatever the call reports. */
+    private static final long MIN_TOGGLE_MS = 2500;
+    private static long lastToggleAt = 0;
 
     private static PowerManager.WakeLock lock;
     private static boolean armed = false;
@@ -35,7 +39,7 @@ final class Proximity {
     static synchronized void update(Context ctx, boolean keypadOpen) {
         if (ctx == null) return;
         app = ctx.getApplicationContext();
-        desired = wanted(app, keypadOpen);
+        desired = wanted(keypadOpen, T.sp(app).getBoolean("proximity", true), nearEar(), callNeedsScreen());
         H.removeCallbacks(APPLY);
         H.postDelayed(APPLY, SETTLE_MS);
     }
@@ -49,6 +53,13 @@ final class Proximity {
 
     private static synchronized void apply() {
         if (app == null) return;
+        if (desired == armed) return;                 // already in the state we want: never touch the lock again
+        long now = System.currentTimeMillis();
+        if (lastToggleAt > 0 && now - lastToggleAt < MIN_TOGGLE_MS) {
+            H.removeCallbacks(APPLY);
+            H.postDelayed(APPLY, MIN_TOGGLE_MS - (now - lastToggleAt));
+            return;
+        }
         try {
             if (lock == null) {
                 PowerManager pm = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
@@ -57,21 +68,23 @@ final class Proximity {
                 lock.setReferenceCounted(false);
             }
             if (desired) {
-                // The system drops this lock on its own if the screen goes off another way, so re-arm
-                // quietly when it is not held. This runs once per settled state change, never in a loop.
+                // Armed once per change of mind. The system keeps this lock for as long as the call
+                // lasts and blanks the screen against the ear by itself; re-acquiring it here on every
+                // refresh is exactly what used to make the screen blink.
                 if (!lock.isHeld()) lock.acquire();
                 armed = true;
+                lastToggleAt = now;
             } else if (armed || lock.isHeld()) {
                 if (lock.isHeld()) lock.release();
                 armed = false;
+                lastToggleAt = now;
             }
         } catch (Exception ignored) {}
     }
 
-    private static boolean wanted(Context c, boolean keypadOpen) {
-        if (keypadOpen) return false;
-        if (!T.sp(c).getBoolean("proximity", true)) return false;
-        return nearEar() && callNeedsScreen();
+    /** The whole rule in one place: screen off against the ear only for a live call on the earpiece. */
+    static boolean wanted(boolean keypadOpen, boolean settingOn, boolean nearEar, boolean callNeedsScreen) {
+        return !keypadOpen && settingOn && nearEar && callNeedsScreen;
     }
 
     /** Only against the ear: speaker and Bluetooth keep the screen on, exactly like the call screen does. */

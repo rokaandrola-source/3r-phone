@@ -27,16 +27,25 @@ final class AudioRoute {
 
     private AudioRoute() {}
 
+    /** The next place the audio can go on one tap: earpiece -> speaker -> headset -> earpiece. */
+    static int nextRoute(int current, boolean bluetoothOffered) {
+        if (current == CallAudioState.ROUTE_EARPIECE) return CallAudioState.ROUTE_SPEAKER;
+        if (current == CallAudioState.ROUTE_SPEAKER)
+            return bluetoothOffered ? CallAudioState.ROUTE_BLUETOOTH : CallAudioState.ROUTE_EARPIECE;
+        return CallAudioState.ROUTE_EARPIECE;          // from a headset or anything else, back to the earpiece
+    }
+
     static void switchTo(Context ctx, int route) {
         final Context c = ctx.getApplicationContext();
         final AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         final GlassInCallService svc = GlassInCallService.inst;
         dropBluetooth(am, route);
+        // A headset has to be awake before Telecom can route to it, otherwise the request is refused.
+        if (route == CallAudioState.ROUTE_BLUETOOTH) liftBluetooth(am);
         H.postDelayed(() -> {
             if (svc != null) {
                 try { svc.setAudioRoute(route); } catch (Exception ignored) {}
             }
-            if (route == CallAudioState.ROUTE_BLUETOOTH) liftBluetooth(am);
             H.postDelayed(() -> {
                 if (routeOf(svc) == route) return;
                 forceWithAudioManager(am, route);
