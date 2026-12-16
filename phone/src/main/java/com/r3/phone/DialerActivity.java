@@ -233,8 +233,10 @@ public class DialerActivity extends Activity {
 
         applyIntent(getIntent());
 
+        // One batch, decided once at first run. Nothing is ever asked in the middle of a call: the
+        // Bluetooth route works from Telecom alone, so this permission is a convenience, not a need.
+        List<String> req = new ArrayList<>();
         if (!has(Manifest.permission.READ_CONTACTS) || !has(Manifest.permission.CALL_PHONE) || !has(Manifest.permission.READ_CALL_LOG)) {
-            List<String> req = new ArrayList<>();
             req.add(Manifest.permission.CALL_PHONE);
             req.add(Manifest.permission.READ_CONTACTS);
             req.add(Manifest.permission.READ_CALL_LOG);
@@ -242,7 +244,10 @@ public class DialerActivity extends Activity {
             req.add(Manifest.permission.READ_PHONE_STATE);
             req.add(Manifest.permission.ANSWER_PHONE_CALLS);
             req.add(com.r3.common.Loc.t("android.permission.POST_NOTIFICATIONS"));
-            if (android.os.Build.VERSION.SDK_INT >= 31) req.add(android.Manifest.permission.BLUETOOTH_CONNECT);
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 31 && !has(android.Manifest.permission.BLUETOOTH_CONNECT))
+            req.add(android.Manifest.permission.BLUETOOTH_CONNECT);
+        if (!req.isEmpty()) {
             requestPermissions(req.toArray(new String[0]), 1);
         } else startLoads();
 

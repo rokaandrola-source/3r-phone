@@ -239,24 +239,9 @@ public class InCallActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         visible = true;
-        askBluetoothPermission();                    // once, when the call screen first opens
         GlassInCallService.uiRefresh = this::onCallsChanged;
         buildStrip();
         CallOverlay.sync(this);
-    }
-
-    /** Asked once per call screen: the headset check reads the Bluetooth profile on 12+. */
-    private boolean askedBtPermission;
-
-    /** The Bluetooth permission the headset check needs. Denying it never removes the headset step. */
-    private void askBluetoothPermission() {
-        if (askedBtPermission || android.os.Build.VERSION.SDK_INT < 31) return;
-        askedBtPermission = true;
-        try {
-            if (checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
-                    != android.content.pm.PackageManager.PERMISSION_GRANTED)
-                requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT}, 22);
-        } catch (Exception ignored) {}
     }
 
     @Override protected void onStop() {

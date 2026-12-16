@@ -61,6 +61,19 @@ public class RouteAndSensorTest {
                 AudioRoute.btOffered(ctx, withoutHeadset));
     }
 
+    /** The permission is decided once, at first run - never in the middle of a call. */
+    @Test public void theBluetoothPermissionIsAskedAtStartupOnly() {
+        org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication())
+                .denyPermissions(android.Manifest.permission.BLUETOOTH_CONNECT);
+        org.robolectric.android.controller.ActivityController<com.r3.phone.DialerActivity> ctl =
+                org.robolectric.Robolectric.buildActivity(com.r3.phone.DialerActivity.class).setup();
+        org.robolectric.shadows.ShadowActivity.PermissionsRequest asked =
+                org.robolectric.Shadows.shadowOf(ctl.get()).getLastRequestedPermission();
+        assertTrue("the first-run batch must carry the Bluetooth permission",
+                asked != null && java.util.Arrays.asList(asked.requestedPermissions)
+                        .contains(android.Manifest.permission.BLUETOOTH_CONNECT));
+    }
+
     @Test public void oneTapMovesTheAudioToTheNextPlace() {
         assertEquals(CallAudioState.ROUTE_SPEAKER, AudioRoute.nextRoute(CallAudioState.ROUTE_EARPIECE, false));
         assertEquals(CallAudioState.ROUTE_SPEAKER, AudioRoute.nextRoute(CallAudioState.ROUTE_EARPIECE, true));
