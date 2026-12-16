@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "957907100585",
+    "project_id": "r-phone-21b52",
+    "storage_bucket": "r-phone-21b52.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:957907100585:android:61a09e391882d7ff1f1ab8",
+        "android_client_info": {
+          "package_name": "com.r3.phone.direct"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAm1s2EXf09yYDpUpA0G62D1MJ0L23Lvg0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:957907100585:android:3d22f7da9427cbf31f1ab8",
+        "android_client_info": {
+          "package_name": "com.r3.phone.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAm1s2EXf09yYDpUpA0G62D1MJ0L23Lvg0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -27,6 +27,7 @@ public final class Config {
     public int rev;
     public String announceId, announceTitle, announceBody, announceLink;
     public String releaseVersion, releaseUrl;
+    public int releaseCode;
     public String themeJson;
     public List<Supporters.Entry> supporters = new ArrayList<>();
 
@@ -79,6 +80,7 @@ public final class Config {
             if (r != null) {
                 cfg.releaseVersion = r.optString("version", "");
                 cfg.releaseUrl = r.optString("url", "");
+                cfg.releaseCode = r.optInt("code", 0);   // integer build number, never compare strings
             }
             JSONObject t = o.optJSONObject("theme");
             if (t != null) cfg.themeJson = t.toString();
@@ -102,6 +104,11 @@ public final class Config {
         if (themeJson == null) return null;
         Theme t = Theme.parse(themeJson);
         return t.ok() ? t : null;
+    }
+
+    /** True only when the server names a build strictly newer than what is installed, with a download link. */
+    public boolean hasRealRelease(int installedCode) {
+        return releaseCode > installedCode && releaseUrl != null && !releaseUrl.isEmpty();
     }
 
     public boolean hasAnnounce() { return announceTitle != null && !announceTitle.isEmpty(); }

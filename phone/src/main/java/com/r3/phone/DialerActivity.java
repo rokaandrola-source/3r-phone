@@ -1131,11 +1131,23 @@ public class DialerActivity extends Activity {
         }
     }
 
-    /** The admin's announcement, shown once per announcement id. */
+    /** Installed build number, the only thing a release is compared against. */
+    private int installedCode() {
+        try { return (int) getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode(); }
+        catch (Exception e) { return BuildConfig.VERSION_CODE; }
+    }
+
+    /** The admin's announcement, shown once per announcement id. Update notices only when a newer build really exists. */
+    private boolean announceStillRelevant(com.r3.common.Config c) {
+        if (c.announceId != null && c.announceId.startsWith("upd")) return c.hasRealRelease(installedCode());
+        return true;
+    }
+
     private void maybeShowAnnounce() {
         if (isFinishing()) return;
         com.r3.common.Config c = com.r3.common.Config.cached(this);
         if (!c.hasAnnounce()) return;
+        if (!announceStillRelevant(c)) return;
         String key = c.announceId == null || c.announceId.isEmpty() ? c.announceTitle : c.announceId;
         if (key.equals(T.sp(this).getString("announceSeen", ""))) return;
         final String k = key;

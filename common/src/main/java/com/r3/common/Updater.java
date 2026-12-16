@@ -174,7 +174,9 @@ public final class Updater {
                     }
                     if (now - lastPost > 100) {
                         lastPost = now;
-                        final long g = got, t = total, sp = speed, el = now - windowStart;
+                        // First samples: estimate from the whole run so speed and time left show at once.
+                        long shown = speed > 0 ? speed : (runMsSoFar(now, startedAt, got));
+                        final long g = got, t = total, sp = shown, el = now - windowStart;
                         final boolean r = resumed;
                         H.post(() -> p.on(g, t, sp, eta(g, t, sp, el), r));
                     }
@@ -213,6 +215,12 @@ public final class Updater {
             }
         }, "upd-download").start();
         return task;
+    }
+
+    /** Bytes per second over the whole run so far, for the first moments before a window exists. */
+    private static long runMsSoFar(long now, long startedAt, long got) {
+        long ms = Math.max(1, now - startedAt);
+        return got * 1000L / ms;
     }
 
     /** Milliseconds left at the current speed; -1 when that cannot be known yet. */
