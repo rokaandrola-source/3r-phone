@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = 'R3Phone'
-include ':common', ':phone', ':contacts'
+include ':common', ':phone', ':contacts', ':admin'

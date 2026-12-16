@@ -1,0 +1,41 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.r3.phone.admin'
+    compileSdk 36
+    defaultConfig {
+        // The control panel: separate app, no dialer code, its own package.
+        applicationId 'com.r3.phone.admin'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        r3 {
+            storeFile rootProject.file('keystore/r3phone.jks')
+            storePassword System.getenv('R3_STORE_PASS') ?: 'CHANGE_ME_LOCAL_DEV_PASS'
+            keyAlias System.getenv('R3_KEY_ALIAS') ?: 'r3phone'
+            keyPassword System.getenv('R3_KEY_PASS') ?: 'CHANGE_ME_LOCAL_DEV_PASS'
+        }
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.r3; minifyEnabled false; debuggable false }
+        debug { signingConfig signingConfigs.r3 }
+    }
+    lint { checkReleaseBuilds false; abortOnError false }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            returnDefaultValues = true
+            all { it.maxHeapSize = '900m' }
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
+dependencies {
+    implementation project(':common')
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation 'androidx.test:core:1.6.1'
+    testImplementation 'junit:junit:4.13.2'
+}
