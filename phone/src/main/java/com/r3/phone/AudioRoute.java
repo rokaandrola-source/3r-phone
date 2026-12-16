@@ -24,6 +24,10 @@ final class AudioRoute {
     private static final int SCO_SETTLE_MS = 250;
     private static final int CHECK_MS = 900;
     private static final int RETRY_MS = 800;
+    /** Rapid taps for the same route would just fight Telecom; the button shows the change instantly anyway. */
+    static final long SAME_ROUTE_GUARD_MS = 2500;
+    private static int lastRoute = -1;
+    private static long lastRequestAt = 0;
 
     private AudioRoute() {}
 
@@ -35,7 +39,16 @@ final class AudioRoute {
         return CallAudioState.ROUTE_EARPIECE;          // from a headset or anything else, back to the earpiece
     }
 
+    /** True when this request is worth sending: a repeat for the route already being asked for is not. */
+    static boolean shouldSend(int route, int lastRoute, long sinceMs) {
+        return !(route == lastRoute && sinceMs < SAME_ROUTE_GUARD_MS);
+    }
+
     static void switchTo(Context ctx, int route) {
+        long now = System.currentTimeMillis();
+        if (!shouldSend(route, lastRoute, now - lastRequestAt)) return;
+        lastRoute = route;
+        lastRequestAt = now;
         final Context c = ctx.getApplicationContext();
         final AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         final GlassInCallService svc = GlassInCallService.inst;
@@ -69,6 +82,8 @@ final class AudioRoute {
     /** A call ended: the next call works out its own headset state again. */
     static void forget() {
         btSeen = false;
+        lastRoute = -1;
+        lastRequestAt = 0;
     }
 
     /** True when a Bluetooth headset is actually connected to this call, so the three-way choice makes sense. */

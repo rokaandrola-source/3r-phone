@@ -468,16 +468,29 @@ public class InCallActivity extends Activity {
         String label = btOn ? com.r3.common.Loc.t("Bluetooth")
                 : spk ? com.r3.common.Loc.t("Speaker") : com.r3.common.Loc.t("Earpiece");
         LinearLayout b = deckBtn(icon, label, spk || btOn, () -> {});
-        b.setOnClickListener(v -> cycleAudio());
+        fireOnDown(b, () -> {
+            int target = nextAudioRoute();
+            showAudioTarget(b, target);              // the button answers the finger before Telecom moves
+            AudioRoute.switchTo(this, target);
+        });
         return b;
     }
 
-    /** Earpiece -> speaker -> headset -> earpiece, one tap each, no menu in between. */
-    private void cycleAudio() {
+    /** The next place the audio can go on one tap: earpiece, speaker, headset. */
+    private int nextAudioRoute() {
         GlassInCallService svc = GlassInCallService.inst;
         CallAudioState as = svc == null ? null : svc.getCallAudioState();
         int cur = as == null ? CallAudioState.ROUTE_EARPIECE : as.getRoute();
-        AudioRoute.switchTo(this, AudioRoute.nextRoute(cur, AudioRoute.btOffered(this, as)));
+        return AudioRoute.nextRoute(cur, AudioRoute.btOffered(this, as));
+    }
+
+    /** The label moves with the finger; the route itself follows through Telecom. */
+    private void showAudioTarget(LinearLayout b, int route) {
+        String name = route == CallAudioState.ROUTE_SPEAKER ? com.r3.common.Loc.t("Speaker")
+                : route == CallAudioState.ROUTE_BLUETOOTH ? com.r3.common.Loc.t("Bluetooth")
+                : com.r3.common.Loc.t("Earpiece");
+        TextView l = b.findViewWithTag("label");
+        if (l != null) l.setText(name);
     }
 
     private LinearLayout deckBtn(int icon, String label, boolean on, Runnable r) {
@@ -492,9 +505,36 @@ public class InCallActivity extends Activity {
         l.setPadding(0, dp(5), 0, 0);
         l.setTag("label");
         c.addView(l, new LinearLayout.LayoutParams(-1, -2));
-        c.setOnClickListener(v -> r.run());
+        fireOnDown(c, r);
         c.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         return c;
+    }
+
+
+    /**
+     * Runs the action on touch down, not on release: the finger has already said what it wants, so the
+     * work starts at once and the pressed state and the redraw are the feedback that follows it.
+     * Consumes the gesture so the same button cannot also fire its click listener.
+     */
+    static final String TAP_DOWN = "tap-down";
+
+    private static void fireOnDown(View v, Runnable action) {
+        v.setTag(TAP_DOWN);                  // marks the controls that act on the way down
+        v.setOnTouchListener((view, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    view.setPressed(true);
+                    view.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK);
+                    action.run();
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    view.setPressed(false);
+                    return true;
+                default:
+                    return true;
+            }
+        });
     }
 
     private LinearLayout deckRow(LinearLayout... vs) {
@@ -515,7 +555,7 @@ public class InCallActivity extends Activity {
     private View endButton() {
         FrameLayout end = T.badge(this, R.drawable.ic_call_end, Math.round(76 * ui), Math.round(34 * ui), G.red(this, 38), 0xFFFFFFFF);
         ((LinearLayout.LayoutParams) end.getLayoutParams()).topMargin = dp(12 * ui);
-        end.setOnClickListener(v -> call.disconnect());
+        fireOnDown(end, () -> call.disconnect());
         return end;
     }
 
@@ -528,7 +568,7 @@ public class InCallActivity extends Activity {
         TextView t = G.tv(this, label, 14, 0xFFFFFFFF);
         t.setPadding(dp(8), 0, 0, 0);
         p.addView(t);
-        p.setOnClickListener(v -> r.run());
+        fireOnDown(p, r);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.setMargins(dp(5), 0, dp(5), 0);
         p.setLayoutParams(lp);
@@ -676,7 +716,7 @@ public class InCallActivity extends Activity {
                 TextView t = G.tv(this, k, 24, 0xFFFFFFFF);
                 t.setGravity(Gravity.CENTER);
                 t.setBackground(G.round(this, 34, 0x22FFFFFF));
-                t.setOnClickListener(v -> {
+                fireOnDown(t, () -> {
                     char ch = k.charAt(0);
                     call.playDtmfTone(ch);
                     h.postDelayed(() -> { if (call != null) call.stopDtmfTone(); }, 130);
@@ -692,7 +732,7 @@ public class InCallActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER);
         FrameLayout hide = T.badge(this, R.drawable.ic_back, 56, 26, G.round(this, 28, 0x22FFFFFF), 0xFFFFFFFF);
-        hide.setOnClickListener(v -> closeKeypad());
+        fireOnDown(hide, this::closeKeypad);
         bar.addView(hide);
         FrameLayout end = T.badge(this, R.drawable.ic_call_end, 66, 30, G.red(this, 33), 0xFFFFFFFF);
         ((LinearLayout.LayoutParams) end.getLayoutParams()).leftMargin = dp(24);
@@ -804,7 +844,7 @@ public class InCallActivity extends Activity {
         el.gravity = Gravity.CENTER_HORIZONTAL;
         end.setOnClickListener(v -> endCall(c));
         card.addView(end, el);
-        card.setOnClickListener(v -> switchTo(c));
+        fireOnDown(card, () -> switchTo(c));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.rightMargin = dp(8);
         card.setLayoutParams(lp);
@@ -869,7 +909,7 @@ public class InCallActivity extends Activity {
         l.setPadding(0, dp(6), 0, 0);
         l.setTag("label");
         c.addView(l, new LinearLayout.LayoutParams(-1, -2));
-        c.setOnClickListener(v -> r.run());
+        fireOnDown(c, r);
         c.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         return c;
     }

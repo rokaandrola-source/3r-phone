@@ -100,6 +100,26 @@ public class DialerActivity extends Activity {
     private List<Rec> histOrder = new ArrayList<>();
 
     private int dp(float v) { return G.dp(this, v); }
+
+    /** Acts on touch down, like the call screen: the finger already chose, the ripple is the answer. */
+    private static void fireOnDown(View v, Runnable action) {
+        v.setOnTouchListener((view, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    view.setPressed(true);
+                    view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                    action.run();
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    view.setPressed(false);
+                    return true;
+                default:
+                    return true;
+            }
+        });
+    }
+
     private boolean has(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
 
     /** The message about a missing call-log permission is a way to go and grant it, not just text. */
@@ -197,7 +217,7 @@ public class DialerActivity extends Activity {
             l.setGravity(Gravity.CENTER);
             l.setPadding(0, dp(2), 0, 0);
             t.addView(l, new LinearLayout.LayoutParams(-1, -2));
-            t.setOnClickListener(v -> showTab(idx));
+            fireOnDown(t, () -> showTab(idx));
             tabs[i] = t;
             bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         }
@@ -445,7 +465,7 @@ public class DialerActivity extends Activity {
         View clearX = T.badge(this, R.drawable.ic_close, 34, 16, G.round(this, 17, 0x33FFFFFF), 0xFFFFFFFF);
         FrameLayout.LayoutParams xl = new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.CENTER_VERTICAL | Gravity.END);
         xl.rightMargin = dp(12);
-        clearX.setOnClickListener(v -> { display.setText(""); display.setSelection(0); });
+        fireOnDown(clearX, () -> { display.setText(""); display.setSelection(0); });
         clearX.setVisibility(View.GONE);
         clearRef[0] = clearX;
         fieldBox.addView(clearX, xl);
@@ -498,7 +518,7 @@ public class DialerActivity extends Activity {
         last.addView(addBtn);
         View call = T.badge(this, R.drawable.ic_call, 78, 34, G.green(this, 40), 0xFFFFFFFF);
         call.setLayoutParams(new LinearLayout.LayoutParams(lp));
-        call.setOnClickListener(v -> placeFromKeypad());
+        fireOnDown(call, this::placeFromKeypad);
         last.addView(call);
         View del = T.badge(this, R.drawable.ic_backspace, 78, 28, null, 0xFFFFFFFF);
         del.setLayoutParams(new LinearLayout.LayoutParams(lp));
