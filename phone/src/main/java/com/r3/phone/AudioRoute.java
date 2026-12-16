@@ -78,17 +78,35 @@ final class AudioRoute {
         lastRequestAt = 0;
     }
 
-    /** True when a Bluetooth headset is actually connected to this call, so the three-way choice makes sense. */
+    /**
+     * True only when an external headset is connected right now. The Telecom route mask on its own is
+     * not enough: it can keep advertising Bluetooth after the headset has gone, and the rule is that
+     * the headset step exists only while a headset is really there.
+     */
     static boolean bluetoothAvailable(Context ctx, CallAudioState as) {
-        if (as != null && (as.getSupportedRouteMask() & CallAudioState.ROUTE_BLUETOOTH) != 0) return true;
+        boolean checked = false;
+        try {
+            android.bluetooth.BluetoothManager bm =
+                    (android.bluetooth.BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE);
+            android.bluetooth.BluetoothAdapter ad = bm == null ? null : bm.getAdapter();
+            if (ad != null && ad.isEnabled()) {
+                checked = true;
+                if (ad.getProfileConnectionState(android.bluetooth.BluetoothProfile.HEADSET)
+                        == android.bluetooth.BluetoothProfile.STATE_CONNECTED) return true;
+            }
+        } catch (Exception ignored) {}
         if (Build.VERSION.SDK_INT >= 31) {
             try {
                 AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
-                if (am != null)
+                if (am != null) {
+                    checked = true;
                     for (AudioDeviceInfo d : am.getAvailableCommunicationDevices())
                         if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) return true;
+                }
             } catch (Exception ignored) {}
         }
+        // Only when neither live check could run at all: fall back to what Telecom says this call supports.
+        if (!checked && as != null && (as.getSupportedRouteMask() & CallAudioState.ROUTE_BLUETOOTH) != 0) return true;
         return false;
     }
 
