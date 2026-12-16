@@ -70,8 +70,16 @@ public class MainActivity extends Activity {
         head.setOrientation(LinearLayout.VERTICAL);
         int ph = A.dp(this, 20);
         head.setPadding(ph, A.dp(this, 18), ph, A.dp(this, 6));
+        LinearLayout titleRow = A.row(this);
         headTitle = A.tv(this, "لوحة تحكم 3R", 24, A.theme.text, true);
-        head.addView(headTitle);
+        titleRow.addView(headTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView gear = A.tv(this, "\u2699", 22, A.theme.accent, false);
+        int gp = A.dp(this, 12);
+        gear.setPadding(gp, gp, gp, gp);
+        gear.setBackground(A.round(this, A.theme.surface, 22, A.theme.border, A.theme.borderWidth));
+        gear.setOnClickListener(v -> showSettings());
+        titleRow.addView(gear);
+        head.addView(titleRow);
         TextView s = A.tv(this, "كل حاجة في التطبيق من هنا", 13, A.theme.textMuted, false);
         head.addView(s);
         root.addView(head);
@@ -174,6 +182,9 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { statsJson = r; renderStats(); });
         }).start();
     }
+
+    /** Test hook: draw the settings screen. */
+    void showSettingsForTest() { showSettings(); }
 
     /** Test hook: draw the dashboard from a fixed stats document. */
     void showStatsForTest(String json) { statsJson = json; renderStats(); }
@@ -329,6 +340,105 @@ public class MainActivity extends Activity {
         content.addView(add);
     }
 
+    // ---------- app settings ----------
+
+    private void showSettings() {
+        clear();
+        if (headTitle != null) headTitle.setText("إعدادات التطبيق");
+
+        final LinearLayout c = A.card(this);
+        c.addView(A.label(this, "أرقام ولينكات جوه إعدادات التطبيق"));
+        final EditText insta = A.input(this, "إنستاباي");
+        final EditText voda = A.input(this, "فودافون كاش");
+        final EditText wa = A.input(this, "واتساب");
+        final EditText fb = A.input(this, "فيسبوك");
+        EditText[] fields = {insta, voda, wa, fb};
+        for (EditText e : fields) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = A.dp(this, 8);
+            c.addView(e, lp);
+        }
+        content.addView(c);
+
+        final LinearLayout f = A.card(this);
+        f.addView(A.label(this, "شاشات مفتوحة / مقفولة للكل"));
+        final String[][] flags = {
+                {"update", "شاشة التحديث"},
+                {"supporters", "الداعمين"},
+                {"translate", "الترجمة الفورية"},
+                {"record", "تسجيل المكالمات"}};
+        final java.util.Map<String, android.widget.Switch> switches = new java.util.LinkedHashMap<>();
+        for (String[] fl : flags) {
+            LinearLayout row = A.row(this);
+            row.addView(A.tv(this, fl[1], 15, A.theme.text, false), new LinearLayout.LayoutParams(0, -2, 1f));
+            android.widget.Switch sw = new android.widget.Switch(this);
+            sw.setChecked(true);
+            switches.put(fl[0], sw);
+            row.addView(sw);
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+            rp.topMargin = A.dp(this, 10);
+            f.addView(row, rp);
+        }
+        content.addView(f);
+        A.gap(f, A.dp(this, 12));
+
+        final TextView save = A.button(this, "حفظ ونشر للكل", true);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = A.dp(this, 4);
+        content.addView(save, sp);
+        content.addView(A.tv(this, "بيوصل لكل جهاز أول ما يفتح التطبيق", 12, A.theme.accent, false));
+
+        // fill from the published document
+        new Thread(() -> {
+            final String r = Api.config();
+            runOnUiThread(() -> {
+                try {
+                    JSONObject o = new JSONObject(r);
+                    JSONObject links = o.optJSONObject("links");
+                    if (links != null) {
+                        insta.setText(links.optString("instapay", ""));
+                        voda.setText(links.optString("vodafone", ""));
+                        wa.setText(links.optString("whatsapp", ""));
+                        fb.setText(links.optString("facebook", ""));
+                    }
+                    JSONObject feats = o.optJSONObject("features");
+                    if (feats != null) for (String[] fl : flags) {
+                        android.widget.Switch sw = switches.get(fl[0]);
+                        if (sw != null) sw.setChecked(feats.optBoolean(fl[0], true));
+                    }
+                } catch (Exception ignored) {}
+            });
+        }).start();
+
+        save.setOnClickListener(v -> {
+            StringBuilder links = new StringBuilder("{\"instapay\":\"" + Api.esc(insta.getText().toString().trim())
+                    + "\",\"vodafone\":\"" + Api.esc(voda.getText().toString().trim())
+                    + "\",\"whatsapp\":\"" + Api.esc(wa.getText().toString().trim())
+                    + "\",\"facebook\":\"" + Api.esc(fb.getText().toString().trim()) + "\"}");
+            StringBuilder feats = new StringBuilder("{");
+            boolean first = true;
+            for (String[] fl : flags) {
+                android.widget.Switch sw = switches.get(fl[0]);
+                if (!first) feats.append(',');
+                first = false;
+                feats.append('"').append(fl[0]).append("\":").append(sw != null && sw.isChecked());
+            }
+            feats.append('}');
+            final String body = "{\"kind\":\"config\",\"key\":\"" + Api.esc(key) + "\",\"links\":"
+                    + links + ",\"features\":" + feats + "}";
+            new Thread(() -> {
+                final String r = Api.post(body);
+                runOnUiThread(() -> Toast.makeText(this, r.contains("\"error\"") ? "مش قادر أنشر" : "اتحفظ واتنشر لكل الأجهزة", Toast.LENGTH_SHORT).show());
+            }).start();
+        });
+
+        TextView back = A.tv(this, "رجوع", 14, A.theme.accent, true);
+        back.setGravity(Gravity.CENTER);
+        back.setPadding(0, A.dp(this, 16), 0, 0);
+        back.setOnClickListener(v -> select(tab));
+        content.addView(back);
+    }
+
     // ---------- publish ----------
 
     private void showPublish() {
@@ -441,6 +551,28 @@ public class MainActivity extends Activity {
         }
         A.gap(imp, A.dp(this, 12));
         content.addView(imp);
+
+        LinearLayout back = A.card(this);
+        back.addView(A.label(this, "الرجوع للثيم الافتراضي"));
+        back.addView(A.tv(this, "لو أي ثيم عمل مشكلة، ده بيرجّع الشكل الافتراضي لكل الأجهزة.", 13, A.theme.textMuted, false));
+        TextView undo = A.button(this, "رجّع الثيم الافتراضي", false);
+        LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(-1, -2);
+        up.topMargin = A.dp(this, 12);
+        back.addView(undo, up);
+        undo.setOnClickListener(v -> {
+            final String def = "{\"id\":\"calm-sage\",\"name\":\"Calm Sage\",\"app\":\"phone\",\"version\":1,"
+                    + "\"colors\":{\"primary\":\"#8FAF9F\",\"onPrimary\":\"#FFFFFF\",\"background\":\"#FAFAF8\","
+                    + "\"surface\":\"#FFFFFF\",\"border\":\"#ECECE7\",\"text\":\"#1B1B1B\",\"textMuted\":\"#8A8A85\","
+                    + "\"accent\":\"#5E8574\",\"pillBg\":\"#EFF5F1\"},\"shape\":{\"cardRadius\":28,\"innerRadius\":20,"
+                    + "\"borderWidth\":2,\"dashedBorders\":true},\"fonts\":{\"family\":\"Tajawal\","
+                    + "\"regular\":\"Tajawal-Regular.ttf\",\"bold\":\"Tajawal-Bold.ttf\"}}";
+            new Thread(() -> {
+                final String r = Api.publish(key, null, null, def);
+                runOnUiThread(() -> Toast.makeText(this, r.contains("\"error\"") ? "مش قادر" : "رجع للثيم الافتراضي", Toast.LENGTH_SHORT).show());
+            }).start();
+        });
+        A.gap(back, A.dp(this, 12));
+        content.addView(back);
     }
 
     private void pickTheme() {

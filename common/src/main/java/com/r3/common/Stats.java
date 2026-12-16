@@ -53,11 +53,13 @@ public final class Stats {
         final boolean install = !p.getBoolean(K_INSTALL_SENT, false);
         final String id = id(ctx);
         final String v = version == null ? "" : version;
+        // The only three things that leave the phone: an anonymous id, the version, the config revision.
+        final int seen = Config.cached(ctx).rev;
         new Thread(() -> {
             if (install && send("{\"kind\":\"install\",\"id\":\"" + id + "\",\"v\":\"" + v + "\"}")) {
                 p.edit().putBoolean(K_INSTALL_SENT, true).apply();
             }
-            send("{\"kind\":\"open\",\"id\":\"" + id + "\",\"v\":\"" + v + "\"}");
+            send("{\"kind\":\"open\",\"id\":\"" + id + "\",\"v\":\"" + v + "\",\"seen\":" + seen + "}");
         }).start();
     }
 
