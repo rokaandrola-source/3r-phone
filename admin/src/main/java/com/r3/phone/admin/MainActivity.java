@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
     private String key = "";
     private LinearLayout content;
     private LinearLayout bar;
+    private TextView headTitle;
     private int tab = 0;
 
     private String statsJson = null;
@@ -69,8 +70,8 @@ public class MainActivity extends Activity {
         head.setOrientation(LinearLayout.VERTICAL);
         int ph = A.dp(this, 20);
         head.setPadding(ph, A.dp(this, 18), ph, A.dp(this, 6));
-        TextView t = A.tv(this, "لوحة تحكم 3R", 24, A.theme.text, true);
-        head.addView(t);
+        headTitle = A.tv(this, "لوحة تحكم 3R", 24, A.theme.text, true);
+        head.addView(headTitle);
         TextView s = A.tv(this, "كل حاجة في التطبيق من هنا", 13, A.theme.textMuted, false);
         head.addView(s);
         root.addView(head);
@@ -113,6 +114,10 @@ public class MainActivity extends Activity {
 
     private void select(int i) {
         tab = i;
+        if (headTitle != null) {
+            String[] titles = {"لوحة تحكم 3R", "المظهر", "النشر", "الداعمين"};
+            headTitle.setText(titles[Math.max(0, Math.min(titles.length - 1, i))]);
+        }
         drawBar();
         if (i == 0) loadStats();
         else if (i == 1) showTheme();

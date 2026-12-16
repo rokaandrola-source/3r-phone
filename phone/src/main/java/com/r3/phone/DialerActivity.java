@@ -142,7 +142,10 @@ public class DialerActivity extends Activity {
         com.r3.common.Stats.ping(this, BuildConfig.VERSION_NAME);   // anonymous install/open count; off = nothing sent
         // Pull the published document in the background: announcement, release, theme, supporters.
         final android.content.Context ctx = getApplicationContext();
-        new Thread(() -> com.r3.common.Config.refresh(ctx, com.r3.common.Stats.ENDPOINT + "?config=1", null)).start();
+        new Thread(() -> {
+            com.r3.common.Config.refresh(ctx, com.r3.common.Stats.ENDPOINT + "?config=1", null);
+            runOnUiThread(this::maybeShowAnnounce);
+        }).start();
         sig = T.sig(this);
         try { tone = new ToneGenerator(AudioManager.STREAM_DTMF, 70); } catch (Exception ignored) {}
 
@@ -1126,5 +1129,26 @@ public class DialerActivity extends Activity {
             } catch (Exception ignored) {
             } finally { if (c != null) c.close(); }
         }
+    }
+
+    /** The admin's announcement, shown once per announcement id. */
+    private void maybeShowAnnounce() {
+        if (isFinishing()) return;
+        com.r3.common.Config c = com.r3.common.Config.cached(this);
+        if (!c.hasAnnounce()) return;
+        String key = c.announceId == null || c.announceId.isEmpty() ? c.announceTitle : c.announceId;
+        if (key.equals(T.sp(this).getString("announceSeen", ""))) return;
+        final String k = key;
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this)
+                .setTitle(c.announceTitle)
+                .setMessage(c.announceBody == null ? "" : c.announceBody)
+                .setPositiveButton(com.r3.common.Loc.t("OK"), (d, w) -> T.sp(this).edit().putString("announceSeen", k).apply());
+        if (c.announceLink != null && !c.announceLink.isEmpty()) {
+            b.setNeutralButton(com.r3.common.Loc.t("Open link"), (d, w) -> {
+                T.sp(this).edit().putString("announceSeen", k).apply();
+                try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(c.announceLink))); } catch (Exception ignored) {}
+            });
+        }
+        b.show();
     }
 }

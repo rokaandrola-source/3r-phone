@@ -15,7 +15,7 @@ final class AppInfo {
     /** https address of update.json (GitHub Pages of the release repo). */
     static final String UPDATE_URL = "https://rokaandrola-source.github.io/3r-phone/update.json";
     /** https address of supporters.json (same feed; edit it to add supporters, no app update needed). */
-    static final String SUPPORTERS_URL = "https://rokaandrola-source.github.io/3r-phone/supporters.json";
+    static final String SUPPORTERS_URL = com.r3.common.Stats.ENDPOINT + "?supporters=1";
 
     /** Support the Developer: shown in Settings. Leave empty to hide a method. */
     static final String SUPPORT_INSTAPAY = "01025796968";

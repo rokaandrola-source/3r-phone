@@ -25,7 +25,7 @@ public final class Config {
     private static final String PREFS = "config";
 
     public int rev;
-    public String announceTitle, announceBody, announceLink;
+    public String announceId, announceTitle, announceBody, announceLink;
     public String releaseVersion, releaseUrl;
     public String themeJson;
     public List<Supporters.Entry> supporters = new ArrayList<>();
@@ -70,6 +70,7 @@ public final class Config {
             cfg.rev = o.optInt("rev", 0);
             JSONObject a = o.optJSONObject("announce");
             if (a != null) {
+                cfg.announceId = a.optString("id", "");
                 cfg.announceTitle = a.optString("title", "");
                 cfg.announceBody = a.optString("body", "");
                 cfg.announceLink = a.optString("link", "");
