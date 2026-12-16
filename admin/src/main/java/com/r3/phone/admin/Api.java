@@ -27,16 +27,41 @@ final class Api {
 
     static String post(String json) {
         try {
-            HttpURLConnection h = (HttpURLConnection) new URL(ENDPOINT).openConnection();
-            h.setConnectTimeout(10000);
-            h.setReadTimeout(20000);
-            h.setRequestMethod("POST");
-            h.setDoOutput(true);
-            h.setRequestProperty("Content-Type", "text/plain;charset=utf-8");
-            OutputStream os = h.getOutputStream();
-            os.write(json.getBytes("UTF-8"));
-            os.close();
-            return read(h);
+            String url = ENDPOINT;
+            byte[] payload = json.getBytes("UTF-8");
+            for (int hop = 0; hop < 4; hop++) {
+                HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+                h.setInstanceFollowRedirects(false);
+                h.setConnectTimeout(10000);
+                h.setReadTimeout(20000);
+                h.setRequestMethod(hop == 0 ? "POST" : "GET");
+                if (hop == 0) {
+                    h.setDoOutput(true);
+                    h.setRequestProperty("Content-Type", "text/plain;charset=utf-8");
+                    OutputStream os = h.getOutputStream();
+                    os.write(payload);
+                    os.close();
+                }
+                int code = h.getResponseCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String loc = h.getHeaderField("Location");
+                    h.disconnect();
+                    if (loc == null) return "{\"error\":\"redirect\"}";
+                    url = new URL(new URL(url), loc).toString();
+                    continue;
+                }
+                java.io.InputStream in = code >= 200 && code < 400 ? h.getInputStream() : h.getErrorStream();
+                StringBuilder sb = new StringBuilder();
+                if (in != null) {
+                    BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+                    String l;
+                    while ((l = br.readLine()) != null) sb.append(l);
+                    br.close();
+                }
+                h.disconnect();
+                return sb.toString();
+            }
+            return "{\"error\":\"redirect\"}";
         } catch (Exception e) {
             return "{\"error\":\"net\"}";
         }
@@ -72,6 +97,11 @@ final class Api {
         if (releaseJson != null) b.append(",\"release\":").append(releaseJson);
         if (themeJson != null) b.append(",\"theme\":").append(themeJson);
         return post(b.append("}").toString());
+    }
+
+    /** Changes the admin key on the server; the old key stops working at once. */
+    static String setKey(String oldKey, String newKey) {
+        return post("{\"kind\":\"setkey\",\"key\":\"" + esc(oldKey) + "\",\"new\":\"" + esc(newKey) + "\"}");
     }
 
     private static String enc(String s) {

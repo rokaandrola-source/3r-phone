@@ -33,7 +33,7 @@ import java.util.List;
  * edits the supporters list and publishes the config every phone pulls on launch.
  */
 public class MainActivity extends Activity {
-    private static final int PICK_THEME = 41;
+    private static final int PICK_PHOTO = 41;
 
     private SharedPreferences sp;
     private String key = "";
@@ -42,10 +42,9 @@ public class MainActivity extends Activity {
     private TextView headTitle;
     private int tab = 0;
 
+    private android.widget.ImageView headAvatar;
     private String statsJson = null;
     private String supportersJson = null;
-    private Theme uploaded = null;
-    private String uploadedName = "";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -79,6 +78,16 @@ public class MainActivity extends Activity {
         gear.setBackground(A.round(this, A.theme.surface, 22, A.theme.border, A.theme.borderWidth));
         gear.setOnClickListener(v -> showSettings());
         titleRow.addView(gear);
+
+        headAvatar = new android.widget.ImageView(this);
+        headAvatar.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        headAvatar.setClipToOutline(true);
+        headAvatar.setBackground(A.round(this, A.theme.pillBg, 22, A.theme.border, A.theme.borderWidth));
+        LinearLayout.LayoutParams hap = new LinearLayout.LayoutParams(A.dp(this, 44), A.dp(this, 44));
+        hap.rightMargin = A.dp(this, 8);
+        titleRow.addView(headAvatar, hap);
+        loadPhoto(headAvatar);
+        headAvatar.setOnClickListener(v -> showProfile());
         head.addView(titleRow);
         TextView s = A.tv(this, "كل حاجة في التطبيق من هنا", 13, A.theme.textMuted, false);
         head.addView(s);
@@ -110,7 +119,7 @@ public class MainActivity extends Activity {
 
     private void drawBar() {
         bar.removeAllViews();
-        String[] names = {"تحكم", "مظهر", "نشر", "داعمين"};
+        String[] names = {"تحكم", "نشر", "داعمين"};
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
             TextView t = A.tv(this, names[i], 13, i == tab ? A.theme.accent : A.theme.textMuted, i == tab);
@@ -123,13 +132,12 @@ public class MainActivity extends Activity {
     private void select(int i) {
         tab = i;
         if (headTitle != null) {
-            String[] titles = {"لوحة تحكم 3R", "المظهر", "النشر", "الداعمين"};
+            String[] titles = {"لوحة تحكم 3R", "النشر", "الداعمين"};
             headTitle.setText(titles[Math.max(0, Math.min(titles.length - 1, i))]);
         }
         drawBar();
         if (i == 0) loadStats();
-        else if (i == 1) showTheme();
-        else if (i == 2) showPublish();
+        else if (i == 1) showPublish();
         else loadSupporters();
     }
 
@@ -525,136 +533,142 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ---------- theme ----------
+    // ---------- profile ----------
 
-    private void showTheme() {
+    private void showProfile() {
         clear();
         LinearLayout c = A.card(this);
-        LinearLayout h = A.row(this);
-        LinearLayout left = new LinearLayout(this); left.setOrientation(LinearLayout.VERTICAL);
-        left.addView(A.label(this, "الثيم الشغّال"));
-        left.addView(A.tv(this, A.theme.name + " · v" + A.theme.version, 16, A.theme.text, true));
-        h.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
-        View sw = new View(this);
-        sw.setBackground(A.round(this, A.theme.primary, 20, 0, 0));
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(A.dp(this, 56), A.dp(this, 56));
-        h.addView(sw, sp);
-        c.addView(h);
+        c.addView(A.label(this, "الحساب"));
+        LinearLayout row = A.row(this);
+        android.widget.ImageView pic = new android.widget.ImageView(this);
+        pic.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        pic.setClipToOutline(true);
+        int s = A.dp(this, 72);
+        pic.setBackground(A.round(this, A.theme.pillBg, 36, A.theme.border, A.theme.borderWidth));
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(s, s);
+        row.addView(pic, ap);
+        loadPhoto(pic);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(A.dp(this, 14), 0, 0, 0);
+        col.addView(A.tv(this, "محمد جميل", 17, A.theme.text, true));
+        col.addView(A.tv(this, "صاحب 3R", 13, A.theme.textMuted, false));
+        row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+        c.addView(row);
+        TextView pick = A.button(this, "غيّر الصورة", false);
+        LinearLayout.LayoutParams pk = new LinearLayout.LayoutParams(-1, -2);
+        pk.topMargin = A.dp(this, 14);
+        c.addView(pick, pk);
+        pick.setOnClickListener(v -> pickPhoto());
+        TextView local = A.tv(this, "الصورة بتتسجّل على الموبايل ده بس، ومش بتترفع لأي سيرفر.", 12, A.theme.textMuted, false);
+        local.setPadding(0, A.dp(this, 10), 0, 0);
+        c.addView(local);
         content.addView(c);
 
-        LinearLayout imp = A.card(this);
-        imp.addView(A.label(this, "استيراد ملف ثيم"));
-        View drop = new View(this);
-        drop.setBackground(A.dashed(this, A.theme.border, A.theme.innerRadius));
-        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-1, A.dp(this, 90));
-        dp.topMargin = A.dp(this, 10);
-        imp.addView(drop, dp);
-        drop.setOnClickListener(v -> pickTheme());
-        TextView pick = A.button(this, "اختَر ملف .3rtheme", false);
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
-        pp.topMargin = A.dp(this, 10);
-        imp.addView(pick, pp);
-        pick.setOnClickListener(v -> pickTheme());
-
-        if (uploaded != null) {
-            TextView info = A.tv(this, uploaded.ok()
-                            ? uploadedName + " · " + uploaded.label() + " · سليم ✓"
-                            : "مرفوض: " + uploaded.error,
-                    13, uploaded.ok() ? A.theme.accent : 0xFFB3261E, false);
-            info.setPadding(0, A.dp(this, 10), 0, 0);
-            imp.addView(info);
-            if (uploaded.ok()) {
-                TextView pub = A.button(this, "انشر الثيم لكل الأجهزة", true);
-                LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-1, -2);
-                gp.topMargin = A.dp(this, 12);
-                imp.addView(pub, gp);
-                pub.setOnClickListener(v -> publishTheme());
+        LinearLayout k = A.card(this);
+        k.addView(A.label(this, "مفتاح الأدمن"));
+        k.addView(A.tv(this, "المفتاح الجديد بيلغي القديم على طول، فاكتبه صح مرتين.", 13, A.theme.textMuted, false));
+        EditText n1 = A.input(this, "المفتاح الجديد");
+        EditText n2 = A.input(this, "تأكيد المفتاح");
+        n1.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        n2.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        LinearLayout.LayoutParams q1 = new LinearLayout.LayoutParams(-1, -2);
+        q1.topMargin = A.dp(this, 10);
+        k.addView(n1, q1);
+        LinearLayout.LayoutParams q2 = new LinearLayout.LayoutParams(-1, -2);
+        q2.topMargin = A.dp(this, 8);
+        k.addView(n2, q2);
+        TextView save = A.button(this, "غيّر المفتاح", true);
+        LinearLayout.LayoutParams sk = new LinearLayout.LayoutParams(-1, -2);
+        sk.topMargin = A.dp(this, 12);
+        k.addView(save, sk);
+        TextView msg = A.tv(this, "", 13, A.theme.textMuted, false);
+        msg.setPadding(0, A.dp(this, 10), 0, 0);
+        k.addView(msg);
+        A.gap(k, A.dp(this, 12));
+        content.addView(k);
+        save.setOnClickListener(v -> {
+            final String a1 = n1.getText().toString().trim();
+            final String a2 = n2.getText().toString().trim();
+            if (a1.length() < 8) {
+                msg.setTextColor(0xFFB3261E);
+                msg.setText("المفتاح قصير — 8 حروف على الأقل");
+                return;
             }
-        }
-        A.gap(imp, A.dp(this, 12));
-        content.addView(imp);
-
-        LinearLayout back = A.card(this);
-        back.addView(A.label(this, "الرجوع للثيم الافتراضي"));
-        back.addView(A.tv(this, "لو أي ثيم عمل مشكلة، ده بيرجّع الشكل الافتراضي لكل الأجهزة.", 13, A.theme.textMuted, false));
-        TextView undo = A.button(this, "رجّع الثيم الافتراضي", false);
-        LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(-1, -2);
-        up.topMargin = A.dp(this, 12);
-        back.addView(undo, up);
-        undo.setOnClickListener(v -> {
-            final String def = "{\"id\":\"calm-sage\",\"name\":\"Calm Sage\",\"app\":\"phone\",\"version\":1,"
-                    + "\"colors\":{\"primary\":\"#8FAF9F\",\"onPrimary\":\"#FFFFFF\",\"background\":\"#FAFAF8\","
-                    + "\"surface\":\"#FFFFFF\",\"border\":\"#ECECE7\",\"text\":\"#1B1B1B\",\"textMuted\":\"#8A8A85\","
-                    + "\"accent\":\"#5E8574\",\"pillBg\":\"#EFF5F1\"},\"shape\":{\"cardRadius\":28,\"innerRadius\":20,"
-                    + "\"borderWidth\":2,\"dashedBorders\":true},\"fonts\":{\"family\":\"Tajawal\","
-                    + "\"regular\":\"Tajawal-Regular.ttf\",\"bold\":\"Tajawal-Bold.ttf\"}}";
+            if (!a1.equals(a2)) {
+                msg.setTextColor(0xFFB3261E);
+                msg.setText("المفتاحين مش زي بعض");
+                return;
+            }
+            save.setEnabled(false);
             new Thread(() -> {
-                final String r = Api.publish(key, null, null, def);
-                runOnUiThread(() -> Toast.makeText(this, r.contains("\"error\"") ? "مش قادر" : "رجع للثيم الافتراضي", Toast.LENGTH_SHORT).show());
+                final String r = Api.setKey(key, a1);
+                // Trust the new key only after the server answers to it, so a failed change never locks him out.
+                final String check = Api.stats(a1);
+                final boolean took = !check.contains("\"error\"") && check.contains("installs");
+                runOnUiThread(() -> {
+                    save.setEnabled(true);
+                    if (!took) {
+                        msg.setTextColor(0xFFB3261E);
+                        msg.setText(r.contains("\"error\"") ? "مش قادر أغيّر المفتاح. جرّب تاني."
+                                : "السيرفر مردّش على المفتاح الجديد، فالمفتاح القديم لسه شغّال.");
+                        return;
+                    }
+                    key = a1;
+                    sp.edit().putString("key", a1).apply();
+                    n1.setText("");
+                    n2.setText("");
+                    msg.setTextColor(A.theme.accent);
+                    msg.setText("اتغيّر. المفتاح القديم مش شغّال خلاص.");
+                });
             }).start();
         });
-        A.gap(back, A.dp(this, 12));
+
+        TextView back = A.tv(this, "رجوع", 14, A.theme.accent, true);
+        back.setGravity(Gravity.CENTER);
+        back.setPadding(0, A.dp(this, 16), 0, 0);
+        back.setOnClickListener(v -> select(tab));
         content.addView(back);
     }
 
-    private void pickTheme() {
+    /** Draws the saved profile photo into a view; clears it when none was picked yet. */
+    private void loadPhoto(android.widget.ImageView v) {
+        if (v == null) return;
+        String p = sp.getString("photoPath", "");
+        if (p.isEmpty()) { v.setImageDrawable(null); return; }
+        try {
+            android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeFile(p);
+            if (bm != null) v.setImageBitmap(bm);
+        } catch (Exception ignored) {}
+    }
+
+    private void pickPhoto() {
         Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-        i.setType("*/*");
+        i.setType("image/*");
         i.addCategory(Intent.CATEGORY_OPENABLE);
-        try { startActivityForResult(i, PICK_THEME); }
-        catch (Exception e) { Toast.makeText(this, "مفيش تطبيق ملفات", Toast.LENGTH_SHORT).show(); }
+        try { startActivityForResult(i, PICK_PHOTO); }
+        catch (Exception e) { Toast.makeText(this, "مفيش تطبيق صور", Toast.LENGTH_SHORT).show(); }
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req != PICK_THEME || res != RESULT_OK || data == null || data.getData() == null) return;
-        Uri u = data.getData();
+        if (req != PICK_PHOTO || res != RESULT_OK || data == null || data.getData() == null) return;
         try {
-            InputStream in = getContentResolver().openInputStream(u);
-            StringBuilder sb = new StringBuilder();
-            BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"));
-            String l;
-            while ((l = br.readLine()) != null) sb.append(l).append('\n');
-            br.close();
-            uploaded = Theme.parse(sb.toString());
-            uploadedName = u.getLastPathSegment() == null ? "theme" : u.getLastPathSegment();
+            java.io.File f = new java.io.File(getFilesDir(), "profile.jpg");
+            InputStream in = getContentResolver().openInputStream(data.getData());
+            java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            in.close();
+            out.close();
+            sp.edit().putString("photoPath", f.getAbsolutePath()).apply();
+            if (headAvatar != null) loadPhoto(headAvatar);
+            showProfile();
         } catch (Exception e) {
-            uploaded = Theme.parse("");
-            uploaded.error = "مش قادر أقرا الملف";
-            uploadedName = "theme";
+            Toast.makeText(this, "مش قادر أحفظ الصورة", Toast.LENGTH_SHORT).show();
         }
-        showTheme();
     }
-
-    private void publishTheme() {
-        if (uploaded == null || !uploaded.ok()) return;
-        final String themeJson = toJson(uploaded);
-        new Thread(() -> {
-            final String r = Api.publish(key, null, null, themeJson);
-            runOnUiThread(() -> Toast.makeText(this, r.contains("\"error\"") ? "مش قادر أنشر الثيم" : "الثيم اتنشر لكل الأجهزة", Toast.LENGTH_SHORT).show());
-        }).start();
-    }
-
-    private static String toJson(Theme t) {
-        StringBuilder b = new StringBuilder("{\"id\":\"" + Api.esc(t.id) + "\",\"name\":\"" + Api.esc(t.name)
-                + "\",\"app\":\"phone\",\"version\":" + t.version);
-        b.append(",\"colors\":{");
-        b.append("\"primary\":\"").append(hex(t.primary)).append("\",");
-        b.append("\"onPrimary\":\"").append(hex(t.onPrimary)).append("\",");
-        b.append("\"background\":\"").append(hex(t.background)).append("\",");
-        b.append("\"surface\":\"").append(hex(t.surface)).append("\",");
-        b.append("\"border\":\"").append(hex(t.border)).append("\",");
-        b.append("\"text\":\"").append(hex(t.text)).append("\",");
-        b.append("\"textMuted\":\"").append(hex(t.textMuted)).append("\",");
-        b.append("\"accent\":\"").append(hex(t.accent)).append("\",");
-        b.append("\"pillBg\":\"").append(hex(t.pillBg)).append("\"}");
-        b.append(",\"shape\":{\"cardRadius\":").append(t.cardRadius).append(",\"innerRadius\":").append(t.innerRadius)
-                .append(",\"borderWidth\":").append(t.borderWidth).append(",\"dashedBorders\":").append(t.dashedBorders).append("}");
-        b.append(",\"fonts\":{\"family\":\"Tajawal\",\"regular\":\"Tajawal-Regular.ttf\",\"bold\":\"Tajawal-Bold.ttf\"}}");
-        return b.toString();
-    }
-
-    private static String hex(int c) { return String.format("#%06X", 0xFFFFFF & c); }
 
     /** 1284 -> 1,284 */
     static String num(int n) { return String.format(java.util.Locale.US, "%,d", n); }
