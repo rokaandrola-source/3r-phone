@@ -41,6 +41,26 @@ public class RouteAndSensorTest {
         assertFalse(AudioRoute.btOffered(ctx, null));
     }
 
+    /**
+     * The car that vanished: the profile read needs BLUETOOTH_CONNECT, and when it is refused the
+     * Telecom mask is still the platform's own answer for this call and must win.
+     */
+    @Test public void aRefusedBluetoothPermissionDoesNotHideAConnectedHeadset() {
+        android.content.Context ctx = RuntimeEnvironment.getApplication();
+        org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication()).denyPermissions(android.Manifest.permission.BLUETOOTH_CONNECT);
+        android.telecom.CallAudioState withHeadset = new android.telecom.CallAudioState(false,
+                android.telecom.CallAudioState.ROUTE_BLUETOOTH,
+                android.telecom.CallAudioState.ROUTE_EARPIECE | android.telecom.CallAudioState.ROUTE_SPEAKER
+                        | android.telecom.CallAudioState.ROUTE_BLUETOOTH);
+        assertTrue("a connected headset must still be offered", AudioRoute.btOffered(ctx, withHeadset));
+
+        android.telecom.CallAudioState withoutHeadset = new android.telecom.CallAudioState(false,
+                android.telecom.CallAudioState.ROUTE_EARPIECE,
+                android.telecom.CallAudioState.ROUTE_EARPIECE | android.telecom.CallAudioState.ROUTE_SPEAKER);
+        assertFalse("no headset in the mask and none connected: no headset step",
+                AudioRoute.btOffered(ctx, withoutHeadset));
+    }
+
     @Test public void oneTapMovesTheAudioToTheNextPlace() {
         assertEquals(CallAudioState.ROUTE_SPEAKER, AudioRoute.nextRoute(CallAudioState.ROUTE_EARPIECE, false));
         assertEquals(CallAudioState.ROUTE_SPEAKER, AudioRoute.nextRoute(CallAudioState.ROUTE_EARPIECE, true));
