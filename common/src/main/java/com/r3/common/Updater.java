@@ -27,13 +27,14 @@ import java.security.MessageDigest;
  *
  * Hosting contract - one small JSON file at an https URL:
  * { "versionCode": 5, "versionName": "2027.5", "apkUrl": "https://host/3R_Phone.apk",
- *   "notes": "What's new...", "sha256": "optional hex", "mandatory": false }
+ *   "size": 2172328, "notes": "What's new...", "sha256": "hex", "mandatory": false }
  * Every installed copy that can reach the URL sees the new version.
  */
 public final class Updater {
-    public static class Info { public int code; public String name, url, notes, sha256; public boolean mandatory; }
+    public static class Info { public int code; public String name, url, notes, sha256; public long size; public boolean mandatory; }
     public interface CheckCb { void done(Info newer, String error); }
-    public interface ProgressCb { void on(long got, long total); }   // total <= 0 when the server sends no size
+    /** got/total in bytes (total <= 0 when the server sends no size), speed in bytes per second, eta in ms. */
+    public interface ProgressCb { void on(long got, long total, long bytesPerSec, long etaMs, boolean resumed); }
     public interface DoneCb { void done(File apk, String error, boolean cancelled); }
 
     /** A download in flight. cancel() stops the transfer and removes the partial file. */
@@ -105,6 +106,7 @@ public final class Updater {
                 i.url = j.getString("apkUrl");
                 i.notes = j.optString("notes", "");
                 i.sha256 = j.optString("sha256", "");
+                i.size = j.optLong("size", 0);
                 i.mandatory = j.optBoolean("mandatory", false);
                 c.getSharedPreferences("updater", 0).edit().putLong("last", System.currentTimeMillis()).apply();
                 final Info res = i.code > versionCode(c) ? i : null;
@@ -116,22 +118,46 @@ public final class Updater {
         }, "upd-check").start();
     }
 
+    /**
+     * Downloads the update straight to disk, resuming where a previous attempt stopped.
+     *
+     * The bytes go to a .part file as they arrive, so nothing is ever held in memory and a broken
+     * connection costs only the part that did not arrive: the next attempt asks the server for the
+     * rest with a Range header instead of starting again. Progress carries the live speed and the
+     * time left, computed over a short window so the numbers do not jump around.
+     */
     public static Task download(Context ctx, Info info, ProgressCb p, DoneCb d) {
         final Context c = ctx.getApplicationContext();
         final Task task = new Task();
         new Thread(() -> {
-            File f = new File(c.getCacheDir(), "update.apk");
+            File part = new File(c.getCacheDir(), "update.apk.part");
+            File done = new File(c.getCacheDir(), "update.apk");
             try {
+                long have = part.exists() ? part.length() : 0L;
                 HttpURLConnection h = (HttpURLConnection) new URL(info.url).openConnection();
                 task.conn = h;
                 h.setConnectTimeout(15000);
                 h.setReadTimeout(30000);
-                if (h.getResponseCode() != 200) throw new Exception("Download failed (" + h.getResponseCode() + ")");
-                long total = h.getContentLengthLong(), got = 0, lastPost = 0;
-                InputStream in = h.getInputStream();
-                OutputStream out = new FileOutputStream(f);
+                h.setRequestProperty("Accept-Encoding", "identity");
+                if (have > 0) h.setRequestProperty("Range", "bytes=" + have + "-");
+                int code = h.getResponseCode();
+                boolean resumed = have > 0 && code == HttpURLConnection.HTTP_PARTIAL;
+                if (code == HttpURLConnection.HTTP_OK && have > 0) {          // server ignored the range: start over
+                    have = 0;
+                    part.delete();
+                } else if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) {
+                    throw new Exception("Download failed (" + code + ")");
+                }
+                long len = h.getContentLengthLong();
+                long total = len > 0 ? have + len : (info.size > 0 ? info.size : -1);
+                long got = have;
                 MessageDigest md = MessageDigest.getInstance("SHA-256");
-                byte[] buf = new byte[32768];
+                if (have > 0) digestOf(part, md);                            // the part already on disk counts too
+                InputStream in = h.getInputStream();
+                OutputStream out = new FileOutputStream(part, resumed || have > 0);
+                byte[] buf = new byte[65536];
+                long startedAt = System.currentTimeMillis();
+                long windowStart = startedAt, windowBytes = 0, speed = 0, lastPost = 0;
                 int n;
                 boolean stopped = false;
                 while ((n = in.read(buf)) > 0) {
@@ -139,41 +165,72 @@ public final class Updater {
                     out.write(buf, 0, n);
                     md.update(buf, 0, n);
                     got += n;
+                    windowBytes += n;
                     long now = System.currentTimeMillis();
-                    if (now - lastPost > 120) {
+                    if (now - windowStart >= 500) {                          // a steady speed, not a twitchy one
+                        speed = windowBytes * 1000L / Math.max(1, now - windowStart);
+                        windowStart = now;
+                        windowBytes = 0;
+                    }
+                    if (now - lastPost > 100) {
                         lastPost = now;
-                        final long g = got, t = total;
-                        H.post(() -> p.on(g, t));
+                        final long g = got, t = total, sp = speed, el = now - windowStart;
+                        final boolean r = resumed;
+                        H.post(() -> p.on(g, t, sp, eta(g, t, sp, el), r));
                     }
                 }
+                out.flush();
                 out.close();
                 in.close();
                 if (stopped) {
-                    f.delete();
-                    H.post(() -> d.done(null, null, true));
+                    H.post(() -> d.done(null, null, true));                   // keep the part file: the next try resumes
                     return;
                 }
-                final long g = got, t = total;
-                H.post(() -> p.on(g, t));
+                long runMs = System.currentTimeMillis() - startedAt;
+                long finalSpeedNow = speed > 0 ? speed : (runMs > 0 ? got * 1000L / runMs : 0);
+                final long g = got, t = total, finalSpeed = finalSpeedNow;
+                H.post(() -> p.on(g, t, finalSpeed, 0, resumed));
                 if (total > 0 && got < total) throw new Exception("Download stopped early (" + got + " of " + total + " bytes)");
                 if (!info.sha256.isEmpty()) {
                     StringBuilder hex = new StringBuilder();
                     for (byte b : md.digest()) hex.append(String.format("%02x", b));
-                    if (!hex.toString().equalsIgnoreCase(info.sha256.trim())) throw new Exception("File check failed (sha256)");
+                    if (!hex.toString().equalsIgnoreCase(info.sha256.trim())) {
+                        part.delete();
+                        throw new Exception("File check failed (sha256)");
+                    }
                 }
-                PackageInfo pi = c.getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
+                if (done.exists()) done.delete();
+                if (!part.renameTo(done)) throw new Exception("Could not finish the download");
+                PackageInfo pi = c.getPackageManager().getPackageArchiveInfo(done.getPath(), 0);
                 if (pi == null || !c.getPackageName().equals(pi.packageName)) throw new Exception("This file is not an update for this app");
-                H.post(() -> d.done(f, null, false));
+                H.post(() -> d.done(done, null, false));
             } catch (Exception e) {
-                f.delete();
                 if (task.cancelled) { H.post(() -> d.done(null, null, true)); return; }
                 final String m = e.getMessage() == null ? e.toString() : e.getMessage();
-                H.post(() -> d.done(null, m, false));
+                H.post(() -> d.done(null, m, false));                         // the part stays: a retry resumes
             } finally {
                 task.conn = null;
             }
         }, "upd-download").start();
         return task;
+    }
+
+    /** Milliseconds left at the current speed; -1 when that cannot be known yet. */
+    public static long eta(long got, long total, long bytesPerSec, long elapsedMs) {
+        if (total <= 0) return -1;
+        long left = total - got;
+        if (left <= 0) return 0;
+        long speed = bytesPerSec;
+        if (speed <= 0) return -1;
+        return left * 1000L / speed;
+    }
+
+    private static void digestOf(File f, MessageDigest md) {
+        try (InputStream in = new FileInputStream(f)) {
+            byte[] b = new byte[65536];
+            int n;
+            while ((n = in.read(b)) > 0) md.update(b, 0, n);
+        } catch (Exception ignored) {}
     }
 
     public static boolean canInstall(Context c) {

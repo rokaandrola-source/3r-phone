@@ -111,5 +111,7 @@
                 <action android:name="android.telecom.InCallService" />
             </intent-filter>
         </service>
+        <activity android:name=".UpdateActivity" android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
     </application>
 </manifest>

@@ -51,7 +51,7 @@ public class LiveUpdateTest {
         final File[] file = new File[1];
         final String[] derr = new String[1];
         final CountDownLatch done = new CountDownLatch(1);
-        Updater.download(c, got[0], (a, b) -> {}, (f, e, cancelled) -> { file[0] = f; derr[0] = e; done.countDown(); });
+        Updater.download(c, got[0], (g, t, sp, eta, r) -> {}, (f, e, cancelled) -> { file[0] = f; derr[0] = e; done.countDown(); });
         pump(done, 60000);
         assertNull("download failed: " + derr[0], derr[0]);
         assertNotNull(file[0]);

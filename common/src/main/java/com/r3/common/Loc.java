@@ -58,19 +58,19 @@ public final class Loc {
 
     public static Typeface regular() {
         if (!ar) return Typeface.DEFAULT;
-        if (cairoReg == null) cairoReg = cairo("Cairo-Regular.ttf");
+        if (cairoReg == null) cairoReg = cairo("Tajawal-Regular.ttf");
         return cairoReg;
     }
 
     public static Typeface bold() {
         if (!ar) return Typeface.DEFAULT_BOLD;
-        if (cairoBold == null) cairoBold = cairo("Cairo-Bold.ttf");
+        if (cairoBold == null) cairoBold = cairo("Tajawal-Bold.ttf");
         return cairoBold;
     }
 
     public static Typeface light() {
         if (!ar) return Typeface.create("sans-serif-thin", Typeface.NORMAL);
-        if (cairoLight == null) cairoLight = cairo("Cairo-Light.ttf");
+        if (cairoLight == null) cairoLight = cairo("Tajawal-Light.ttf");
         return cairoLight;
     }
 
