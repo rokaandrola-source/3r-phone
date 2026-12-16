@@ -120,22 +120,41 @@ final class CallViews {
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), cy = h / 2f, r = r();
+            boolean calm = com.r3.common.G.calm(getContext());
+            // Track: soft on the dark themes, a faint tint on the calm light one.
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0x33FFFFFF);
+            p.setColor(calm ? 0x14000000 : 0x33FFFFFF);
             c.drawRoundRect(new RectF(0, 0, w, h), h / 2f, h / 2f, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(dens);
-            p.setColor(0x66FFFFFF);
+            p.setColor(calm ? 0x26000000 : 0x66FFFFFF);
             c.drawRoundRect(new RectF(0, 0, w, h), h / 2f, h / 2f, p);
             float prog = (knobX - w / 2f) / (w / 2f - r - 6 * dens);        // -1 decline .. +1 answer
-            icon(c, icEnd, 6 * dens + r, cy, 11 * dens, 0xFFFF6B60);
-            icon(c, icCall, w - 6 * dens - r, cy, 11 * dens, 0xFF4CE07A);
+            // Two ends, two meanings: a red decline on the left, one green answer on the right.
+            float lx = 6 * dens + r, rx = w - 6 * dens - r;
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0x22FF3B30);
+            c.drawCircle(lx, cy, r * 0.88f, p);
+            icon(c, icEnd, lx, cy, 11 * dens, 0xFFFF6B60);
+            p.setColor(0x2230B850);
+            c.drawCircle(rx, cy, r * 0.88f, p);
+            icon(c, icCall, rx, cy, 11 * dens, 0xFF30B850);
+            // The knob only shows the way: a puck with a chevron, never a second handset.
             tp.setAlpha((int) (255 * (1f - Math.min(1f, Math.abs(prog) * 1.6f))));
+            tp.setColor(calm ? 0x991B1B1B : 0xCCFFFFFF);
             c.drawText(Math.abs(prog) < 0.05f ? com.r3.common.Loc.t("\u2039  slide  \u203a") : "", w / 2f, cy + 5 * dens, tp);
             p.setStyle(Paint.Style.FILL);
             p.setColor(prog > 0.1f ? 0xFF30D158 : prog < -0.1f ? 0xFFFF3B30 : 0xFFFFFFFF);
             c.drawCircle(knobX, cy, r, p);
-            icon(c, prog < -0.1f ? icEnd : icCall, knobX, cy, 13 * dens, prog > 0.1f || prog < -0.1f ? 0xFFFFFFFF : 0xFF30B850);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dens);
+            p.setColor(calm ? 0x22000000 : 0x33FFFFFF);
+            c.drawCircle(knobX, cy, r, p);
+            tp.setAlpha(255);
+            tp.setTextSize(20 * dens);
+            tp.setColor(prog > 0.1f || prog < -0.1f ? 0xFFFFFFFF : 0xFF5E8574);
+            c.drawText(prog < -0.1f ? "\u2039" : "\u203a", knobX, cy + 7 * dens, tp);
+            tp.setTextSize(13 * dens);
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {

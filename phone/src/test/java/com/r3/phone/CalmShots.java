@@ -36,11 +36,15 @@ public class CalmShots {
     /** Arabic UI, calm theme selected. */
     private static void calm() {
         RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
-                .edit().putString("lang", "ar").putInt("theme", 3).putInt("wall", 0).apply();
+                .edit().putString("lang", "ar").putInt("theme", 3).putInt("accent", 6).putInt("wall", 0).apply();
     }
 
     @Test public void calmScreens() throws Exception {
         dialer();
+        about();
+        profile();
+        contactEdit();
+        relations();
         settings();
         inCall();
         incoming();
@@ -59,6 +63,67 @@ public class CalmShots {
             lay(a, decor); save(a, decor, "calm-02-dialer-typed");
             click(decor, com.r3.common.Loc.t("Recent")); lay(a, decor); save(a, decor, "calm-03-recents");
         } catch (Throwable t) { System.out.println("CALM FAIL dialer: " + t); }
+    }
+
+    private void about() {
+        try { RuntimeEnvironment.setQualifiers(Q); calm();
+            ActivityController<AboutActivity> c = Robolectric.buildActivity(AboutActivity.class).setup();
+            View decor = c.get().getWindow().getDecorView();
+            lay(c.get(), decor);
+            // the sparkles are a live animation: in a still they land on the name and make it unreadable
+            hideEffects(decor);
+            // let the typed greeting finish so the still shows a whole sentence, not one letter
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1200));
+            lay(c.get(), decor);
+            save(c.get(), decor, "calm-08-about");
+        } catch (Throwable t) { System.out.println("SCREEN FAIL about: " + t); }
+    }
+
+
+
+
+    private void profile() {
+        try { RuntimeEnvironment.setQualifiers(Q); calm();
+            Intent i = new Intent(RuntimeEnvironment.getApplication(), ProfileActivity.class)
+                    .putExtra("number", "01002846010").putExtra("name", "أبو ركان").putExtra("id", -1L).putExtra("photo", "");
+            ActivityController<ProfileActivity> c = Robolectric.buildActivity(ProfileActivity.class, i).setup();
+            // the profile fills itself in after loading the contact and the history: give it those rounds
+            for (int k = 0; k < 6; k++) {
+                Thread.sleep(250);
+                org.robolectric.shadows.ShadowLooper.idleMainLooper();
+                lay(c.get(), c.get().getWindow().getDecorView());
+            }
+            save(c.get(), c.get().getWindow().getDecorView(), "calm-09-profile");
+        } catch (Throwable t) { System.out.println("SCREEN FAIL profile: " + t); }
+    }
+
+
+    private void contactEdit() {
+        try { RuntimeEnvironment.setQualifiers(Q); calm();
+            Intent i = new Intent(RuntimeEnvironment.getApplication(), ContactEditActivity.class)
+                    .putExtra("number", "01002846010").putExtra("name", "").putExtra("id", -1L);
+            ActivityController<ContactEditActivity> c = Robolectric.buildActivity(ContactEditActivity.class, i).setup();
+            lay(c.get(), c.get().getWindow().getDecorView());
+            save(c.get(), c.get().getWindow().getDecorView(), "calm-10-contact-edit");
+        } catch (Throwable t) { System.out.println("SCREEN FAIL contactEdit: " + t); }
+    }
+
+
+    private void relations() {
+        try { RuntimeEnvironment.setQualifiers(Q); calm();
+            ActivityController<RelationsActivity> c = Robolectric.buildActivity(RelationsActivity.class).setup();
+            lay(c.get(), c.get().getWindow().getDecorView());
+            save(c.get(), c.get().getWindow().getDecorView(), "calm-11-relations");
+        } catch (Throwable t) { System.out.println("SCREEN FAIL relations: " + t); }
+    }
+
+
+    private static void hideEffects(View v) {
+        if (v instanceof EffectView) { v.setVisibility(View.GONE); return; }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) hideEffects(g.getChildAt(i));
+        }
     }
 
     private void settings() {

@@ -161,6 +161,8 @@ final class ArDict {
         m.put("Get 3R Phone from Google Play", "\u062d\u0645\u0651\u0644 3R Phone \u0645\u0646 Google Play");
         m.put("Glass", "\u0632\u062c\u0627\u062c\u064a");
         m.put("Calm", "\u0647\u0627\u062f\u064a");
+        m.put("Sage", "\u0645\u0631\u064a\u0645\u064a");
+        m.put("Date", "\u062a\u0627\u0631\u064a\u062e");
         m.put("Glass & dark themes", "\u062b\u064a\u0645\u0627\u062a \u0632\u062c\u0627\u062c\u064a \u0648\u062f\u0627\u0643\u0646");
         m.put("Glass Blue", "\u0632\u062c\u0627\u062c\u064a \u0623\u0632\u0631\u0642");
         m.put("Grandfather", "\u062c\u062f");

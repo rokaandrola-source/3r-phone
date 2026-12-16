@@ -22,8 +22,10 @@ import com.r3.common.G;
 public final class T {
     public interface IntCb { void on(int v); }
 
-    public static final int[] ACCENTS = {0xFF0A84FF, 0xFF30D158, 0xFFFF375F, 0xFFFF9F0A, 0xFFBF5AF2, 0xFF64D2FF};
-    public static final String[] ACCENT_NAMES = {com.r3.common.Loc.t("Blue"), com.r3.common.Loc.t("Green"), com.r3.common.Loc.t("Pink"), com.r3.common.Loc.t("Orange"), com.r3.common.Loc.t("Purple"), com.r3.common.Loc.t("Cyan")};
+    public static final int[] ACCENTS = {0xFF0A84FF, 0xFF30D158, 0xFFFF375F, 0xFFFF9F0A, 0xFFBF5AF2, 0xFF64D2FF, 0xFF5E8574};
+    /** Sage, the calm look's own accent: the last dot. */
+    public static final int SAGE = 6;
+    public static final String[] ACCENT_NAMES = {com.r3.common.Loc.t("Blue"), com.r3.common.Loc.t("Green"), com.r3.common.Loc.t("Pink"), com.r3.common.Loc.t("Orange"), com.r3.common.Loc.t("Purple"), com.r3.common.Loc.t("Cyan"), com.r3.common.Loc.t("Sage")};
     public static final int[] PALETTE = {0xFF6C7BD6, 0xFF8E6CD6, 0xFFD66C9E, 0xFFD6926C, 0xFF4FB3A6, 0xFF5A9BD6};
 
     private T() {}

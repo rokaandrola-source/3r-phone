@@ -114,6 +114,8 @@ public class PhoneSettingsActivity extends Activity {
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
                 }));
         T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Theme"), new String[]{com.r3.common.Loc.t("Glass"), com.r3.common.Loc.t("Dark"), com.r3.common.Loc.t("Black"), com.r3.common.Loc.t("Calm")}, sp.getInt("theme", 0), v -> {
+            // The calm look starts on sage, the accent the admin app uses; a colour he picked himself is kept.
+            if (v == 3 && sp.getInt("accent", 0) == 0) sp.edit().putInt("accent", T.SAGE);
             sp.edit().putInt("theme", v).apply();
             recreate();
         }));
@@ -153,12 +155,17 @@ public class PhoneSettingsActivity extends Activity {
         int cur = sp.getInt("accent", 0);
         for (int i = 0; i < T.ACCENTS.length; i++) {
             final int idx = i;
-            View c = T.badge(this, i == cur ? R.drawable.ic_check : R.drawable.ic_info, 40, i == cur ? 22 : 1, G.circle(T.ACCENTS[i]), 0xFFFFFFFF);
-            ((LinearLayout.LayoutParams) c.getLayoutParams()).rightMargin = dp(12);
+            View c = T.badge(this, i == cur ? R.drawable.ic_check : R.drawable.ic_info, 34, i == cur ? 19 : 1, G.circle(T.ACCENTS[i]), 0xFFFFFFFF);
+            ((LinearLayout.LayoutParams) c.getLayoutParams()).rightMargin = dp(8);
             c.setOnClickListener(v -> { sp.edit().putInt("accent", idx).apply(); recreate(); });
             dots.addView(c);
         }
-        colors.addView(dots);
+        // Seven dots no longer fit one line on a narrow phone: the row scrolls instead of clipping.
+        android.widget.HorizontalScrollView dotScroll = new android.widget.HorizontalScrollView(this);
+        dotScroll.setHorizontalScrollBarEnabled(false);
+        dots.setPadding(0, dp(10), dp(14), 0);
+        dotScroll.addView(dots);
+        colors.addView(dotScroll);
         T.add(this, ap, colors);
         box.addView(ap);
 

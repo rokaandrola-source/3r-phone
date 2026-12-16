@@ -713,9 +713,15 @@ public class DialerActivity extends Activity {
             chips.addView(dateChips[i]);
         }
         pickChip = chip(com.r3.common.Loc.t("Pick a date"), this::pickDate);
-        chips.addView(pickChip);
         hsv.addView(chips);
         box.addView(hsv, new LinearLayout.LayoutParams(-1, -2));
+
+        // The date picker gets its own row: a long label never clips at the screen edge.
+        LinearLayout chipRow2 = new LinearLayout(this);
+        chipRow2.setGravity(Gravity.CENTER_VERTICAL);
+        chipRow2.setPadding(dp(14), 0, dp(14), dp(8));
+        chipRow2.addView(pickChip);
+        box.addView(chipRow2, new LinearLayout.LayoutParams(-1, -2));
 
         FrameLayout f = new FrameLayout(this);
         recentsList = new ListView(this);

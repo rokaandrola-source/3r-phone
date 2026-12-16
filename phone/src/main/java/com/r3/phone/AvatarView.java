@@ -32,7 +32,7 @@ public class AvatarView extends FrameLayout {
     public void bind(String name, String photo, String seed) {
         boolean has = name != null && !name.isEmpty();
         String s = has ? name : (seed == null ? "" : seed);
-        face.setLabel(has ? name.substring(0, 1).toUpperCase() : "", !has, T.PALETTE[Math.abs(s.hashCode()) % T.PALETTE.length]);
+        face.setLabel(has ? name.substring(0, 1).toUpperCase() : "", !has, (T.mode(getContext()) == 3 ? T.accent(getContext()) : T.PALETTE[Math.abs(s.hashCode()) % T.PALETTE.length]));
         ContactsCache.photo(getContext(), face, photo);
     }
 
