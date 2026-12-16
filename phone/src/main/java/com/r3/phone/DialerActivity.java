@@ -242,6 +242,7 @@ public class DialerActivity extends Activity {
             req.add(Manifest.permission.READ_PHONE_STATE);
             req.add(Manifest.permission.ANSWER_PHONE_CALLS);
             req.add(com.r3.common.Loc.t("android.permission.POST_NOTIFICATIONS"));
+            if (android.os.Build.VERSION.SDK_INT >= 31) req.add(android.Manifest.permission.BLUETOOTH_CONNECT);
             requestPermissions(req.toArray(new String[0]), 1);
         } else startLoads();
 

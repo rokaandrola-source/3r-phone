@@ -9,6 +9,7 @@ import android.telecom.CallAudioState;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 /** The two rules behind the ear sensor and the audio button. */
@@ -22,6 +23,22 @@ public class RouteAndSensorTest {
         assertFalse("the user turned the sensor off", Proximity.wanted(false, false, true, true));
         assertFalse("speaker or a headset keeps the screen on", Proximity.wanted(false, true, false, true));
         assertFalse("a ringing or held call does not need the screen off", Proximity.wanted(false, true, true, false));
+    }
+
+    /** The app must never start or stop the headset link itself: that is what made Android ask its own question. */
+    @Test public void switchingNeverTouchesTheHeadsetLink() {
+        android.content.Context ctx = RuntimeEnvironment.getApplication();
+        android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(android.content.Context.AUDIO_SERVICE);
+        AudioRoute.switchTo(ctx, android.telecom.CallAudioState.ROUTE_SPEAKER);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1500));
+        assertFalse("the app must not turn the headset link on", am.isBluetoothScoOn());
+    }
+
+    /** No headset connected right now means no headset step in the button. */
+    @Test public void theHeadsetStepNeedsAHeadsetThatIsThereNow() {
+        android.content.Context ctx = RuntimeEnvironment.getApplication();
+        assertFalse(AudioRoute.btOffered(ctx, null));
     }
 
     @Test public void oneTapMovesTheAudioToTheNextPlace() {

@@ -11,17 +11,15 @@ import android.telecom.CallAudioState;
 /**
  * Moves the call audio between the phone's own earpiece, the speaker and a Bluetooth headset.
  *
- * Telecom owns the route while a call is up, so the request goes through InCallService.setAudioRoute.
- * The case that used to fail: a connected headset keeps the audio whatever the phone asks for until
- * its SCO link is actually closed, so the link is dropped first and the new route is asked for after
- * it has had a moment to go. Every switch is checked a moment later; when the platform ignored the
- * request the AudioManager path is tried once, and the user is told when the audio still did not move.
+ * Telecom owns the route while a call is up, so the request goes through InCallService.setAudioRoute,
+ * and the communication-device API is the fallback for phones that ignore it. The app never touches
+ * the headset link itself: starting or stopping Bluetooth SCO from here is what made Android pop its
+ * own "Bluetooth not connected" question in the middle of a call, and Telecom routes headsets without
+ * that help. Every switch is checked a moment later and the user is told when the audio did not move.
  */
 final class AudioRoute {
 
     private static final Handler H = new Handler(Looper.getMainLooper());
-    /** A headset link takes a moment to close; asking for the earpiece before that is what silently failed. */
-    private static final int SCO_SETTLE_MS = 250;
     private static final int CHECK_MS = 900;
     private static final int RETRY_MS = 800;
     /** Rapid taps for the same route would just fight Telecom; the button shows the change instantly anyway. */
@@ -52,36 +50,30 @@ final class AudioRoute {
         final Context c = ctx.getApplicationContext();
         final AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         final GlassInCallService svc = GlassInCallService.inst;
-        dropBluetooth(am, route);
-        // A headset has to be awake before Telecom can route to it, otherwise the request is refused.
-        if (route == CallAudioState.ROUTE_BLUETOOTH) liftBluetooth(am);
+        // Telecom first: it owns call audio. The headset link is its business, not ours.
+        if (svc != null) {
+            try { svc.setAudioRoute(route); } catch (Exception ignored) {}
+        }
         H.postDelayed(() -> {
-            if (svc != null) {
-                try { svc.setAudioRoute(route); } catch (Exception ignored) {}
-            }
+            if (routeOf(svc) == route) return;
+            forceWithAudioManager(am, route);
             H.postDelayed(() -> {
-                if (routeOf(svc) == route) return;
-                forceWithAudioManager(am, route);
-                H.postDelayed(() -> {
-                    if (routeOf(GlassInCallService.inst) != route)
-                        toast(c, com.r3.common.Loc.t("Couldn't switch the audio"));
-                }, RETRY_MS);
-            }, CHECK_MS);
-        }, SCO_SETTLE_MS);
+                if (routeOf(GlassInCallService.inst) != route)
+                    toast(c, com.r3.common.Loc.t("Couldn't switch the audio"));
+            }, RETRY_MS);
+        }, CHECK_MS);
     }
 
-    /** A headset seen at any point in this call stays offered, even after its link is closed to reach the earpiece. */
-    private static boolean btSeen = false;
-
-    /** Whether the three-way choice should be offered: a headset is connected now, or was during this call. */
+    /**
+     * Whether the headset step should be offered. Only when a headset is connected at this moment:
+     * offering it for a headset that has since gone is what made a tap ask Android to wake one up.
+     */
     static boolean btOffered(Context ctx, CallAudioState as) {
-        if (!btSeen) btSeen = bluetoothAvailable(ctx, as);
-        return btSeen;
+        return bluetoothAvailable(ctx, as);
     }
 
-    /** A call ended: the next call works out its own headset state again. */
+    /** A call ended: the next call works out its own headset state, and starts with a clean switch. */
     static void forget() {
-        btSeen = false;
         lastRoute = -1;
         lastRequestAt = 0;
     }
@@ -107,23 +99,6 @@ final class AudioRoute {
         } catch (Exception e) {
             return -1;
         }
-    }
-
-    /** A headset that is connected keeps the call until its SCO link is closed, so it is closed first. */
-    private static void dropBluetooth(AudioManager am, int route) {
-        if (am == null || route == CallAudioState.ROUTE_BLUETOOTH) return;
-        try {
-            if (am.isBluetoothScoOn()) am.setBluetoothScoOn(false);
-            am.stopBluetoothSco();
-        } catch (Exception ignored) {}
-    }
-
-    private static void liftBluetooth(AudioManager am) {
-        if (am == null) return;
-        try {
-            am.startBluetoothSco();
-            am.setBluetoothScoOn(true);
-        } catch (Exception ignored) {}
     }
 
     /** The path that still works on phones where the Telecom route request is ignored. */
