@@ -139,6 +139,7 @@ public class DialerActivity extends Activity {
         G.style(this);
         sp = T.sp(this);
         Silence.restore(this);        // if a repeat call ever left Do Not Disturb off, opening the app puts it back
+        com.r3.common.Stats.ping(this, BuildConfig.VERSION_NAME);   // anonymous install/open count; off = nothing sent
         sig = T.sig(this);
         try { tone = new ToneGenerator(AudioManager.STREAM_DTMF, 70); } catch (Exception ignored) {}
 
