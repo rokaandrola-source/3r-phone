@@ -102,8 +102,16 @@ final class SupportUi {
         box.addView(empty);
         AlertDialog dlg = new AlertDialog.Builder(a).setTitle(com.r3.common.Loc.t("Top Supporters")).setView(new ScrollView(a) {{ addView(box); }})
                 .setPositiveButton(com.r3.common.Loc.t("Close"), null).show();
-        Supporters.load(a, AppInfo.SUPPORTERS_URL, list -> {
-            if (dlg.isShowing()) fill(a, box, list);
+        Supporters.load(a, AppInfo.SUPPORTERS_URL, (list, ok) -> {
+            if (!dlg.isShowing()) return;
+            if (!ok) {
+                box.removeAllViews();
+                TextView err = G.tv(a, com.r3.common.Loc.t("Could not load the list right now - try again"), 14, 0xFFBBBBBB);
+                err.setPadding(0, dp(a, 12), 0, dp(a, 12));
+                box.addView(err);
+                return;
+            }
+            fill(a, box, list);
         });
     }
 

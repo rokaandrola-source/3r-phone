@@ -25,7 +25,8 @@ import java.util.List;
  */
 public final class Supporters {
     public static class Entry { public String name; public long amount; }
-    public interface Cb { void done(List<Entry> list); }
+    /** ok is false when nothing could be fetched and there is no cached list to fall back on. */
+    public interface Cb { void done(List<Entry> list, boolean ok); }
 
     private static final Handler H = new Handler(Looper.getMainLooper());
 
@@ -39,28 +40,45 @@ public final class Supporters {
     /** Downloads the list and caches it; the callback always runs on the main thread. */
     public static void load(Context ctx, String url, Cb cb) {
         final Context c = ctx.getApplicationContext();
-        List<Entry> cache = cached(c);
-        if (!cache.isEmpty()) H.post(() -> cb.done(cache));
+        final List<Entry> cache = cached(c);
+        if (!cache.isEmpty()) H.post(() -> cb.done(cache, true));
         new Thread(() -> {
-            List<Entry> fresh = null;
-            try {
-                HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
-                h.setConnectTimeout(10000);
-                h.setReadTimeout(15000);
-                h.setRequestProperty("Cache-Control", "no-cache");
-                if (h.getResponseCode() == 200) {
-                    BufferedReader br = new BufferedReader(new InputStreamReader(h.getInputStream()));
-                    StringBuilder sb = new StringBuilder();
-                    String l;
-                    while ((l = br.readLine()) != null) sb.append(l);
-                    br.close();
-                    fresh = parse(sb.toString());
-                    c.getSharedPreferences("supporters", 0).edit().putString("json", sb.toString()).apply();
-                }
-            } catch (Exception ignored) {}
-            final List<Entry> res = fresh;
-            H.post(() -> { if (res != null) cb.done(res); });
+            String body = fetch(url, 0);
+            final List<Entry> fresh = body == null ? null : parse(body);
+            final boolean valid = fresh != null && !fresh.isEmpty() && body.contains("\"supporters\"");
+            if (valid) c.getSharedPreferences("supporters", 0).edit().putString("json", body).apply();
+            final List<Entry> out = valid ? fresh : cache;
+            final boolean ok = valid || !cache.isEmpty();
+            H.post(() -> cb.done(out, ok));
         }, "supporters").start();
+    }
+
+    /** GET with manual redirect handling, so a Google-hosted endpoint works on every Android version. */
+    private static String fetch(String url, int depth) {
+        if (depth > 3) return null;
+        try {
+            HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+            h.setConnectTimeout(10000);
+            h.setReadTimeout(15000);
+            h.setInstanceFollowRedirects(true);
+            h.setRequestProperty("Cache-Control", "no-cache");
+            int code = h.getResponseCode();
+            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                String loc = h.getHeaderField("Location");
+                h.disconnect();
+                return loc == null ? null : fetch(loc, depth + 1);
+            }
+            if (code != 200) { h.disconnect(); return null; }
+            BufferedReader br = new BufferedReader(new InputStreamReader(h.getInputStream(), "UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            String l;
+            while ((l = br.readLine()) != null) sb.append(l);
+            br.close();
+            h.disconnect();
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static List<Entry> parse(String json) {

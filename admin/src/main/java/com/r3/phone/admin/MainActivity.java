@@ -261,12 +261,30 @@ public class MainActivity extends Activity {
         content.addView(out);
     }
 
+    /** Announce the published release; refuses when there is nothing to download. */
     private void publishUpdateNotice() {
-        String announce = "{\"id\":\"upd" + System.currentTimeMillis() + "\",\"title\":\"فيه تحديث جديد\","
-                + "\"body\":\"نزّل آخر نسخة من 3R Phone عشان تلاقي كل الجديد.\",\"link\":\"\"}";
         new Thread(() -> {
-            final String r = Api.publish(key, announce, null, null);
-            runOnUiThread(() -> Toast.makeText(this, r.contains("\"error\"") ? "مش قادر أنشر" : "الإعلان اتنشر", Toast.LENGTH_SHORT).show());
+            String release = null, version = "";
+            try {
+                JSONObject o = new JSONObject(Api.config());
+                JSONObject r = o.optJSONObject("release");
+                if (r != null) {
+                    version = r.optString("version", "");
+                    release = r.optString("url", "");
+                }
+            } catch (Exception ignored) {}
+            final String v = version, url = release;
+            if (url == null || url.isEmpty()) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "مفيش إصدار منشور — انشر رقم النسخة ولينك الـAPK من تاب النشر الأول",
+                        Toast.LENGTH_LONG).show());
+                return;
+            }
+            final String announce = "{\"id\":\"upd" + System.currentTimeMillis() + "\",\"title\":\"تحديث "
+                    + Api.esc(v) + " متاح\",\"body\":\"نزّل آخر نسخة من 3R Phone عشان تلاقي كل الجديد.\","
+                    + "\"link\":\"" + Api.esc(url) + "\"}";
+            final String res = Api.publish(key, announce, null, null);
+            runOnUiThread(() -> Toast.makeText(this, res.contains("\"error\"") ? "مش قادر أنشر" : "الإعلان اتنشر", Toast.LENGTH_SHORT).show());
         }).start();
     }
 
@@ -362,18 +380,22 @@ public class MainActivity extends Activity {
 
         final LinearLayout f = A.card(this);
         f.addView(A.label(this, "شاشات مفتوحة / مقفولة للكل"));
-        final String[][] flags = {
-                {"update", "شاشة التحديث"},
-                {"supporters", "الداعمين"},
-                {"translate", "الترجمة الفورية"},
-                {"record", "تسجيل المكالمات"}};
+        // update and supporters start on; recording and live translation stay off for everyone
+        // until the admin turns them on.
+        final Object[][] flags = {
+                {"update", "شاشة التحديث", Boolean.TRUE},
+                {"supporters", "الداعمين", Boolean.TRUE},
+                {"translate", "الترجمة الفورية", Boolean.FALSE},
+                {"record", "تسجيل المكالمات", Boolean.FALSE}};
         final java.util.Map<String, android.widget.Switch> switches = new java.util.LinkedHashMap<>();
-        for (String[] fl : flags) {
+        for (Object[] fl : flags) {
             LinearLayout row = A.row(this);
-            row.addView(A.tv(this, fl[1], 15, A.theme.text, false), new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(A.tv(this, (String) fl[1], 15, A.theme.text, false), new LinearLayout.LayoutParams(0, -2, 1f));
             android.widget.Switch sw = new android.widget.Switch(this);
-            sw.setChecked(true);
-            switches.put(fl[0], sw);
+            sw.setChecked((Boolean) fl[2]);
+            sw.setThumbTintList(android.content.res.ColorStateList.valueOf(A.theme.primary));
+            sw.setTrackTintList(android.content.res.ColorStateList.valueOf(0x558FAF9F));
+            switches.put((String) fl[0], sw);
             row.addView(sw);
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
             rp.topMargin = A.dp(this, 10);
@@ -402,9 +424,9 @@ public class MainActivity extends Activity {
                         fb.setText(links.optString("facebook", ""));
                     }
                     JSONObject feats = o.optJSONObject("features");
-                    if (feats != null) for (String[] fl : flags) {
-                        android.widget.Switch sw = switches.get(fl[0]);
-                        if (sw != null) sw.setChecked(feats.optBoolean(fl[0], true));
+                    if (feats != null) for (Object[] fl : flags) {
+                        android.widget.Switch sw = switches.get((String) fl[0]);
+                        if (sw != null) sw.setChecked(feats.optBoolean((String) fl[0], (Boolean) fl[2]));
                     }
                 } catch (Exception ignored) {}
             });
@@ -417,8 +439,8 @@ public class MainActivity extends Activity {
                     + "\",\"facebook\":\"" + Api.esc(fb.getText().toString().trim()) + "\"}");
             StringBuilder feats = new StringBuilder("{");
             boolean first = true;
-            for (String[] fl : flags) {
-                android.widget.Switch sw = switches.get(fl[0]);
+            for (Object[] fl : flags) {
+                android.widget.Switch sw = switches.get((String) fl[0]);
                 if (!first) feats.append(',');
                 first = false;
                 feats.append('"').append(fl[0]).append("\":").append(sw != null && sw.isChecked());
