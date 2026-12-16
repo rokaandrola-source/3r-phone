@@ -230,6 +230,7 @@ public class PhoneSettingsActivity extends Activity {
         boolean def = isDefault();
         Runnable ask = def ? null : new Runnable() { @Override public void run() { askDefault(); } };
         T.add(this, ag, T.row(this, R.drawable.ic_call, 0xFF30D158, com.r3.common.Loc.t("Default Phone app"), def ? com.r3.common.Loc.t("Yes") : com.r3.common.Loc.t("Set now"), ask));
+        T.add(this, ag, T.switchRow(this, R.drawable.ic_info, 0xFF8E8E93, com.r3.common.Loc.t("Send anonymous usage count"), "usageCount", true));
         box.addView(ag);
 
         // ---- Support ----

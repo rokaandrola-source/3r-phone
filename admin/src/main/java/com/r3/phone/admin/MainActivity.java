@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
         A.theme = loadTheme();
         A.resetFonts();
         setContentView(frame());
+        drawBar();
         if (key.isEmpty()) showPin(); else loadStats();
     }
 
@@ -84,8 +85,17 @@ public class MainActivity extends Activity {
         bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setBackgroundColor(A.theme.surface);
+        bar.setElevation(A.dp(this, 6));
         bar.setPadding(0, A.dp(this, 10), 0, A.dp(this, 12));
         root.addView(bar);
+
+        // Android 15+ draws edge to edge, so the app pads itself around the system bars.
+        root.setOnApplyWindowInsetsListener((v, ins) -> {
+            android.graphics.Insets b = ins.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout());
+            v.setPadding(0, b.top, 0, b.bottom);
+            return ins;
+        });
         return root;
     }
 
@@ -160,6 +170,9 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** Test hook: draw the dashboard from a fixed stats document. */
+    void showStatsForTest(String json) { statsJson = json; renderStats(); }
+
     private void renderStats() {
         clear();
         JSONObject o;
@@ -168,7 +181,7 @@ public class MainActivity extends Activity {
 
         LinearLayout c1 = A.card(this);
         c1.addView(A.label(this, "مسطّبين البرنامج"));
-        c1.addView(A.big(this, "" + o.optInt("installs", 0)));
+        c1.addView(A.big(this, num(o.optInt("installs", 0))));
         content.addView(c1);
         A.gap(c1, A.dp(this, 12));
 
@@ -176,10 +189,10 @@ public class MainActivity extends Activity {
         LinearLayout r = A.row(this);
         LinearLayout a = new LinearLayout(this); a.setOrientation(LinearLayout.VERTICAL);
         a.addView(A.label(this, "فاتحين النهاردة"));
-        a.addView(A.tv(this, "" + o.optInt("activeToday", 0), 30, A.theme.text, true));
+        a.addView(A.tv(this, num(o.optInt("activeToday", 0)), 30, A.theme.text, true));
         LinearLayout b = new LinearLayout(this); b.setOrientation(LinearLayout.VERTICAL);
         b.addView(A.label(this, "آخر 7 أيام"));
-        b.addView(A.tv(this, "" + o.optInt("active7", 0), 30, A.theme.text, true));
+        b.addView(A.tv(this, num(o.optInt("active7", 0)), 30, A.theme.text, true));
         r.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
         r.addView(b, new LinearLayout.LayoutParams(0, -2, 1f));
         c2.addView(r);
@@ -189,7 +202,7 @@ public class MainActivity extends Activity {
         LinearLayout c3 = A.card(this);
         LinearLayout hr = A.row(this);
         hr.addView(A.label(this, "النسخ المسطّبة"), new LinearLayout.LayoutParams(0, -2, 1f));
-        hr.addView(A.label(this, "إجمالي الفتحات " + o.optInt("opensAll", 0)));
+        hr.addView(A.label(this, "إجمالي الفتحات " + num(o.optInt("opensAll", 0))));
         c3.addView(hr);
         JSONObject v = o.optJSONObject("versions");
         if (v != null) {
@@ -198,7 +211,7 @@ public class MainActivity extends Activity {
                 String k = it.next();
                 LinearLayout row = A.row(this);
                 row.addView(A.tv(this, k, 15, A.theme.text, true), new LinearLayout.LayoutParams(0, -2, 1f));
-                row.addView(A.tv(this, "" + v.optInt(k, 0), 15, A.theme.text, false));
+                row.addView(A.tv(this, num(v.optInt(k, 0)), 15, A.theme.text, false));
                 LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
                 rp.topMargin = A.dp(this, 8);
                 c3.addView(row, rp);
@@ -216,7 +229,7 @@ public class MainActivity extends Activity {
         LinearLayout r4 = A.row(this);
         LinearLayout left = new LinearLayout(this); left.setOrientation(LinearLayout.VERTICAL);
         left.addView(A.label(this, "لسه على نسخة قديمة"));
-        left.addView(A.tv(this, "" + behind, 30, A.theme.text, true));
+        left.addView(A.tv(this, num(behind), 30, A.theme.text, true));
         r4.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView notify = A.button(this, "بلّغهم بالتحديث", true);
         r4.addView(notify);
@@ -483,6 +496,9 @@ public class MainActivity extends Activity {
     }
 
     private static String hex(int c) { return String.format("#%06X", 0xFFFFFF & c); }
+
+    /** 1284 -> 1,284 */
+    static String num(int n) { return String.format(java.util.Locale.US, "%,d", n); }
 
     private Theme loadTheme() {
         String s = sp.getString("themeJson", null);

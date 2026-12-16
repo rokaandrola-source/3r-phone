@@ -26,13 +26,13 @@ public final class Stats {
 
     private Stats() {}
 
-    /** On by default; the Settings switch turns it off. */
+    /** On by default; the Settings switch ("Send anonymous usage count") turns it off. */
     public static boolean enabled(Context c) {
-        return prefs(c).getBoolean(K_ON, true);
+        return c.getApplicationContext().getSharedPreferences("phone", 0).getBoolean("usageCount", true);
     }
 
     public static void setEnabled(Context c, boolean on) {
-        prefs(c).edit().putBoolean(K_ON, on).apply();
+        c.getApplicationContext().getSharedPreferences("phone", 0).edit().putBoolean("usageCount", on).apply();
     }
 
     /** The random per-install id. Never derived from the phone or the user. */
