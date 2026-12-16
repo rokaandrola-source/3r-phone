@@ -1,0 +1,197 @@
+package com.r3.phone;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.net.Uri;
+import android.os.Build;
+import android.telecom.Call;
+import android.view.View;
+import android.view.WindowInsets;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.File;
+import java.io.FileOutputStream;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/** The calm (light) look: the fourth theme, drawn on the real screens at a normal phone size. */
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 34, qualifiers = "w411dp-h891dp-xhdpi")
+public class CalmShots {
+
+    private static final String Q = "w411dp-h891dp-xhdpi";
+
+    /** Arabic UI, calm theme selected. */
+    private static void calm() {
+        RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
+                .edit().putString("lang", "ar").putInt("theme", 3).putInt("wall", 0).apply();
+    }
+
+    @Test public void calmScreens() throws Exception {
+        dialer();
+        settings();
+        inCall();
+        incoming();
+    }
+
+    private void dialer() {
+        try {
+            RuntimeEnvironment.setQualifiers(Q); calm();
+            ActivityController<DialerActivity> ctl = Robolectric.buildActivity(DialerActivity.class).setup();
+            DialerActivity a = ctl.get();
+            View decor = a.getWindow().getDecorView();
+            lay(a, decor); save(a, decor, "calm-01-dialer");
+            java.lang.reflect.Method type = DialerActivity.class.getDeclaredMethod("typeKey", String.class);
+            type.setAccessible(true);
+            for (String d : new String[]{"0", "1", "0", "0", "2", "8", "4"}) type.invoke(a, d);
+            lay(a, decor); save(a, decor, "calm-02-dialer-typed");
+            click(decor, com.r3.common.Loc.t("Recent")); lay(a, decor); save(a, decor, "calm-03-recents");
+        } catch (Throwable t) { System.out.println("CALM FAIL dialer: " + t); }
+    }
+
+    private void settings() {
+        try {
+            RuntimeEnvironment.setQualifiers(Q); calm();
+            ActivityController<PhoneSettingsActivity> c = Robolectric.buildActivity(PhoneSettingsActivity.class).setup();
+            View decor = c.get().getWindow().getDecorView();
+            lay(c.get(), decor); save(c.get(), decor, "calm-04-settings");
+            View sv = scrollable(decor);
+            if (sv != null) {
+                sv.scrollTo(0, (int) (sv.getHeight() * 1.6f));
+                lay(c.get(), decor);
+                save(c.get(), decor, "calm-05-settings-support");
+            }
+        } catch (Throwable t) { System.out.println("CALM FAIL settings: " + t); }
+    }
+
+    private void inCall() {
+        try {
+            RuntimeEnvironment.setQualifiers(Q); calm();
+            Call call = mock(Call.class);
+            Call.Details d = mock(Call.Details.class);
+            when(call.getState()).thenReturn(Call.STATE_ACTIVE);
+            when(call.getDetails()).thenReturn(d);
+            when(d.getHandle()).thenReturn(Uri.fromParts("tel", "01002846010", null));
+            when(d.getConnectTimeMillis()).thenReturn(System.currentTimeMillis() - 65000L);
+            when(d.getCallDirection()).thenReturn(Call.Details.DIRECTION_OUTGOING);
+            GlassInCallService.current = call;
+            GlassInCallService.calls.clear();
+            GlassInCallService.calls.add(call);
+            ActivityController<InCallActivity> c = Robolectric.buildActivity(InCallActivity.class).setup();
+            InCallActivity a = c.get();
+            View decor = a.getWindow().getDecorView();
+            lay(a, decor); save(a, decor, "calm-06-in-call");
+        } catch (Throwable t) { System.out.println("CALM FAIL inCall: " + t); }
+    }
+
+    private void incoming() {
+        try {
+            RuntimeEnvironment.setQualifiers(Q); calm();
+            Call call = mock(Call.class);
+            Call.Details d = mock(Call.Details.class);
+            when(call.getState()).thenReturn(Call.STATE_RINGING);
+            when(call.getDetails()).thenReturn(d);
+            when(d.getHandle()).thenReturn(Uri.fromParts("tel", "01015599581", null));
+            when(d.getCallDirection()).thenReturn(Call.Details.DIRECTION_INCOMING);
+            GlassInCallService.current = call;
+            GlassInCallService.calls.clear();
+            GlassInCallService.calls.add(call);
+            ActivityController<InCallActivity> c = Robolectric.buildActivity(InCallActivity.class).setup();
+            InCallActivity a = c.get();
+            View decor = a.getWindow().getDecorView();
+            lay(a, decor); save(a, decor, "calm-07-incoming");
+        } catch (Throwable t) { System.out.println("CALM FAIL incoming: " + t); }
+    }
+
+    private static View scrollable(View v) {
+        if (v instanceof android.widget.ScrollView) return v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) { View r = scrollable(g.getChildAt(i)); if (r != null) return r; }
+        }
+        return null;
+    }
+
+    /** The dialpad key shows the digit with a sub-label under it, so match the start of the text. */
+    private static void clickKey(View v, String digit) {
+        View t = byTextStart(v, digit);
+        if (t != null) t.performClick();
+    }
+
+    private static View byTextStart(View v, String text) {
+        if (v instanceof android.widget.TextView && ((android.widget.TextView) v).getText().toString().startsWith(text)) {
+            View p = v;
+            while (p.getParent() instanceof View && !(p instanceof android.view.ViewGroup && p.isClickable())) p = (View) p.getParent();
+            return p;
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = byTextStart(g.getChildAt(i), text);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    private static void click(View v, String text) {
+        View t = byText(v, text);
+        if (t != null) t.performClick();
+    }
+
+    private static View byText(View v, String text) {
+        if (v instanceof android.widget.TextView && text.equals(((android.widget.TextView) v).getText().toString())) {
+            View p = v;
+            while (p.getParent() instanceof View && !(p instanceof android.view.ViewGroup && p.isClickable())) p = (View) p.getParent();
+            return p;
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = byText(g.getChildAt(i), text);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    private static void lay(Activity a, View decor) {
+        int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;
+        if (Build.VERSION.SDK_INT >= 29) {
+            WindowInsets ins = new WindowInsets.Builder()
+                    .setInsets(WindowInsets.Type.systemBars(), android.graphics.Insets.of(0, dp(a, 24), 0, dp(a, 48)))
+                    .build();
+            decor.dispatchApplyWindowInsets(ins);
+        }
+        decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, w, h);
+    }
+
+    private static void save(Activity a, View decor, String name) throws Exception {
+        int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        decor.draw(new Canvas(bmp));
+        File out = new File("/tmp/calm/" + name + ".png");
+        File parent = out.getParentFile();
+        if (parent != null) parent.mkdirs();
+        FileOutputStream fos = new FileOutputStream(out);
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        fos.close();
+        System.out.println("SHOT " + name);
+    }
+
+    private static int dp(Activity a, int v) { return Math.round(v * a.getResources().getDisplayMetrics().density); }
+}

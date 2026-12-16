@@ -113,7 +113,7 @@ public class PhoneSettingsActivity extends Activity {
                     startActivity(new Intent(this, DialerActivity.class)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
                 }));
-        T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Theme"), new String[]{com.r3.common.Loc.t("Glass"), com.r3.common.Loc.t("Dark"), com.r3.common.Loc.t("Black")}, sp.getInt("theme", 0), v -> {
+        T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Theme"), new String[]{com.r3.common.Loc.t("Glass"), com.r3.common.Loc.t("Dark"), com.r3.common.Loc.t("Black"), com.r3.common.Loc.t("Calm")}, sp.getInt("theme", 0), v -> {
             sp.edit().putInt("theme", v).apply();
             recreate();
         }));
@@ -400,7 +400,7 @@ public class PhoneSettingsActivity extends Activity {
                 r.setPadding(0, dp(4), 0, dp(4));
                 android.widget.CheckBox cb = new android.widget.CheckBox(this);
                 cb.setText(com.r3.common.Loc.t(labelFor(id)));
-                cb.setTextColor(0xFFFFFFFF);
+                cb.setTextColor(G.fg(this, 0xFFFFFFFF));
                 cb.setChecked(!off.contains(id));
                 cb.setOnCheckedChangeListener((b, on) -> {
                     if (on) off.remove(id); else off.add(id);

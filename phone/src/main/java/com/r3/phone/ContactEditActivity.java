@@ -188,7 +188,7 @@ public class ContactEditActivity extends Activity {
         EditText e = com.r3.common.Loc.edit(this);
         e.setHint(hint);
         e.setHintTextColor(0x99FFFFFF);
-        e.setTextColor(0xFFFFFFFF);
+        e.setTextColor(com.r3.common.G.fg(this, 0xFFFFFFFF));
         e.setTextSize(16);
         e.setInputType(InputType.TYPE_CLASS_TEXT | flags);
         e.setPadding(dp(16), dp(12), dp(16), dp(12));

@@ -125,13 +125,19 @@ public class InCallActivity extends Activity {
         bg.setVisibility(View.GONE);
         root.addView(bg, new FrameLayout.LayoutParams(-1, -1));
         View dim = new View(this);
-        int ov = T.mode(this) == 0 ? 0x77101A3A : 0xDD080B14;
-        dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{ov, (ov & 0x00FFFFFF) | 0x44000000, (ov & 0x00FFFFFF) | 0xBB000000}));
+        int calm = T.mode(this) == 3 ? 1 : 0;
+        int ov = calm == 1 ? 0x00FAFAF8 : T.mode(this) == 0 ? 0x77101A3A : 0xDD080B14;
+        if (calm == 1) {
+            dim.setBackgroundColor(0xFFFAFAF8);   // calm: a plain off-white call screen, no wallpaper, no darkening
+        } else {
+            dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{ov, (ov & 0x00FFFFFF) | 0x44000000, (ov & 0x00FFFFFF) | 0xBB000000}));
+        }
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
         effect = new EffectView(this);
         effect.setEffect(0);
         effect.setClipBounds(null);
+        if (calm == 1) effect.setVisibility(View.GONE);   // the light look keeps its surface still
         root.addView(effect, new FrameLayout.LayoutParams(-1, -1));
 
         CallFit fit = new CallFit(this);
@@ -428,7 +434,7 @@ public class InCallActivity extends Activity {
                 refreshSub();
                 if (fb != null) {
                     bg.setImageBitmap(fb);
-                    bg.setVisibility(View.VISIBLE);
+                    bg.setVisibility(T.mode(this) == 3 ? View.GONE : View.VISIBLE);
                     if (Build.VERSION.SDK_INT >= 31 && sp.getBoolean("photoBlur", false))
                         bg.setRenderEffect(RenderEffect.createBlurEffect(28f, 28f, Shader.TileMode.CLAMP));
                 }
@@ -453,7 +459,7 @@ public class InCallActivity extends Activity {
                     ? String.format(com.r3.common.Loc.t("Attempt %d of %d"), Math.max(1, AutoRedial.attempt(this)), AutoRedial.MAX_ATTEMPTS)
                     : com.r3.common.Loc.t("Calling\u2026");
         }
-        statusT.setTextColor(0xFFFFFFFF);
+        statusT.setTextColor(com.r3.common.G.fg(this, 0xFFFFFFFF));
         statusT.setText(st);
     }
 
@@ -548,7 +554,7 @@ public class InCallActivity extends Activity {
         LinearLayout d = new LinearLayout(this);
         d.setOrientation(LinearLayout.VERTICAL);
         d.setPadding(dp(8), dp(10 * ui), dp(8), dp(10 * ui));
-        d.setBackground(G.grad(this, 34, new int[]{0x40FFFFFF, 0x18FFFFFF}, 0x55FFFFFF));
+        d.setBackground(T.mode(this) == 3 ? T.card(this, 34) : G.grad(this, 34, new int[]{0x40FFFFFF, 0x18FFFFFF}, 0x55FFFFFF));
         return d;
     }
 
@@ -563,7 +569,7 @@ public class InCallActivity extends Activity {
         LinearLayout p = new LinearLayout(this);
         p.setGravity(Gravity.CENTER_VERTICAL);
         p.setPadding(dp(16), dp(10), dp(18), dp(10));
-        p.setBackground(G.grad(this, 22, new int[]{0x44FFFFFF, 0x22FFFFFF}, 0x66FFFFFF));
+        p.setBackground(T.mode(this) == 3 ? T.card(this, 22) : G.grad(this, 22, new int[]{0x44FFFFFF, 0x22FFFFFF}, 0x66FFFFFF));
         p.addView(T.icon(this, icon, 18, 0xFFFFFFFF));
         TextView t = G.tv(this, label, 14, 0xFFFFFFFF);
         t.setPadding(dp(8), 0, 0, 0);
@@ -715,7 +721,7 @@ public class InCallActivity extends Activity {
             for (String k : r) {
                 TextView t = G.tv(this, k, 24, 0xFFFFFFFF);
                 t.setGravity(Gravity.CENTER);
-                t.setBackground(G.round(this, 34, 0x22FFFFFF));
+                t.setBackground(G.round(this, 34, T.mode(this) == 3 ? 0x14000000 : 0x22FFFFFF));
                 fireOnDown(t, () -> {
                     char ch = k.charAt(0);
                     call.playDtmfTone(ch);

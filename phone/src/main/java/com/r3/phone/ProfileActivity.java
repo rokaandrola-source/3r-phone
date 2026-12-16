@@ -274,7 +274,7 @@ public class ProfileActivity extends Activity {
         android.widget.EditText et = com.r3.common.Loc.edit(this);
         et.setHint(com.r3.common.Loc.t("Add notes about this person\u2026"));
         et.setHintTextColor(0x99FFFFFF);
-        et.setTextColor(0xFFFFFFFF);
+        et.setTextColor(com.r3.common.G.fg(this, 0xFFFFFFFF));
         et.setTextSize(15);
         et.setMinLines(3);
         et.setGravity(Gravity.TOP);

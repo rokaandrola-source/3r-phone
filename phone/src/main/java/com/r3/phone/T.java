@@ -55,12 +55,22 @@ public final class T {
     }
 
     public static Drawable card(Context c, float r) {
-        return mode(c) == 0 ? G.glass(c, r) : G.grad(c, r, new int[]{0x2EFFFFFF, 0x14FFFFFF}, 0x33FFFFFF);
+        int m = mode(c);
+        if (m == 0) return G.glass(c, r);
+        if (m == 3) {   // calm: a white card on an off-white page, thin border, no translucency
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setColor(0xFFFFFFFF);
+            g.setCornerRadius(G.dp(c, r));
+            g.setStroke(G.dp(c, 1), 0xFFE3E6E0);
+            return g;
+        }
+        return G.grad(c, r, new int[]{0x2EFFFFFF, 0x14FFFFFF}, 0x33FFFFFF);
     }
 
     /** Dark overlay painted over the wallpaper (none in glass mode). */
     public static int overlay(Context c) {
         int m = mode(c);
+        if (m == 3) return 0xFFFAFAF8;   // calm: an opaque off-white page, the wallpaper is not used
         if (m == 0) return 0x22000000;
         if (m == 2) return 0xFF000000;
         int a = accent(c);
@@ -73,7 +83,7 @@ public final class T {
     public static ImageView icon(Context c, int res, int sizeDp, int color) {
         ImageView iv = new ImageView(c);
         iv.setImageResource(res);
-        iv.setColorFilter(color);
+        iv.setColorFilter(G.fg(c, color));
         iv.setLayoutParams(new LinearLayout.LayoutParams(G.dp(c, sizeDp), G.dp(c, sizeDp)));
         return iv;
     }
@@ -84,7 +94,7 @@ public final class T {
         f.setBackground(bg);
         ImageView iv = new ImageView(c);
         iv.setImageResource(res);
-        iv.setColorFilter(color);
+        iv.setColorFilter(G.fg(c, color));
         f.addView(iv, new FrameLayout.LayoutParams(G.dp(c, iconDp), G.dp(c, iconDp), Gravity.CENTER));
         f.setLayoutParams(new LinearLayout.LayoutParams(G.dp(c, boxDp), G.dp(c, boxDp)));
         return f;
@@ -108,7 +118,7 @@ public final class T {
     public static void add(Context c, LinearLayout g, View v) {
         if (g.getChildCount() > 0) {
             View d = new View(c);
-            d.setBackgroundColor(0x22FFFFFF);
+            d.setBackgroundColor(mode(c) == 3 ? 0x14000000 : 0x22FFFFFF);
             LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, 1);
             dl.leftMargin = G.dp(c, 56);
             g.addView(d, dl);
@@ -153,7 +163,7 @@ public final class T {
         sw.setChecked(sp(c).getBoolean(key, def));
         sw.setThumbTintList(ColorStateList.valueOf(0xFFFFFFFF));
         sw.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{accent(c), 0x66FFFFFF}));
+                new int[]{accent(c), mode(c) == 3 ? 0x33000000 : 0x66FFFFFF}));
         sw.setOnCheckedChangeListener((b, on) -> sp(c).edit().putBoolean(key, on).apply());
         row.addView(sw);
         row.setOnClickListener(v -> sw.toggle());
@@ -171,17 +181,21 @@ public final class T {
         }
         LinearLayout row = new LinearLayout(c);
         row.setPadding(G.dp(c, 3), G.dp(c, 3), G.dp(c, 3), G.dp(c, 3));
-        row.setBackground(G.round(c, 14, 0x33000000));
+        row.setBackground(G.round(c, 14, mode(c) == 3 ? 0x11000000 : 0x33000000));
         final TextView[] pills = new TextView[opts.length];
         for (int i = 0; i < opts.length; i++) {
             final int idx = i;
             TextView p = G.tv(c, opts[i], 13, 0xFFFFFFFF);
+            if (i == cur) p.setTextColor(0xFFFFFFFF);   // on the accent pill the label stays white in every theme
             p.setGravity(Gravity.CENTER);
             p.setSingleLine(true);
             p.setPadding(G.dp(c, 4), G.dp(c, 9), G.dp(c, 4), G.dp(c, 9));
             p.setBackground(i == cur ? accentBg(c, 11) : null);
             p.setOnClickListener(v -> {
-                for (int k = 0; k < pills.length; k++) pills[k].setBackground(k == idx ? accentBg(c, 11) : null);
+                for (int k = 0; k < pills.length; k++) {
+                    pills[k].setBackground(k == idx ? accentBg(c, 11) : null);
+                    pills[k].setTextColor(k == idx ? 0xFFFFFFFF : G.fg(c, 0xFFFFFFFF));
+                }
                 cb.on(idx);
             });
             pills[i] = p;

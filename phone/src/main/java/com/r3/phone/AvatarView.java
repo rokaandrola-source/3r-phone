@@ -22,7 +22,7 @@ public class AvatarView extends FrameLayout {
         int bs = G.dp(c, Math.max(16, sizeDp * 0.38f));
         badge = new FrameLayout(c);
         badgeIc = new ImageView(c);
-        badgeIc.setColorFilter(0xFFFFFFFF);
+        badgeIc.setColorFilter(com.r3.common.G.fg(getContext(), 0xFFFFFFFF));
         badge.addView(badgeIc, new LayoutParams(bs * 3 / 4, bs * 3 / 4, Gravity.CENTER));
         badge.setVisibility(GONE);
         addView(badge, new LayoutParams(bs, bs, Gravity.END | Gravity.BOTTOM));

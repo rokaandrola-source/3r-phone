@@ -33,7 +33,7 @@ public class SwipeRow extends FrameLayout {
 
         rightReveal = new FrameLayout(c);          // sits at the START, shown when the row moves right
         rightIc = new ImageView(c);
-        rightIc.setColorFilter(0xFFFFFFFF);
+        rightIc.setColorFilter(com.r3.common.G.fg(getContext(), 0xFFFFFFFF));
         rightReveal.addView(rightIc, new LayoutParams(G.dp(c, 26), G.dp(c, 26), Gravity.CENTER_VERTICAL | Gravity.START));
         ((LayoutParams) rightIc.getLayoutParams()).leftMargin = G.dp(c, 22);
         LayoutParams rl = new LayoutParams(0, -1, Gravity.START);
@@ -42,7 +42,7 @@ public class SwipeRow extends FrameLayout {
 
         leftReveal = new FrameLayout(c);           // sits at the END, shown when the row moves left
         leftIc = new ImageView(c);
-        leftIc.setColorFilter(0xFFFFFFFF);
+        leftIc.setColorFilter(com.r3.common.G.fg(getContext(), 0xFFFFFFFF));
         leftReveal.addView(leftIc, new LayoutParams(G.dp(c, 26), G.dp(c, 26), Gravity.CENTER_VERTICAL | Gravity.END));
         ((LayoutParams) leftIc.getLayoutParams()).rightMargin = G.dp(c, 22);
         LayoutParams ll = new LayoutParams(0, -1, Gravity.END);

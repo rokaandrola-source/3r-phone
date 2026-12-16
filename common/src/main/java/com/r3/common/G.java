@@ -95,11 +95,29 @@ public final class G {
         return g;
     }
 
+    /** True when the calm (light) look is the selected theme in the phone app. */
+    public static boolean calm(Context c) {
+        try { return c.getSharedPreferences("phone", 0).getInt("theme", 0) == 3; }
+        catch (Exception e) { return false; }
+    }
+
+    /** Text and icon colour for the active look: light foregrounds flip to ink on the calm theme. */
+    public static int fg(Context c, int color) {
+        if (!calm(c)) return color;
+        int a = color >>> 24, r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
+        if (r < 200 || g < 200 || b < 200) return color;   // accents and coloured icons keep their colour
+        int ink = 0x1B1B1B;
+        if (a >= 0xF0) return 0xFF000000 | ink;
+        if (a >= 0xB0) return 0xB3000000 | ink;
+        if (a >= 0x70) return 0x70000000 | ink;
+        return (a << 24) | ink;
+    }
+
     public static TextView tv(Context c, String s, float sp, int color) {
         TextView t = new TextView(c);
         t.setText(Loc.t(s));
         t.setTextSize(sp * textScale(c));
-        t.setTextColor(color);
+        t.setTextColor(fg(c, color));
         t.setTypeface(Loc.regular());
         return t;
     }

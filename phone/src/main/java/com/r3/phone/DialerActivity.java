@@ -451,7 +451,7 @@ public class DialerActivity extends Activity {
         display = df;
         display.setTypeface(com.r3.common.Loc.regular());
         display.setBackground(null);
-        display.setTextColor(0xFFFFFFFF);
+        display.setTextColor(G.fg(this, 0xFFFFFFFF));
         display.setTextSize(34);
         display.setGravity(Gravity.CENTER);
         display.setSingleLine(true);
@@ -669,7 +669,7 @@ public class DialerActivity extends Activity {
         recSearch = Loc.edit(this);
         recSearch.setHint(com.r3.common.Loc.t("Search recent calls"));
         recSearch.setHintTextColor(0x99FFFFFF);
-        recSearch.setTextColor(0xFFFFFFFF);
+        recSearch.setTextColor(G.fg(this, 0xFFFFFFFF));
         recSearch.setSingleLine(true);
         recSearch.setTextSize(15);
         recSearch.setPadding(dp(18), dp(9), dp(46), dp(9));
@@ -980,7 +980,7 @@ public class DialerActivity extends Activity {
         csearch = com.r3.common.Loc.edit(this);
         csearch.setHint(com.r3.common.Loc.t("Search contacts"));
         csearch.setHintTextColor(0xCCFFFFFF);
-        csearch.setTextColor(0xFFFFFFFF);
+        csearch.setTextColor(G.fg(this, 0xFFFFFFFF));
         csearch.setSingleLine(true);
         csearch.setTextSize(15);
         csearch.setPadding(dp(44), dp(9), dp(46), dp(9));
@@ -1093,7 +1093,7 @@ public class DialerActivity extends Activity {
             h.av.setRelation(Relations.of(DialerActivity.this, c.id, c.number));
             h.av.setBadge(0, 0);
             h.nm.setText(c.name);
-            h.nm.setTextColor(0xFFFFFFFF);
+            h.nm.setTextColor(G.fg(DialerActivity.this, 0xFFFFFFFF));
             int extra = numCount.containsKey(c.id) ? numCount.get(c.id) - 1 : 0;
             h.sub.setText(c.number + (extra > 0 ? "  \u2022  +" + extra + " " + com.r3.common.Loc.t("more") : ""));
             h.star.setVisibility(c.starred ? View.VISIBLE : View.GONE);
