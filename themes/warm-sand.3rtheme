@@ -1,0 +1,20 @@
+{
+  "format": "3rtheme",
+  "version": 1,
+  "id": "warm-sand",
+  "name": "Warm Sand",
+  "app": "phone",
+  "colors": {
+    "primary": "#C8A47F",
+    "onPrimary": "#FFFFFF",
+    "background": "#FDFAF5",
+    "surface": "#FFFFFF",
+    "border": "#EFE6D9",
+    "text": "#1F1B16",
+    "textMuted": "#8C8377",
+    "accent": "#8A6A45",
+    "pillBg": "#F7F0E6"
+  },
+  "shape": { "cardRadius": 28, "innerRadius": 20, "borderWidth": 2, "dashedBorders": true },
+  "fonts": { "family": "Tajawal", "regular": "Tajawal-Regular.ttf", "bold": "Tajawal-Bold.ttf" }
+}

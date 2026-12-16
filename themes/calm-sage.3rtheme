@@ -1,0 +1,29 @@
+{
+  "format": "3rtheme",
+  "version": 1,
+  "id": "calm-sage",
+  "name": "Calm Sage",
+  "app": "phone",
+  "colors": {
+    "primary": "#8FAF9F",
+    "onPrimary": "#FFFFFF",
+    "background": "#FAFAF8",
+    "surface": "#FFFFFF",
+    "border": "#ECECE7",
+    "text": "#1B1B1B",
+    "textMuted": "#8A8A85",
+    "accent": "#5E8574",
+    "pillBg": "#EFF5F1"
+  },
+  "shape": {
+    "cardRadius": 28,
+    "innerRadius": 20,
+    "borderWidth": 2,
+    "dashedBorders": true
+  },
+  "fonts": {
+    "family": "Tajawal",
+    "regular": "Tajawal-Regular.ttf",
+    "bold": "Tajawal-Bold.ttf"
+  }
+}
