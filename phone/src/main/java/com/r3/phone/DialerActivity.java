@@ -140,6 +140,9 @@ public class DialerActivity extends Activity {
         sp = T.sp(this);
         Silence.restore(this);        // if a repeat call ever left Do Not Disturb off, opening the app puts it back
         com.r3.common.Stats.ping(this, BuildConfig.VERSION_NAME);   // anonymous install/open count; off = nothing sent
+        // Pull the published document in the background: announcement, release, theme, supporters.
+        final android.content.Context ctx = getApplicationContext();
+        new Thread(() -> com.r3.common.Config.refresh(ctx, com.r3.common.Stats.ENDPOINT + "?config=1", null)).start();
         sig = T.sig(this);
         try { tone = new ToneGenerator(AudioManager.STREAM_DTMF, 70); } catch (Exception ignored) {}
 

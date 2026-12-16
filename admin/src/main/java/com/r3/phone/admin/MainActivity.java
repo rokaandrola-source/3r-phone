@@ -464,7 +464,8 @@ public class MainActivity extends Activity {
     }
 
     private static String toJson(Theme t) {
-        StringBuilder b = new StringBuilder("{\"id\":\"" + Api.esc(t.id) + "\",\"name\":\"" + Api.esc(t.name) + "\",\"version\":" + t.version);
+        StringBuilder b = new StringBuilder("{\"id\":\"" + Api.esc(t.id) + "\",\"name\":\"" + Api.esc(t.name)
+                + "\",\"app\":\"phone\",\"version\":" + t.version);
         b.append(",\"colors\":{");
         b.append("\"primary\":\"").append(hex(t.primary)).append("\",");
         b.append("\"onPrimary\":\"").append(hex(t.onPrimary)).append("\",");

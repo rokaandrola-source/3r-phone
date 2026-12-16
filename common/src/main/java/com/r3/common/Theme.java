@@ -37,15 +37,17 @@ public final class Theme {
         JSONObject o;
         try { o = new JSONObject(json); } catch (Exception e) { t.error = "الملف مش صالح (مش JSON)"; return t; }
 
-        if (!"3rtheme".equals(o.optString("format"))) { t.error = "الملف مش ملف ثيم من 3R"; return t; }
+        String format = o.optString("format", "3rtheme");
+        if (!"3rtheme".equals(format)) { t.error = "الملف مش ملف ثيم من 3R"; return t; }
         if (o.optInt("version", 0) != 1) { t.error = "الإصدار ده مش مدعوم في التطبيق"; return t; }
         t.version = 1;
         t.id = o.optString("id", "");
         if (!t.id.matches("[a-z0-9\\-]{1,32}")) { t.error = "المعرّف (id) غلط"; return t; }
         t.name = o.optString("name", "").trim();
         if (t.name.isEmpty() || t.name.length() > 40) { t.error = "الاسم مطلوب وأقل من 40 حرف"; return t; }
-        t.app = o.optString("app", "");
-        if (!"phone".equals(t.app)) { t.error = "الثيم ده مش بتاع تطبيق المكالمات"; return t; }
+        // The published config carries the theme without "app"; a file must name the app it is for.
+        t.app = o.optString("app", "phone");
+        if (!t.app.isEmpty() && !"phone".equals(t.app)) { t.error = "الثيم ده مش بتاع تطبيق المكالمات"; return t; }
 
         JSONObject c = o.optJSONObject("colors");
         if (c == null) { t.error = "مفيش ألوان في الملف"; return t; }
