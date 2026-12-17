@@ -62,6 +62,7 @@ public class GlassInCallService extends InCallService {
                 cancelNotif();
                 CallOverlay.hideIncoming(GlassInCallService.this);
                 Silence.restore(GlassInCallService.this);     // a lifted Do Not Disturb goes back the moment the ringing stops
+                RingFocus.drop(GlassInCallService.this);      // the ring is over: whatever was playing may carry on
             }
             refreshAll();
         }
@@ -131,6 +132,7 @@ public class GlassInCallService extends InCallService {
         if (incoming) {
             if (!incomingCalls.contains(call)) incomingCalls.add(call);
             onRinging(call);          // before the notification: a repeat call may need the silence lifted first
+            RingFocus.take(this);     // a car playing music would otherwise drown the ring
             handleIncoming(call);
         } else openCallScreen();
         startWatch();
@@ -159,6 +161,7 @@ public class GlassInCallService extends InCallService {
             else cancelNotif();
             CallOverlay.hideIncoming(this);
             Silence.restore(this);
+            RingFocus.drop(this);
         }
         List<Call> rest = live();
         if (rest.isEmpty()) {
