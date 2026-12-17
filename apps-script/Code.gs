@@ -116,3 +116,17 @@ function authorizeDrive() {
   Logger.log('feedback folder: ' + f.getName() + ' (' + f.getId() + ')');
   return f.getId();
 }
+
+// Editor-only: removes the test messages left by the server checks, with their pictures.
+function fbWipe() {
+  var p = P(), ids = J('FB_LIST', []), gone = 0;
+  for (var i = 0; i < ids.length; i++) {
+    var r = J('FB:' + ids[i], null);
+    if (r && r.pic) { try { DriveApp.getFileById(r.pic).setTrashed(true); } catch (e) {} }
+    p.deleteProperty('FB:' + ids[i]);
+    gone++;
+  }
+  S('FB_LIST', []);
+  Logger.log('wiped ' + gone + ' feedback records');
+  return gone;
+}
