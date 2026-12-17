@@ -20,6 +20,9 @@ final class SimInfo {
 
     static String describe(Context c, Call call) {
         try {
+            // One line needs no badge, and the account label some phones hand out is not a name
+            // a person should read ("Oppo_LocalQuickDisconnected, LOCAL").
+            if (activeLines(c) < 2) return "";
             PhoneAccountHandle h = call.getDetails().getAccountHandle();
             if (c.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return fallback(c, call);
             SubscriptionManager sm = (SubscriptionManager) c.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE);
@@ -38,20 +41,28 @@ final class SimInfo {
             }
             if (pick == null && list.size() == 1) pick = list.get(0);
             if (pick == null) return fallback(c, call);
-            String carrier = pick.getCarrierName() == null ? "" : pick.getCarrierName().toString();
+            String carrier = pick.getCarrierName() == null ? "" : pick.getCarrierName().toString().trim();
+            if (carrier.indexOf('_') >= 0 || carrier.toUpperCase(java.util.Locale.ROOT).contains("LOCAL")) carrier = "";
             return com.r3.common.Loc.t("SIM ") + (pick.getSimSlotIndex() + 1) + (carrier.isEmpty() ? "" : "  \u2022  " + carrier);
         } catch (Exception e) {
             return fallback(c, call);
         }
     }
 
-    private static String fallback(Context c, Call call) {
+    /** How many SIMs are actually in use; below two, the SIM line is noise. */
+    static int activeLines(Context c) {
         try {
-            PhoneAccountHandle h = call.getDetails().getAccountHandle();
-            if (h == null) return "";
-            PhoneAccount pa = c.getSystemService(TelecomManager.class).getPhoneAccount(h);
-            if (pa != null && pa.getLabel() != null) return pa.getLabel().toString();
-        } catch (Exception ignored) {}
+            if (c.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return 0;
+            SubscriptionManager sm = (SubscriptionManager) c.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE);
+            List<SubscriptionInfo> list = sm == null ? null : sm.getActiveSubscriptionInfoList();
+            return list == null ? 0 : list.size();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** No label is better than the phone's internal account name, so this is empty on purpose. */
+    private static String fallback(Context c, Call call) {
         return "";
     }
 }

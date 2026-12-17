@@ -33,7 +33,7 @@ public class SwipeRow extends FrameLayout {
 
         rightReveal = new FrameLayout(c);          // sits at the START, shown when the row moves right
         rightIc = new ImageView(c);
-        rightIc.setColorFilter(0xFFFFFFFF);   // the reveal is a saturated fill in every theme
+        rightIc.setColorFilter(0xFFFFFFFF);   // replaced by setActions(), which reads the fill
         rightReveal.addView(rightIc, new LayoutParams(G.dp(c, 26), G.dp(c, 26), Gravity.CENTER_VERTICAL | Gravity.START));
         ((LayoutParams) rightIc.getLayoutParams()).leftMargin = G.dp(c, 22);
         LayoutParams rl = new LayoutParams(0, -1, Gravity.START);
@@ -61,6 +61,15 @@ public class SwipeRow extends FrameLayout {
         leftIc.setImageResource(leftRes);
         rightReveal.setBackground(G.round(getContext(), 20, rightColor));
         leftReveal.setBackground(G.round(getContext(), 20, leftColor));
+        // The ink follows the fill: a white icon on the calm sage was white on light and vanished.
+        rightIc.setColorFilter(inkOn(rightColor));
+        leftIc.setColorFilter(inkOn(leftColor));
+    }
+
+    /** Readable ink for a filled button: dark on light fills, white on deep ones. */
+    static int inkOn(int fill) {
+        double lum = (0.299 * ((fill >> 16) & 255) + 0.587 * ((fill >> 8) & 255) + 0.114 * (fill & 255)) / 255.0;
+        return lum > 0.55 ? 0xFF14201C : 0xFFFFFFFF;
     }
 
     @Override public boolean onInterceptTouchEvent(MotionEvent e) {
