@@ -100,7 +100,7 @@ public class PhoneSettingsActivity extends Activity {
                     recreate();
                 }));
         final float recDisp = com.r3.common.G.recommendedDisplay(this);
-        T.add(this, ap, T.row(this, R.drawable.ic_info, 0xFF30D158, com.r3.common.Loc.t("Recommended for this phone"),
+        T.add(this, ap, T.row(this, R.drawable.ic_info, G.callGreen(this), com.r3.common.Loc.t("Recommended for this phone"),
                 com.r3.common.Loc.t("Tap to apply"), () -> {
                     scalePrefs.edit().putFloat("dispScale", recDisp).putFloat("textScale", 1f).apply();
                     com.r3.common.G.resetScale();
@@ -183,7 +183,7 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, cs, T.switchRow(this, R.drawable.ic_person, 0xFF5E5CE6, com.r3.common.Loc.t("Contact photo on outgoing calls"), "photoOut", true));
         T.add(this, cs, T.switchRow(this, R.drawable.ic_palette, 0xFFBF5AF2, com.r3.common.Loc.t("Blur the photo"), "photoBlur", false));
         T.add(this, cs, T.switchRow(this, R.drawable.ic_ring, 0xFFFF9F0A, com.r3.common.Loc.t("Vibrate when the call connects"), "vibConnect", true));
-        T.add(this, cs, T.switchRow(this, R.drawable.ic_call, 0xFF30D158, com.r3.common.Loc.t("Turn screen off at your ear"), "proximity", true));
+        T.add(this, cs, T.switchRow(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Turn screen off at your ear"), "proximity", true));
         box.addView(cs);
 
         // ---- Incoming calls ----
@@ -193,7 +193,7 @@ public class PhoneSettingsActivity extends Activity {
                 v -> sp.edit().putInt("inStyle", v).apply()));
         T.add(this, ic, T.segment(this, com.r3.common.Loc.t("Floating answer buttons (hold to move them)"), new String[]{com.r3.common.Loc.t("Off"), com.r3.common.Loc.t("Right"), com.r3.common.Loc.t("Left")}, sp.getInt("thumb", 0),
                 v -> sp.edit().putInt("thumb", v).apply()));
-        T.add(this, ic, T.switchRow(this, R.drawable.ic_call, 0xFF30D158, com.r3.common.Loc.t("Floating call bubble (tap to return)"), "capsule", true));
+        T.add(this, ic, T.switchRow(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Floating call bubble (tap to return)"), "capsule", true));
         boolean canDraw = CallOverlay.canDraw(this);
         Runnable askOverlay = canDraw ? null : () -> {
             // Sideloaded apps hit Android's "Restricted settings": the overlay
@@ -236,7 +236,7 @@ public class PhoneSettingsActivity extends Activity {
         LinearLayout ag = T.group(this);
         boolean def = isDefault();
         Runnable ask = def ? null : new Runnable() { @Override public void run() { askDefault(); } };
-        T.add(this, ag, T.row(this, R.drawable.ic_call, 0xFF30D158, com.r3.common.Loc.t("Default Phone app"), def ? com.r3.common.Loc.t("Yes") : com.r3.common.Loc.t("Set now"), ask));
+        T.add(this, ag, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Default Phone app"), def ? com.r3.common.Loc.t("Yes") : com.r3.common.Loc.t("Set now"), ask));
         T.add(this, ag, T.switchRow(this, R.drawable.ic_info, 0xFF8E8E93, com.r3.common.Loc.t("Send anonymous usage count"), "usageCount", true));
         box.addView(ag);
 
@@ -278,7 +278,7 @@ public class PhoneSettingsActivity extends Activity {
         LinearLayout ab = T.group(this);
         T.add(this, ab, T.row(this, R.drawable.ic_info, 0xFF0A84FF, com.r3.common.Loc.t("About & developer"), "", () -> startActivity(new Intent(this, AboutActivity.class))));
         if (!BuildConfig.STORE_BUILD)   // the store version updates through the store only
-            T.add(this, ab, T.row(this, R.drawable.ic_download, 0xFF30D158, com.r3.common.Loc.t("Check for updates"),
+            T.add(this, ab, T.row(this, R.drawable.ic_download, G.callGreen(this), com.r3.common.Loc.t("Check for updates"),
                 "v" + Updater.versionName(this), () -> UpdateUi.check(this, true)));
         box.addView(ab);
     }

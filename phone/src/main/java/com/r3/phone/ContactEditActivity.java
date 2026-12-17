@@ -200,7 +200,7 @@ public class ContactEditActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(14), dp(10), dp(14), dp(10));
-        row.addView(T.badge(this, R.drawable.ic_add, 28, 16, G.circle(0xFF30D158), 0xFFFFFFFF));
+        row.addView(T.badge(this, R.drawable.ic_add, 28, 16, G.circle(G.callGreen(this)), 0xFFFFFFFF));
         TextView t = G.tv(this, label, 15, 0xFFFFFFFF);
         t.setPadding(dp(12), 0, 0, 0);
         row.addView(t);

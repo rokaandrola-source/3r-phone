@@ -218,7 +218,7 @@ public class AboutActivity extends Activity {
         quote.setPadding(0, dp(14), 0, dp(12));
         dev.addView(quote);
         LinearLayout acts = new LinearLayout(this);
-        acts.addView(roundBtn(R.drawable.ic_call, 0xFF30D158, com.r3.common.Loc.t("Call"), () ->
+        acts.addView(roundBtn(R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Call"), () ->
                 startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse(com.r3.common.Loc.t("tel:") + AppInfo.DEV_PHONE)))));
         acts.addView(roundBtn(R.drawable.ic_sms, 0xFF25D366, com.r3.common.Loc.t("WhatsApp"), () -> {
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(com.r3.common.Loc.t("https://wa.me/") + AppInfo.DEV_PHONE_INTL))); }

@@ -379,7 +379,7 @@ public class ProfileActivity extends Activity {
         View sms = T.badge(this, R.drawable.ic_sms, 38, 18, T.card(this, 19), 0xFFFFFFFF);
         sms.setOnClickListener(v -> Dial.sms(this, number));
         row.addView(sms);
-        View call = T.badge(this, R.drawable.ic_call, 38, 18, G.circle(0xFF30D158), 0xFFFFFFFF);
+        View call = T.badge(this, R.drawable.ic_call, 38, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF);
         ((LinearLayout.LayoutParams) call.getLayoutParams()).leftMargin = dp(8);
         call.setOnClickListener(v -> Dial.call(this, number));
         row.addView(call);
@@ -389,7 +389,7 @@ public class ProfileActivity extends Activity {
     private View historyRow(int type, long date, long dur) {
         boolean missed = type == CallLog.Calls.MISSED_TYPE || type == CallLog.Calls.REJECTED_TYPE || type == CallLog.Calls.BLOCKED_TYPE;
         int icon = missed ? R.drawable.ic_missed : type == CallLog.Calls.OUTGOING_TYPE ? R.drawable.ic_out : R.drawable.ic_in;
-        int color = missed ? 0xFFFF453A : type == CallLog.Calls.OUTGOING_TYPE ? T.accent(this) : 0xFF30D158;
+        int color = missed ? 0xFFFF453A : type == CallLog.Calls.OUTGOING_TYPE ? T.accent(this) : G.callGreen(this);
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(16), dp(10), dp(16), dp(10));
