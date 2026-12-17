@@ -24,7 +24,12 @@ public final class Loc {
     private static Context app;
     private static Typeface cairoReg, cairoBold, cairoLight;
 
-    static { ArDict.fill(AR); EgDict.fill(EG); }
+    static {
+        // A translation table must never be able to stop the app from starting: if loading one
+        // fails, the app falls back to English text instead of crashing on the first screen.
+        try { ArDict.fill(AR); } catch (Throwable ignored) {}
+        try { EgDict.fill(EG); } catch (Throwable ignored) {}
+    }
 
     private Loc() {}
 

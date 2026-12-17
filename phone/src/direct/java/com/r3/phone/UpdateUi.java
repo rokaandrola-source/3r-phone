@@ -36,7 +36,8 @@ final class UpdateUi {
         });
     }
 
-    private static void show(Activity a, Updater.Info i) {
+    /** Package-private so a test can draw the real dialog without a network check. */
+    static void show(Activity a, Updater.Info i) {
         AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle(com.r3.common.Loc.t("Update available  •  ") + i.name)
                 .setMessage(i.notes.isEmpty() ? com.r3.common.Loc.t("A new version of 3R Phone is ready.") : i.notes)
                 .setPositiveButton(com.r3.common.Loc.t("Update now"), (d, w) -> download(a, i))

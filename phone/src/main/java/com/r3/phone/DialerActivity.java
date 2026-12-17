@@ -134,6 +134,17 @@ public class DialerActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
+        // A failure while building the first screen must show itself, not close the app: the
+        // person sees what went wrong and the stack goes to a file we can ask for.
+        try {
+            buildUi(b);
+        } catch (Throwable t) {
+            showStartupError(t);
+        }
+    }
+
+    /** The real first screen. Wrapped by {@link #onCreate} so a crash is visible, not fatal. */
+    private void buildUi(Bundle b) {
         super.onCreate(b);
         G.style(this);
         sp = T.sp(this);
@@ -1188,5 +1199,29 @@ public class DialerActivity extends Activity {
             });
         }
         b.show();
+    }
+
+    // ---------------------------------------------------------------- startup safety net
+    /** Shows the failure on screen and saves it, so a launch crash is diagnosable without a cable. */
+    private void showStartupError(Throwable t) {
+        String stack = android.util.Log.getStackTraceString(t);
+        try {
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(new java.io.File(getFilesDir(), "last-crash.txt"));
+            fos.write((t.toString() + "\n" + stack).getBytes("UTF-8"));
+            fos.close();
+        } catch (Throwable ignored) {}
+        android.util.Log.e("3R", "startup failed", t);
+        try {
+            TextView tv = new TextView(this);
+            tv.setText("3R Phone could not start\n\n" + stack);
+            tv.setTextSize(11);
+            tv.setTextColor(0xFF111111);
+            tv.setBackgroundColor(0xFFFFFFFF);
+            tv.setTextIsSelectable(true);
+            tv.setPadding(24, 48, 24, 24);
+            android.widget.ScrollView sv = new android.widget.ScrollView(this);
+            sv.addView(tv);
+            setContentView(sv);
+        } catch (Throwable ignored) {}
     }
 }
