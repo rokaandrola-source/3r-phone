@@ -1,8 +1,11 @@
 package com.r3.phone;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.net.Uri;
+import android.telecom.Call;
 import android.view.View;
 
 import org.junit.Test;
@@ -10,11 +13,15 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 import java.io.FileOutputStream;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * The same screens in the three languages, drawn from the real activities: English, فصحى and مصري.
@@ -64,6 +71,90 @@ public class LangShots {
             prefs(l);
             Activity a = Robolectric.buildActivity(SupportersActivity.class).setup().get();
             save(a, "supporters-" + l);
+        }
+    }
+
+    @Test public void profileThree() throws Exception {
+        for (String l : LANGS) {
+            prefs(l);
+            Intent i = new Intent(RuntimeEnvironment.getApplication(), ProfileActivity.class)
+                    .putExtra("number", "01000000000").putExtra("name", "Test number").putExtra("id", -1L).putExtra("photo", "");
+            ActivityController<ProfileActivity> c = Robolectric.buildActivity(ProfileActivity.class, i).setup();
+            for (int k = 0; k < 6; k++) {
+                Thread.sleep(200);
+                org.robolectric.shadows.ShadowLooper.idleMainLooper();
+                layout(c.get());
+            }
+            save(c.get(), "profile-" + l);
+        }
+    }
+
+    @Test public void callScreensThree() throws Exception {
+        for (String l : LANGS) {
+            prefs(l);
+            active();
+            save(Robolectric.buildActivity(InCallActivity.class).setup().get(), "incall-" + l);
+            prefs(l);
+            ringing();
+            save(Robolectric.buildActivity(InCallActivity.class).setup().get(), "incoming-" + l);
+        }
+    }
+
+    private static Call call(int state, int direction) {
+        Call call = mock(Call.class);
+        Call.Details d = mock(Call.Details.class);
+        when(call.getState()).thenReturn(state);
+        when(call.getDetails()).thenReturn(d);
+        when(d.getHandle()).thenReturn(Uri.fromParts("tel", "01000000000", null));
+        when(d.getConnectTimeMillis()).thenReturn(System.currentTimeMillis() - 65000L);
+        when(d.getCallDirection()).thenReturn(direction);
+        GlassInCallService.current = call;
+        GlassInCallService.calls.clear();
+        GlassInCallService.calls.add(call);
+        return call;
+    }
+
+    private static void active() { call(Call.STATE_ACTIVE, Call.Details.DIRECTION_OUTGOING); }
+
+    private static void ringing() { call(Call.STATE_RINGING, Call.Details.DIRECTION_INCOMING); }
+
+    private static void layout(Activity a) {
+        View decor = a.getWindow().getDecorView();
+        int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;
+        decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, w, h);
+    }
+
+    @Test public void updateDialogThree() throws Exception {
+        for (String l : LANGS) {
+            prefs(l);
+            Activity a = Robolectric.buildActivity(DialerActivity.class).setup().get();
+            com.r3.common.Updater.Info info = new com.r3.common.Updater.Info();
+            info.code = 116; info.name = "3R Phone 1.1.4";
+            info.notes = "";
+            info.mandatory = false;
+            UpdateUi.show(a, info);
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            android.app.AlertDialog d = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+            if (d == null) { System.out.println("NO DIALOG " + l); continue; }
+            d.show();
+            View decor = d.getWindow() == null ? null : d.getWindow().getDecorView();
+            if (decor == null) { System.out.println("NO DECOR " + l); continue; }
+            int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;
+            decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            decor.layout(0, 0, w, h);
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas cv = new Canvas(b);
+            cv.drawColor(0xFF9AA5A0);
+            decor.draw(cv);
+            File out = new File("/tmp/lang/update-" + l + ".png");
+            out.getParentFile().mkdirs();
+            FileOutputStream fos = new FileOutputStream(out);
+            b.compress(Bitmap.CompressFormat.PNG, 100, fos);
+            fos.close();
+            System.out.println("SHOT " + out.getAbsolutePath());
         }
     }
 
