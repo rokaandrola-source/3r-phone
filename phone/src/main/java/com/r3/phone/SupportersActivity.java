@@ -6,8 +6,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.ShapeDrawable;
-import android.graphics.drawable.shapes.PathShape;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -49,12 +47,15 @@ public class SupportersActivity extends Activity {
     static final int BRONZE_DEEP = 0xFF8E5C33;
     static final int BRONZE_PALE = 0xFFF8F0E9;
 
-    /** One entry per place on the podium: fill, hairline, medal colour, the ink on the medal. */
-    private static final int[] TIER_FILL = {0xFFFDF7E8, SILVER_PALE, BRONZE_PALE};
-    private static final int[] TIER_LINE = {GOLD_DEEP, SILVER_DEEP, BRONZE_DEEP};
-    private static final int[] TIER_MEDAL = {0xFFD9AE4A, 0xFFD5D9DC, 0xFFD9A87E};
-    private static final int[] TIER_INK = {0xFF5A430F, 0xFF4A5158, 0xFF5A3A1E};
-    private static final int[] TIER_PILL = {0xFFF3E7C6, 0xFFE9EBED, 0xFFF0E0D0};
+    /**
+     * The three metals, sampled from the trophy art he sent (#F7E294 / #EAECF3 / #F6C692 highlights,
+     * #944C01 / #69707F / #8D3004 shadows), so the row and its badge cannot drift apart.
+     */
+    private static final int[] TIER_FILL = {0xFFFDF6E3, 0xFFF4F5F7, 0xFFFBF0E6};
+    private static final int[] TIER_LINE = {0xFFA8740F, 0xFF6F7683, 0xFF9A5218};
+    private static final int[] TIER_INK = {0xFF8A5E0C, 0xFF5C626E, 0xFF8A4514};
+    private static final int[] TIER_PILL = {0xFFF5E6BF, 0xFFE9EBEF, 0xFFF3DFCE};
+    private static final int[] TIER_BADGE = {R.drawable.badge_gold, R.drawable.badge_silver, R.drawable.badge_bronze};
 
     /** Test hook: when set, the list renders these instead of the backend's. */
     static List<Supporters.Entry> PREVIEW = null;
@@ -76,43 +77,83 @@ public class SupportersActivity extends Activity {
         T.root(this, root);
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
-        G.insets(root, sv);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(14), dp(10), dp(14), dp(40));
+        box.setPadding(0, 0, 0, dp(40));
         sv.addView(box);
 
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
+        // His trophy art runs edge to edge under the status bar, and the page proper starts below it,
+        // so the dark picture is the top of the screen rather than a black box sitting on the page.
+        final FrameLayout hero = new FrameLayout(this);
+        ImageView art = new ImageView(this);
+        art.setImageResource(R.drawable.supporters_header);
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        hero.addView(art, new FrameLayout.LayoutParams(-1, -1));
+
+        // Only the back button rides on the picture; the title sits on the page below it, so no
+        // letter lands on the trophies' own ribbons.
         View back = T.badge(this, R.drawable.ic_back, 44, 20, T.card(this, 22), 0xFFFFFFFF);
         back.setOnClickListener(v -> finish());
-        head.addView(back);
-        TextView title = G.tv(this, com.r3.common.Loc.t("Top Supporters"), 20, 0xFFFFFFFF);
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP | Gravity.START);
+        bl.setMargins(dp(14), dp(10), 0, 0);
+        hero.addView(back, bl);
+        box.addView(hero, new LinearLayout.LayoutParams(-1, dp(192)));
+
+        // The status bar sits on the picture, so its icons stay white; the page's own content
+        // still stops above the navigation bar.
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            try {
+                android.view.WindowInsetsController c = getWindow().getInsetsController();
+                if (c != null) c.setSystemBarsAppearance(0, android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+            } catch (Throwable ignored) {}
+        }
+        View decor = getWindow().getDecorView();
+        decor.setSystemUiVisibility(decor.getSystemUiVisibility() & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        root.setOnApplyWindowInsetsListener((v, i) -> {
+            int top, bottom;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = i.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout());
+                top = bars.top;
+                bottom = bars.bottom;
+            } else {
+                top = i.getSystemWindowInsetTop();
+                bottom = i.getSystemWindowInsetBottom();
+            }
+            hero.setPadding(0, top, 0, 0);
+            sv.setPadding(0, 0, 0, bottom);
+            return i;
+        });
+
+        LinearLayout inner = new LinearLayout(this);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        inner.setPadding(dp(14), dp(14), dp(14), 0);
+        box.addView(inner, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView title = G.tv(this, com.r3.common.Loc.t("Top Supporters"), 21, 0xFFFFFFFF);
         title.setTypeface(com.r3.common.Loc.bold());
         title.setGravity(Gravity.CENTER);
-        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        head.addView(new View(this), new LinearLayout.LayoutParams(dp(44), dp(1)));
-        box.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        inner.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         TextView sub = G.tv(this, com.r3.common.Loc.t("The people who helped the app keep going"), 13, 0x99000000);
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, dp(6), 0, dp(2));
-        box.addView(sub);
+        inner.addView(sub);
 
         listHost = new LinearLayout(this);
         listHost.setOrientation(LinearLayout.VERTICAL);
         listHost.setPadding(0, dp(10), 0, 0);
-        box.addView(listHost, new LinearLayout.LayoutParams(-1, -2));
+        inner.addView(listHost, new LinearLayout.LayoutParams(-1, -2));
 
-        box.addView(T.section(this, com.r3.common.Loc.t("Want to support me?")));
+        inner.addView(T.section(this, com.r3.common.Loc.t("Want to support me?")));
         LinearLayout pay = T.group(this);
         T.add(this, pay, payRow(true, "Vodafone Cash", "0102 579 6968"));
         T.add(this, pay, payRow(false, "InstaPay", "0102 579 6968"));
-        box.addView(pay);
+        inner.addView(pay);
 
         TextView hint = G.tv(this, com.r3.common.Loc.t("One number for both - tap Copy and it is on your clipboard"), 11, 0x99000000);
         hint.setPadding(dp(6), dp(8), dp(6), 0);
-        box.addView(hint);
+        inner.addView(hint);
 
         root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
@@ -167,32 +208,16 @@ public class SupportersActivity extends Activity {
         row.setBackground(card(tier, calm));
         row.setPadding(dp(12), dp(tier == 0 ? 15 : 12), dp(14), dp(tier == 0 ? 15 : 12));
 
-        TextView rank = G.tv(this, String.valueOf(tier + 1), tier == 0 ? 15 : 14, 0xFFFFFFFF);
-        rank.setTypeface(com.r3.common.Loc.bold());
-        rank.setGravity(Gravity.CENTER);
-        rank.setTextColor(TIER_INK[tier]);
-        rank.setBackground(medal(tier));
-        int side = dp(tier == 0 ? 34 : 30);
-        row.addView(rank, new LinearLayout.LayoutParams(side, side));
+        ImageView badge = new ImageView(this);
+        badge.setImageResource(TIER_BADGE[tier]);
+        badge.setAdjustViewBounds(true);
+        badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        row.addView(badge, new LinearLayout.LayoutParams(dp(tier == 0 ? 30 : 27), -2));
 
         TextView nm = G.tv(this, e.name, tier == 0 ? 17 : 16, 0xFFFFFFFF);
         nm.setTypeface(com.r3.common.Loc.bold());
         nm.setPadding(dp(12), 0, dp(6), 0);
         row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        // Only first place wears the badge; second and third are told apart by the medal alone.
-        if (tier == 0) {
-            TextView vip = G.tv(this, "VIP", 9, TIER_INK[0]);
-            vip.setTypeface(com.r3.common.Loc.bold());
-            vip.setLetterSpacing(0.10f);
-            vip.setGravity(Gravity.CENTER);
-            vip.setTextColor(TIER_INK[0]);
-            vip.setBackground(G.round(this, 6, TIER_PILL[0]));
-            vip.setPadding(dp(6), dp(2), dp(6), dp(2));
-            LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(-2, -2);
-            vl.rightMargin = dp(8);
-            row.addView(vip, vl);
-        }
 
         if (e.amount > 0) {
             TextView amt = G.tv(this, e.amount + com.r3.common.Loc.t(" EGP"), 13, TIER_INK[tier]);
@@ -234,33 +259,6 @@ public class SupportersActivity extends Activity {
         g.setColor(calm ? TIER_FILL[tier] : alpha(TIER_LINE[tier], 0x33));
         g.setCornerRadius(dp(18));
         g.setStroke(dp(1), alpha(TIER_LINE[tier], calm ? 0x80 : 0x66));
-        return g;
-    }
-
-    /** The medal: a circle for first, a rounded square for second, a hexagon for third. */
-    private Drawable medal(int tier) {
-        int fill = TIER_MEDAL[tier];
-        if (tier == 2) {
-            Path p = new Path();
-            for (int i = 0; i < 6; i++) {
-                double a = Math.toRadians(60 * i - 90);
-                float x = 50f + 50f * (float) Math.cos(a);
-                float y = 50f + 50f * (float) Math.sin(a);
-                if (i == 0) p.moveTo(x, y); else p.lineTo(x, y);
-            }
-            p.close();
-            ShapeDrawable sd = new ShapeDrawable(new PathShape(p, 100f, 100f));
-            sd.getPaint().setColor(fill);
-            sd.getPaint().setStyle(Paint.Style.FILL);
-            return sd;
-        }
-        GradientDrawable g = new GradientDrawable();
-        if (tier == 0) {
-            g.setShape(GradientDrawable.OVAL);
-        } else {
-            g.setCornerRadius(dp(9));
-        }
-        g.setColor(fill);
         return g;
     }
 
