@@ -111,12 +111,15 @@ public class FeedbackPreview {
             pillRow.setBackground(G.round(a, 16, G.calm(a) ? 0x0F000000 : 0x33000000));
             String[] kinds = {Loc.t("Suggestion"), Loc.t("Complaint"), Loc.t("Question")};
             for (int i = 0; i < kinds.length; i++) {
-                TextView p = G.tv(a, kinds[i], 14, 0xFFFFFFFF);
+                TextView p = new TextView(a);
+                p.setText(kinds[i]);
+                p.setTextSize(14);
+                p.setTextColor(i == kindSel ? 0xFFFFFFFF : (G.calm(a) ? 0xFF1B1B1B : 0xFFFFFFFF));
                 p.setGravity(Gravity.CENTER);
                 p.setSingleLine(true);
                 p.setTypeface(i == kindSel ? Loc.bold() : Loc.regular());
                 p.setPadding(dp(a, 4), dp(a, 12), dp(a, 4), dp(a, 12));
-                if (i == kindSel) { p.setBackground(G.round(a, 13, T.accent(a))); T.onAccent(p); }
+                if (i == kindSel) p.setBackground(G.round(a, 13, T.accent(a)));
                 pillRow.addView(p, new LinearLayout.LayoutParams(0, -2, 1f));
             }
             kindCard.addView(pillRow, new LinearLayout.LayoutParams(-1, -2));
@@ -135,8 +138,19 @@ public class FeedbackPreview {
             body.setGravity(Gravity.TOP | Gravity.START);
             body.setPadding(dp(a, 14), dp(a, 12), dp(a, 14), dp(a, 4));
             card.addView(body, new LinearLayout.LayoutParams(-1, -2));
-            TextView count = G.tv(a, "0 / 1000", 11, 0x99000000);
+            String sample = Loc.t("The keypad is hard to read in the sun.");
+            body.setText(sample);
+            TextView count = G.tv(a, sample.length() + " / 1000", 11, 0x99000000);
+            count.setTextDirection(View.TEXT_DIRECTION_LTR);
             count.setGravity(Gravity.END);
+            // live: the number follows the text as it is typed, never only on send
+            body.addTextChangedListener(new android.text.TextWatcher() {
+                public void beforeTextChanged(CharSequence x, int i, int j, int k) {}
+                public void onTextChanged(CharSequence x, int i, int j, int k) {
+                    count.setText(x.length() + " / 1000");
+                }
+                public void afterTextChanged(android.text.Editable x) {}
+            });
             count.setPadding(dp(a, 14), 0, dp(a, 14), dp(a, 10));
             card.addView(count, new LinearLayout.LayoutParams(-1, -2));
             box.addView(card);

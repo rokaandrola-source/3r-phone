@@ -84,3 +84,21 @@ return out({error:'bad'});
 function resetStats(){P().deleteProperty('installs');P().deleteProperty('users');P().deleteProperty('opens');P().deleteProperty('devicever');P().deleteProperty('versions');P().deleteProperty('seen');Logger.log('stats reset');}
 /** Logs the dashboard numbers as the admin app receives them. */
 function debugStats(){Logger.log(doGet({parameter:{stats:1,key:P().getProperty('ADMIN_KEY')}}).getContent());}
+
+/**
+ * Editor-only: asks Google for the Drive permission the feedback pictures need, and creates the
+ * folder they go into. Run it once from the editor; the web app itself never calls it.
+ */
+function authorizeDrive() {
+  var p = P();
+  var id = p.getProperty('FEEDBACK_FOLDER');
+  var f = null;
+  if (id) { try { f = DriveApp.getFolderById(id); } catch (e) { f = null; } }
+  if (!f) {
+    var it = DriveApp.getFoldersByName('3R Feedback');
+    f = it.hasNext() ? it.next() : DriveApp.createFolder('3R Feedback');
+    p.setProperty('FEEDBACK_FOLDER', f.getId());
+  }
+  Logger.log('feedback folder: ' + f.getName() + ' (' + f.getId() + ')');
+  return f.getId();
+}
