@@ -1,8 +1,8 @@
 {
-  "versionCode": 4,
-  "versionName": "2027.4",
-  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.0-official/3R_Contacts.apk",
+  "versionCode": 5,
+  "versionName": "2027.5",
+  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.2-official/3R_Contacts.apk",
   "notes": "",
-  "sha256": "6742c692101930f5162ad5299cb045912132b495c80cd5db35f4db4f446f0d5e",
+  "sha256": "7edaf41f8bed40baa25281246bae95232ef6e5399cf33f658d860ab1a33d6dbf",
   "mandatory": false
 }
