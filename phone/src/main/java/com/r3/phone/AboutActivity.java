@@ -33,33 +33,51 @@ public class AboutActivity extends Activity {
     }
 
 
-    private static final String[] LINES_EN = {
-            "Hi, I'm Mohamed.",
-            "I build apps that feel alive.",
-            "Every pixel is a small promise.",
-            "Thanks for choosing 3R Phone."};
-    private static final String[] LINES_AR = {
-            "\u0623\u0647\u0644\u0627\u064b\u060c \u0623\u0646\u0627 \u0645\u062d\u0645\u062f.",
-            "\u0623\u0646\u0627 \u0628\u0628\u0646\u064a \u062a\u0637\u0628\u064a\u0642\u0627\u062a \u062d\u0627\u0633\u0651\u0629 \u0628\u0627\u0644\u062d\u064a\u0627\u0629.",
-            "\u0643\u0644 \u062a\u0641\u0635\u064a\u0644\u0629 \u0641\u064a\u0647\u0627 \u0648\u0639\u062f \u0635\u063a\u064a\u0631.",
-            "\u0634\u0643\u0631\u0627\u064b \u0625\u0646\u0643 \u0627\u062e\u062a\u0631\u062a 3R Phone."};
+    private static final String LINE_EN = "I build custom apps.";
+    private static final String LINE_AR = "\u0623\u0646\u0627 \u0628\u0628\u0646\u064a \u062a\u0637\u0628\u064a\u0642\u0627\u062a \u062e\u0627\u0635\u0629";
 
     private final Handler h = new Handler(Looper.getMainLooper());
-    private TextView typed;
-    private int line = 0, pos = 0, taps = 0;
+    private TextView typed, ghost;
+    private View caret;
+    private int pos = 0, taps = 0;
+    private boolean typedOnce = false;
 
+    private String line() { return com.r3.common.Loc.isAr() ? LINE_AR : LINE_EN; }
+
+    private boolean motionOff() {
+        try {
+            return android.provider.Settings.Global.getFloat(getContentResolver(),
+                    android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+        } catch (Exception e) { return false; }
+    }
+
+    /** Types the tagline once, fast, then holds. The caret stops with the line and fades out. */
     private final Runnable typer = new Runnable() {
         @Override public void run() {
-            String s = com.r3.common.Loc.isAr() ? LINES_AR[line] : LINES_EN[line];
-            if (pos >= s.length()) {
-                h.postDelayed(() -> { pos = 0; line = (line + 1) % LINES_EN.length; typed.setText(""); h.post(typer); }, 1800);
-                return;
-            }
+            String s = line();
+            if (pos >= s.length()) { doneTyping(); return; }
             pos++;
             typed.setText(s.substring(0, pos));
-            h.postDelayed(this, 42);
+            placeCaret(pos);
+            h.postDelayed(this, Math.max(14, 460 / Math.max(1, s.length())));
         }
     };
+
+    private void doneTyping() {
+        if (caret == null) return;
+        caret.animate().cancel();
+        caret.animate().alpha(0f).setDuration(220).start();
+    }
+
+    private void placeCaret(int n) {
+        if (caret == null || typed == null || typed.getWidth() == 0) return;
+        String s = line();
+        float w = typed.getPaint().measureText(s.substring(0, Math.min(n, s.length())));
+        boolean rtl = com.r3.common.Loc.isAr();
+        caret.setX((typed.getWidth() - w) / 2f + (rtl ? 0f : w) - dp(1));
+        caret.setY((typed.getHeight() - caret.getHeight()) / 2f);
+        caret.setAlpha(1f);
+    }
 
     private int dp(float v) { return G.dp(this, v); }
 
@@ -85,7 +103,19 @@ public class AboutActivity extends Activity {
         build(box);
     }
 
-    @Override protected void onResume() { super.onResume(); h.post(typer); }
+    @Override protected void onResume() {
+        super.onResume();
+        if (typedOnce || typed == null) return;
+        typedOnce = true;
+        if (motionOff()) {                       // reduce-motion: the whole line, no typing, no caret
+            typed.setText(line());
+            if (caret != null) caret.setVisibility(View.GONE);
+            return;
+        }
+        typed.setText("");
+        if (caret != null) caret.setVisibility(View.VISIBLE);
+        typed.post(() -> { pos = 0; h.post(typer); });
+    }
     @Override protected void onPause() { h.removeCallbacksAndMessages(null); super.onPause(); }
 
     private void build(LinearLayout box) {
@@ -118,7 +148,7 @@ public class AboutActivity extends Activity {
         LinearLayout hc = new LinearLayout(this);
         hc.setOrientation(LinearLayout.VERTICAL);
         hc.setGravity(Gravity.CENTER_HORIZONTAL);
-        hc.setPadding(dp(20), dp(24), dp(20), dp(24));
+        hc.setPadding(dp(20), dp(50), dp(20), dp(24));
 
         FrameLayout ringWrap = new FrameLayout(this);
         View ring = new View(this);
@@ -140,11 +170,26 @@ public class AboutActivity extends Activity {
         nm.setPadding(0, dp(14), 0, 0);
         hc.addView(nm, new LinearLayout.LayoutParams(-1, -2));
 
+        // the tagline types itself out once on open; an invisible ghost line reserves the final
+        // width so nothing on the card moves while the text grows
+        FrameLayout lineBox = new FrameLayout(this);
+        ghost = G.tv(this, line(), 16, 0xFFE8F1EE);
+        ghost.setAlpha(0f);
+        ghost.setGravity(Gravity.CENTER);
+        ghost.setMinHeight(dp(26));
+        lineBox.addView(ghost, new FrameLayout.LayoutParams(-1, -2));
         typed = G.tv(this, "", 16, 0xFFE0E7FF);
         typed.setTextColor(0xFFE8F1EE);
         typed.setGravity(Gravity.CENTER);
         typed.setMinHeight(dp(26));
-        hc.addView(typed, new LinearLayout.LayoutParams(-1, -2));
+        lineBox.addView(typed, new FrameLayout.LayoutParams(-1, -2));
+        caret = new View(this);
+        caret.setBackgroundColor(0xFFFFFFFF);
+        caret.setVisibility(View.GONE);
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(dp(2), dp(16));
+        clp.gravity = Gravity.TOP | Gravity.START;
+        lineBox.addView(caret, clp);
+        hc.addView(lineBox, new LinearLayout.LayoutParams(-1, -2));
 
         TextView vp = G.tv(this, com.r3.common.Loc.t("3R Phone  \u2022  v") + Edition.versionName(this) + "", 12, 0xFFFFFFFF);
         vp.setTextColor(0xFFFFFFFF);

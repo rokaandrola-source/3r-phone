@@ -103,13 +103,26 @@ public class CalmShots {
             lay(c.get(), decor);
             // the sparkles are a live animation: in a still they land on the name and make it unreadable
             hideEffects(decor);
-            // let the typed greeting finish so the still shows a whole sentence, not one letter
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1600));
+            HeroCard pre = findHero(decor);
+            if (pre != null) pre.setPhase(0.42f);
+            lay(c.get(), decor);
+            // the tagline types itself out once on open: capture it growing, then let it finish
+            for (int i = 0; i < 14; i++) {
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(40));
+                lay(c.get(), decor);
+                saveTypingFrame(c.get(), decor, i);
+            }
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(900));
             lay(c.get(), decor);
             HeroCard card = findHero(decor);
             if (card != null) card.setPhase(0.42f);
             lay(c.get(), decor);
             save(c.get(), decor, "calm-08-about");
+            HeroCard.EMBLEM = 1;               // eagle variant, same card otherwise
+            lay(c.get(), decor);
+            save(c.get(), decor, "calm-08b-about-eagle");
+            HeroCard.EMBLEM = 0;
+            lay(c.get(), decor);
             if (card != null) {
                 for (int i = 0; i < 24; i++) {
                     card.setPhase(i / 24f);
@@ -321,6 +334,18 @@ public class CalmShots {
             }
         }
         return null;
+    }
+
+    private static void saveTypingFrame(Activity a, View decor, int i) throws Exception {
+        int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        decor.draw(new Canvas(bmp));
+        File dir = new File("/tmp/calm/type-frames");
+        dir.mkdirs();
+        File out = new File(dir, String.format("type-%02d.png", i));
+        FileOutputStream fos = new FileOutputStream(out);
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        fos.close();
     }
 
     private static void saveFrame(Activity a, View decor, int i) throws Exception {
