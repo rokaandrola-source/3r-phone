@@ -39,6 +39,9 @@ public class FeedbackActivity extends Activity {
     private int kind = 0;
     private TextView counter;
     private EditText body;
+    private EditText phoneField;
+    private TextView picLabel;
+    private String picB64 = "";
     private FrameLayout host;
 
     private int dp(float v) { return G.dp(this, v); }
@@ -65,6 +68,7 @@ public class FeedbackActivity extends Activity {
         sv.addView(host);
         root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
+        com.r3.common.Feedback.flush(this);   // anything written offline goes out now
         showForm();
     }
 
@@ -139,15 +143,16 @@ public class FeedbackActivity extends Activity {
         prow.setGravity(Gravity.CENTER_VERTICAL);
         prow.setPadding(dp(14), dp(12), dp(14), dp(12));
         prow.addView(T.badge(this, R.drawable.ic_call, 40, 18, G.round(this, 13, 0x1A7EA69B), T.accent(this)));
-        EditText phone = Loc.edit(this);
-        phone.setHint(Loc.t("Mobile number — optional"));
-        phone.setHintTextColor(muted());
-        phone.setTextColor(G.fg(this, 0xFFFFFFFF));
-        phone.setTextSize(15);
-        phone.setBackground(null);
-        phone.setTextDirection(View.TEXT_DIRECTION_LTR);
-        phone.setPadding(dp(12), 0, dp(6), 0);
-        prow.addView(phone, new LinearLayout.LayoutParams(0, -2, 1f));
+        phoneField = Loc.edit(this);
+        phoneField.setHint(Loc.t("Mobile number — optional"));
+        phoneField.setHintTextColor(muted());
+        phoneField.setTextColor(G.fg(this, 0xFFFFFFFF));
+        phoneField.setTextSize(15);
+        phoneField.setBackground(null);
+        phoneField.setTextDirection(View.TEXT_DIRECTION_LTR);
+        phoneField.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
+        phoneField.setPadding(dp(12), 0, dp(6), 0);
+        prow.addView(phoneField, new LinearLayout.LayoutParams(0, -2, 1f));
         T.add(this, ph, prow);
         box.addView(ph);
 
@@ -162,7 +167,9 @@ public class FeedbackActivity extends Activity {
         addT.setTypeface(Loc.bold());
         addT.setPadding(dp(12), 0, 0, 0);
         slot.addView(addT, new LinearLayout.LayoutParams(0, -2, 1f));
-        slot.addView(G.tv(this, Loc.t("Camera or gallery"), 12, muted()));
+        picLabel = G.tv(this, Loc.t("Camera or gallery"), 12, muted());
+        slot.addView(picLabel);
+        slot.setOnClickListener(v -> pickPicture());
         T.add(this, pic, slot);
         box.addView(pic);
 
@@ -172,6 +179,7 @@ public class FeedbackActivity extends Activity {
         send.setPadding(dp(16), dp(15), dp(16), dp(15));
         send.setBackground(G.round(this, 18, T.accent(this)));
         T.onAccent(send);
+        send.setOnClickListener(v -> submit());
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
         sl.topMargin = dp(16);
         box.addView(send, sl);
@@ -180,6 +188,51 @@ public class FeedbackActivity extends Activity {
         fine.setGravity(Gravity.CENTER);
         fine.setPadding(dp(6), dp(10), dp(6), 0);
         box.addView(fine);
+    }
+
+    /** Opens the phone's own picture picker. The picture is shrunk before it is sent. */
+    private void pickPicture() {
+        try {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
+            i.setType("image/*");
+            startActivityForResult(i, 71);
+        } catch (Exception ignored) {}
+    }
+
+    @Override protected void onActivityResult(int req, int res, android.content.Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != 71 || res != RESULT_OK || data == null || data.getData() == null) return;
+        try {
+            android.graphics.Bitmap bm = android.provider.MediaStore.Images.Media
+                    .getBitmap(getContentResolver(), data.getData());
+            picB64 = encode(bm);
+            if (picLabel != null) picLabel.setText(Loc.t("Picture ready"));
+        } catch (Exception ignored) {}
+    }
+
+    /** A picture big enough to read, small enough to send: longest side 1280, JPEG 80. */
+    private static String encode(android.graphics.Bitmap src) {
+        int w = src.getWidth(), h = src.getHeight(), max = 1280;
+        if (w > max || h > max) {
+            float f = Math.min(max / (float) w, max / (float) h);
+            src = android.graphics.Bitmap.createScaledBitmap(src, Math.round(w * f), Math.round(h * f), true);
+        }
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        src.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, out);
+        return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
+    }
+
+    /** Sends what was written, then shows the confirmation. Nothing is asked twice. */
+    private void submit() {
+        String txt = body == null ? "" : body.getText().toString().trim();
+        if (txt.length() < 3) {
+            if (body != null) body.requestFocus();
+            return;
+        }
+        String t = kind == 1 ? "c" : kind == 2 ? "q" : "s";
+        String num = phoneField == null ? "" : phoneField.getText().toString().trim();
+        com.r3.common.Feedback.send(this, t, txt, num, picB64);
+        showSent();
     }
 
     /** The confirmation: a big tick, the kind, the approved sentence, one way back. */

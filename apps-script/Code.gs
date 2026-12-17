@@ -21,7 +21,8 @@ function cfg(){return J('config',{rev:0,updated:0,announce:null,release:null,lin
 function doGet(e){var p=(e&&e.parameter)||{};
 if(p.supporters){return out({supporters:active()});}
 if(p.config){var c=cfg();return out({rev:c.rev,updated:c.updated,announce:c.announce,release:c.release,links:c.links,theme:c.theme,features:c.features,supporters:active()});}
-if(p.stats){var k=P().getProperty('ADMIN_KEY');if(!k||p.key!==k){return out({error:'key'});}
+if(p.stats){if(p.feedback){var kf=P().getProperty('ADMIN_KEY');if(!kf||p.key!==kf){return out({error:'key'});}var ids=J('FB_LIST',[]),items=[];for(var fi=ids.length-1;fi>=0&&items.length<100;fi--){var rr=J('FB:'+ids[fi],null);if(rr){items.push(rr);}}return out({ok:true,items:items});}
+var k=P().getProperty('ADMIN_KEY');if(!k||p.key!==k){return out({error:'key'});}
 var ins=J('installs',{}),u=J('users',{}),o=J('opens',{}),dv=J('devicever',{}),seen=J('seen',{}),t0=Date.now(),mid=new Date();mid.setHours(0,0,0,0);var m0=mid.getTime();
 // Every number below counts devices (one anonymous id), never pings.
 var installs=0,x;for(x in ins){installs++;}
@@ -45,6 +46,13 @@ if(b.kind==='install'){var ins=J('installs',{}),iid=String(b.id||'');if(iid&&!in
 if(b.kind==='open'){var u=J('users',{}),o=J('opens',{}),dv=J('devicever',{}),ins2=J('installs',{});var id=String(b.id||'');if(!id){return out({ok:true});}u[id]=Date.now();var d=day(Date.now());o[d]=(o[d]||0)+1;dv[id]=String(b.v||'?');if(!ins2[id]){ins2[id]=Date.now();S('installs',ins2);}S('users',u);S('opens',o);S('devicever',dv);
 if(b.seen!==undefined&&b.seen!==null){var sn=J('seen',{}),rv=String(b.seen);if(!sn[rv]){sn[rv]={};}sn[rv][id]=Date.now();S('seen',sn);}
 return out({ok:true});}
+if(b.kind==='feedback'){var ft=String(b.text||'').trim();if(ft.length<3){return out({error:'text'});}if(ft.length>1000){ft=ft.slice(0,1000);}
+var fpic='';try{if(b.pic&&b.pic.data){var f0=folder_(),by=Utilities.base64Decode(String(b.pic.data));if(by.length>8*1024*1024){return out({error:'big'});}fpic=f0.createFile(Utilities.newBlob(by,String(b.pic.mime||'image/jpeg'),'fb-'+Date.now()+'.jpg')).getId();}}catch(err){fpic='';}
+var fid='fb'+Date.now()+'-'+Math.floor(Math.random()*1000);
+var rec={id:fid,ts:Date.now(),type:String(b.type||'s'),text:ft,phone:phoneKey(b.phone||''),dev:String(b.id||''),pic:fpic,seen:false};
+P().setProperty('FB:'+fid,JSON.stringify(rec));
+var fl=J('FB_LIST',[]);fl.push(fid);if(fl.length>200){var drop=fl.splice(0,fl.length-200);for(var di=0;di<drop.length;di++){try{P().deleteProperty('FB:'+drop[di]);}catch(err2){}}}S('FB_LIST',fl);
+return out({ok:true,id:fid});}
 var k=P().getProperty('ADMIN_KEY');if(!k||b.key!==k){return out({error:'key'});}
 if(b.kind==='add'&&b.name){var s=J('supp',[]);s.push({name:String(b.name),amount:Number(b.amount)||0,active:true});S('supp',s);return out({ok:true});}
 if(b.kind==='remove'&&b.name){var s2=J('supp',[]);for(var i=0;i<s2.length;i++){if(s2[i].name===String(b.name)){s2[i].active=false;}}S('supp',s2);return out({ok:true});}
@@ -74,6 +82,7 @@ for(var i3=0;i3<a3.length;i3++){if(a3[i3]&&a3[i3].name===nm3&&!a3[i3].phone){a3[
 return out({ok:true,name:nm3,amount:a3[i3].amount||0});}}
 return out({error:'nofind'});}
 if(b.kind==='supremove'){var k4=phoneKey(b.phone),a4=J('supp',[]),i4=byPhone(a4,b.phone);if(i4<0){return out({error:'nofind'});}a4[i4].active=false;S('supp',a4);return out({ok:true});}
+if(b.kind==='fbseen'&&b.id0){var rk='FB:'+String(b.id0),rv2=P().getProperty(rk);if(rv2){var ro=JSON.parse(rv2);ro.seen=true;P().setProperty(rk,JSON.stringify(ro));}return out({ok:true});}
 if(b.kind==='setkey'&&b.new){var nk=String(b.new);if(nk.length<8){return out({error:'short'});}P().setProperty('ADMIN_KEY',nk);return out({ok:true});}
 return out({error:'bad'});
 }finally{try{L.releaseLock();}catch(err){}}}
@@ -89,7 +98,8 @@ function debugStats(){Logger.log(doGet({parameter:{stats:1,key:P().getProperty('
  * Editor-only: asks Google for the Drive permission the feedback pictures need, and creates the
  * folder they go into. Run it once from the editor; the web app itself never calls it.
  */
-function authorizeDrive() {
+/** The Drive folder that holds the pictures people send with feedback. Created on first use. */
+function folder_() {
   var p = P();
   var id = p.getProperty('FEEDBACK_FOLDER');
   var f = null;
@@ -99,6 +109,10 @@ function authorizeDrive() {
     f = it.hasNext() ? it.next() : DriveApp.createFolder('3R Feedback');
     p.setProperty('FEEDBACK_FOLDER', f.getId());
   }
+  return f;
+}
+function authorizeDrive() {
+  var f = folder_();
   Logger.log('feedback folder: ' + f.getName() + ' (' + f.getId() + ')');
   return f.getId();
 }

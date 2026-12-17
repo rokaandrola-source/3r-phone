@@ -1,9 +1,10 @@
 {
-  "versionCode": 2,
-  "versionName": "1.0.1",
-  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.1-official/3R-Phone-1.0.1.apk",
-  "size": 6619022,
-  "sha256": "8ca3686c88bc42b3ec987f933dd890b4f91684284238b80e8021735a2695c6a0",
-  "notes": "اسم المتصل في سجل المكالمات بقى باين على كل ثيم. الصف الفاضي بيعرض الرقم. تنبيه لو صلاحية الجهات مقفولة.",
-  "mandatory": false
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.2-official/3R-Phone-1.0.2.apk",
+  "size": 6614614,
+  "sha256": "75567dcfedabe85853dbc3f8b2bfed146900494c7bb23804b03ed220bec31250",
+  "notes": "الفورم بتاع الاقتراحات والشكاوى جاهز: تكتب، تحط رقمك لو حبيت، تبعت صورة لو حبيت، والرسالة توصلك على طول. النصوص بقت واضحة في الثيم الزجاجي.",
+  "mandatory": false,
+  "url": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.2-official/3R-Phone-1.0.2.apk"
 }
