@@ -13,6 +13,8 @@ final class ArDict {
         m.put("frame", "\u0625\u0637\u0627\u0631");
         m.put("relations", "\u0642\u0631\u0627\u0628\u0629");
         m.put("set", "\u0645\u062a\u0639\u064a\u0651\u0646");
+        m.put(" set", " \u0645\u062a\u0639\u064a\u0651\u0646");
+        m.put("Send anonymous usage count", "\u0625\u0631\u0633\u0627\u0644 \u0625\u062d\u0635\u0627\u0621 \u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0645\u062c\u0647\u0648\u0644");
         m.put("(translation needs internet)", "(\u0627\u0644\u062a\u0631\u062c\u0645\u0629 \u0645\u062d\u062a\u0627\u062c\u0629 \u0646\u062a)");
         m.put("3R Phone - a smarter, prettier phone app by ", "3R Phone - \u062a\u0637\u0628\u064a\u0642 \u0627\u062a\u0635\u0627\u0644 \u0623\u0630\u0643\u0649 \u0648\u0623\u062c\u0645\u0644 \u0645\u0646 \u062a\u0623\u0644\u064a\u0641 ");
         m.put("A new version of 3R Phone is ready.", "\u0646\u0633\u062e\u0629 \u062c\u062f\u064a\u062f\u0629 \u0645\u0646 3R Phone \u062c\u0627\u0647\u0632\u0629.");

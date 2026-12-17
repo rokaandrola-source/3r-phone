@@ -61,19 +61,38 @@ public class CalmShots {
             ActivityController<DialerActivity> ctl = Robolectric.buildActivity(DialerActivity.class).setup();
             DialerActivity a = ctl.get();
             View decor = a.getWindow().getDecorView();
-            click(decor, "لوحة الأرقام"); lay(a, decor); save(a, decor, "calm-01-dialer");
-            java.lang.reflect.Method type = DialerActivity.class.getDeclaredMethod("typeKey", String.class);
-            type.setAccessible(true);
-            for (String d : new String[]{"0", "1", "0", "0", "2", "8", "4"}) type.invoke(a, d);
-            lay(a, decor); save(a, decor, "calm-02-dialer-typed");
-            click(decor, com.r3.common.Loc.t("Recent")); lay(a, decor); save(a, decor, "calm-03-recents");
             java.lang.reflect.Method showTab = DialerActivity.class.getDeclaredMethod("showTab", int.class);
             showTab.setAccessible(true);
-            showTab.invoke(a, 2);                       // the contacts tab
+            java.lang.reflect.Method type = DialerActivity.class.getDeclaredMethod("typeKey", String.class);
+            type.setAccessible(true);
+            showTab.invoke(a, 0);                       // the keypad
+            lay(a, decor); save(a, decor, "calm-01-dialer");
+            for (String d : new String[]{"0", "1", "0", "0", "0", "0", "0", "0", "0", "0", "0"}) type.invoke(a, d);
+            lay(a, decor); save(a, decor, "calm-02-dialer-typed");
+            showTab.invoke(a, 1);                       // recents
             org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            lay(a, decor); save(a, decor, "calm-03-recents");
+            // fill the contacts cache directly: the app's loader runs on a background executor that
+            // never settles under Robolectric, so the list would sit on "loading" forever
+            ContactsCache.all.clear();
+            String[][] people = {{"أحمد محمود", "01000000001"}, {"منى سيد", "01000000002"},
+                    {"Karim Adel", "01000000003"}, {"سارة فؤاد", "01000000004"},
+                    {"Omar Hassan", "01000000005"}, {"نورهان علي", "01000000006"}};
+            for (int i = 0; i < people.length; i++) {
+                ContactsCache.C c = new ContactsCache.C();
+                c.name = people[i][0]; c.number = people[i][1]; c.digits = people[i][1];
+                c.t9 = people[i][1]; c.id = i + 1; c.lookup = "lookup" + i;
+                ContactsCache.all.add(c);
+            }
+            ContactsCache.loaded = true;
+            showTab.invoke(a, 2);                       // the contacts tab
+            for (int k = 0; k < 8; k++) {
+                Thread.sleep(150);
+                org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            }
             lay(a, decor);
             save(a, decor, "calm-03b-contacts");
-        } catch (Throwable t) { System.out.println("CALM FAIL dialer: " + t); }
+        } catch (java.lang.reflect.InvocationTargetException t) { System.out.println("CALM FAIL dialer: " + t.getCause()); } catch (Throwable t) { System.out.println("CALM FAIL dialer: " + t); }
     }
 
     private void about() {
@@ -145,12 +164,12 @@ public class CalmShots {
             lay(c.get(), decor); save(c.get(), decor, "calm-04-settings");
             View sv = scrollable(decor);
             if (sv != null) {
-                sv.scrollTo(0, (int) (sv.getHeight() * 1.6f));
-                lay(c.get(), decor);
-                save(c.get(), decor, "calm-05-settings-support");
-                sv.scrollTo(0, sv.getHeight() * 3);
-                lay(c.get(), decor);
-                save(c.get(), decor, "calm-05b-settings-about");
+                float[] spots = {2.2f, 3.0f, 3.8f, 4.6f};
+                for (int i = 0; i < spots.length; i++) {
+                    sv.scrollTo(0, (int) (sv.getHeight() * spots[i]));
+                    lay(c.get(), decor);
+                    save(c.get(), decor, "calm-05-scroll" + (i + 1));
+                }
             }
         } catch (Throwable t) { System.out.println("CALM FAIL settings: " + t); }
     }

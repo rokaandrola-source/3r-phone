@@ -534,7 +534,7 @@ public class DialerActivity extends Activity {
         call.setLayoutParams(new LinearLayout.LayoutParams(lp));
         fireOnDown(call, this::placeFromKeypad);
         last.addView(call);
-        View del = T.badge(this, R.drawable.ic_backspace, 78, 28, null, 0xFFFFFFFF);
+        View del = T.badge(this, R.drawable.ic_backspace, 78, 26, T.card(this, 40), 0xFF1C1C1E);
         del.setLayoutParams(new LinearLayout.LayoutParams(lp));
         del.setOnClickListener(v -> backspace());
         del.setOnLongClickListener(v -> { display.setText(""); return true; });
@@ -860,7 +860,7 @@ public class DialerActivity extends Activity {
         h.when = G.tv(this, "", 11, 0xB3FFFFFF);
         h.when.setPadding(0, 0, dp(8), 0);
         if (withTime) row.addView(h.when);
-        h.call = T.badge(this, R.drawable.ic_call, 36, 18, G.circle(0xFF30D158), 0xFFFFFFFF);
+        h.call = T.badge(this, R.drawable.ic_call, 36, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF);
         row.addView(h.call);
         h.row = row;
         h.sw = new SwipeRow(this, row);
@@ -871,7 +871,7 @@ public class DialerActivity extends Activity {
     /** Swipe a name right / left: one direction calls, the other writes a message (swap in settings). */
     private void configSwipe(RowH h, final String number) {
         final boolean rightCall = sp.getInt("swipeRight", 0) == 0;
-        int callCol = 0xFF30D158, smsCol = T.accent(this);
+        int callCol = G.callGreen(this), smsCol = T.accent(this);
         if (rightCall) h.sw.setActions(R.drawable.ic_call, callCol, R.drawable.ic_sms, smsCol);
         else h.sw.setActions(R.drawable.ic_sms, smsCol, R.drawable.ic_call, callCol);
         h.sw.setListener(right -> { if (right == rightCall) Dial.call(this, number); else Dial.sms(this, number); });
@@ -962,7 +962,7 @@ public class DialerActivity extends Activity {
             h.av.setRelation(Relations.of(DialerActivity.this, r.id, r.number));
             if (missed) h.av.setBadge(R.drawable.ic_missed, 0xFFFF453A);
             else if (r.type == CallLog.Calls.OUTGOING_TYPE) h.av.setBadge(R.drawable.ic_out, T.accent(DialerActivity.this));
-            else h.av.setBadge(R.drawable.ic_in, 0xFF30D158);
+            else h.av.setBadge(R.drawable.ic_in, G.callGreen(DialerActivity.this));
             h.nm.setText((r.name.isEmpty() ? (r.number.isEmpty() ? com.r3.common.Loc.t("Unknown") : r.number) : r.name) + (r.count > 1 ? "  (" + r.count + ")" : ""));
             h.nm.setTextColor(missed ? 0xFFFF7B72 : 0xFFFFFFFF);
             String kind = r.type == CallLog.Calls.OUTGOING_TYPE ? com.r3.common.Loc.t("Outgoing") : missed ? com.r3.common.Loc.t("Missed") : com.r3.common.Loc.t("Incoming");
