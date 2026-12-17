@@ -6,8 +6,8 @@ android {
         applicationId 'com.r3.contacts'
         minSdk 26
         targetSdk 36
-        versionCode 4
-        versionName '2027.4'
+        versionCode 5
+        versionName '2027.5'
     }
     signingConfigs {
         r3 {
