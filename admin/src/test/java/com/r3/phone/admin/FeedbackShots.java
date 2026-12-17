@@ -30,13 +30,22 @@ public class FeedbackShots {
             + "\"text\":\"النت بيقطع كل شوية والكول بيتهنج قبل ما أرد، جربت أعيد تشغيل الموبايل ونفس الحكاية.\","
             + "\"phone\":\"01009998888\",\"pic\":\"\",\"seen\":false},"
             + "{\"id\":\"fb2\",\"type\":\"s\",\"ts\":1797490000000,"
-            + "\"text\":\"ياريت تضيفوا تسجيل المكالمات، ده أهم حاجة ناقصة.\",\"phone\":\"\",\"pic\":\"\",\"seen\":true}]}";
+            + "\"text\":\"ياريت تضيفوا تسجيل المكالمات، ده أهم حاجة ناقصة.\",\"phone\":\"\",\"pic\":\"\",\"seen\":true},"
+            + "{\"id\":\"fb3\",\"type\":\"q\",\"ts\":1797480000000,"
+            + "\"text\":\"فيه صورتين مرفقين بالرسالة دي\",\"phone\":\"01001112222\","
+            + "\"pics\":[\"p1\",\"p2\"],\"seen\":false}]}";
 
     @Test public void messagesTab() throws Exception {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         a.getSharedPreferences("admin", 0).edit().putString("key", "x").apply();
         openMessagesTab(a);
+        // the tab's own fetch has to settle first, or it overwrites what the test puts in
+        Thread.sleep(2500);
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         a.showFeedbackForTest(TWO);
+        // then let the picture fetch fail, so the card shows what a missing picture looks like
+        Thread.sleep(2500);
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         shoot(a, "admin-feedback-two.png");
     }
 

@@ -103,10 +103,15 @@ public class MainActivity extends Activity {
 
         bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackgroundColor(A.theme.surface);
-        bar.setElevation(A.dp(this, 6));
-        bar.setPadding(0, A.dp(this, 10), 0, A.dp(this, 12));
-        root.addView(bar);
+        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        bar.setBackground(A.round(this, A.theme.surface, 26, A.theme.border, A.theme.borderWidth));
+        bar.setElevation(A.dp(this, 10));
+        bar.setPadding(A.dp(this, 6), A.dp(this, 7), A.dp(this, 6), A.dp(this, 7));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
+        blp.leftMargin = A.dp(this, 12);
+        blp.rightMargin = A.dp(this, 12);
+        blp.bottomMargin = A.dp(this, 10);
+        root.addView(bar, blp);
 
         // Android 15+ draws edge to edge, so the app pads itself around the system bars.
         root.setOnApplyWindowInsetsListener((v, ins) -> {
@@ -118,24 +123,66 @@ public class MainActivity extends Activity {
         return root;
     }
 
+    private static final String[] TAB_NAMES = {"تحكم", "نشر", "داعمين", "رسائل"};
+    private static final String[] TAB_TITLES = {"لوحة تحكم 3R", "النشر", "الداعمين", "الشكاوى والاقتراحات"};
+    private static final int[] TAB_ICONS = {R.drawable.ic_tab_home, R.drawable.ic_tab_publish,
+            R.drawable.ic_tab_people, R.drawable.ic_tab_msgs};
+    private static final int[] TAB_ICONS_ON = {R.drawable.ic_tab_home_on, R.drawable.ic_tab_publish_on,
+            R.drawable.ic_tab_people_on, R.drawable.ic_tab_msgs_on};
+    private static final int INK_OFF = 0xFF9A9A94;
+
     private void drawBar() {
         bar.removeAllViews();
-        String[] names = {"تحكم", "نشر", "داعمين", "رسائل"};
-        for (int i = 0; i < names.length; i++) {
+        for (int i = 0; i < TAB_NAMES.length; i++) {
             final int idx = i;
-            TextView t = A.tv(this, names[i], 13, i == tab ? A.theme.accent : A.theme.textMuted, i == tab);
-            t.setGravity(Gravity.CENTER);
-            t.setOnClickListener(v -> select(idx));
-            bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+            boolean on = i == tab;
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(android.view.Gravity.CENTER);
+            item.setPadding(0, A.dp(this, 7), 0, A.dp(this, 6));
+            if (on) item.setBackground(A.round(this, A.theme.pillBg, 18, 0x00000000, 0));
+
+            android.widget.ImageView icon = new android.widget.ImageView(this);
+            icon.setImageResource(on ? TAB_ICONS_ON[i] : TAB_ICONS[i]);
+            icon.setColorFilter(on ? A.theme.accent : INK_OFF);
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(A.dp(this, 23), A.dp(this, 23));
+            item.addView(icon, ip);
+
+            TextView label = A.tv(this, TAB_NAMES[i], 10.5f, on ? A.theme.accent : INK_OFF, on);
+            label.setGravity(android.view.Gravity.CENTER);
+            label.setSingleLine(true);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.topMargin = A.dp(this, 3);
+            item.addView(label, lp);
+
+            item.setOnClickListener(v -> select(idx));
+            bar.addView(item, new LinearLayout.LayoutParams(0, -2, 1f));
+            if (on) lift(item);
         }
+    }
+
+    /** A short lift on the tab that just took over, so the eye follows the change. */
+    private void lift(View v) {
+        v.setAlpha(0.55f);
+        v.setScaleX(0.94f);
+        v.setScaleY(0.94f);
+        v.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160).start();
+    }
+
+    /** Test hook: puts a tab in front without loading anything from the network. */
+    void publishForTest() { showPublish(); }
+
+    void barForTest(int i) {
+        tab = Math.max(0, Math.min(TAB_TITLES.length - 1, i));
+        if (headTitle != null) headTitle.setText(TAB_TITLES[tab]);
+        drawBar();
     }
 
     private void select(int i) {
         tab = i;
-        if (headTitle != null) {
-            String[] titles = {"لوحة تحكم 3R", "النشر", "الداعمين", "الشكاوى والاقتراحات"};
-            headTitle.setText(titles[Math.max(0, Math.min(titles.length - 1, i))]);
-        }
+        if (headTitle != null)
+            headTitle.setText(TAB_TITLES[Math.max(0, Math.min(TAB_TITLES.length - 1, i))]);
         drawBar();
         if (i == 0) loadStats();
         else if (i == 1) showPublish();
@@ -339,6 +386,18 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** One picture from the server, decoded; null when it is missing or the call fails. */
+    private static android.graphics.Bitmap fetchPic(String id, String key) {
+        try {
+            String r = Api.get("?fbpic=" + enc(id) + "&key=" + enc(key));
+            JSONObject o = new JSONObject(r);
+            String data = o.optString("data", "");
+            if (data.isEmpty()) return null;
+            byte[] by = android.util.Base64.decode(data, android.util.Base64.DEFAULT);
+            return android.graphics.BitmapFactory.decodeByteArray(by, 0, by.length);
+        } catch (Exception e) { return null; }
+    }
+
     private static String kindName(String t) {
         if ("c".equals(t)) return "شكوى";
         if ("q".equals(t)) return "استفسار";
@@ -389,25 +448,33 @@ public class MainActivity extends Activity {
             c.addView(r);
         }
 
-        final String pic = it.optString("pic", "");
-        if (!pic.isEmpty()) {
+        final java.util.List<String> pics = new java.util.ArrayList<>();
+        org.json.JSONArray pa = it.optJSONArray("pics");
+        if (pa != null) for (int pi = 0; pi < pa.length(); pi++) { String s0 = pa.optString(pi, ""); if (!s0.isEmpty()) pics.add(s0); }
+        if (pics.isEmpty()) { String one = it.optString("pic", ""); if (!one.isEmpty()) pics.add(one); }
+        if (!pics.isEmpty()) {
+            final String[] picIds = pics.toArray(new String[0]);
             final android.widget.ImageView img = new android.widget.ImageView(this);
             img.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
             img.setClipToOutline(true);
             img.setBackground(A.round(this, A.theme.pillBg, 14, A.theme.border, A.theme.borderWidth));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, A.dp(this, 160));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, A.dp(this, 180));
             lp.topMargin = A.dp(this, 10);
             c.addView(img, lp);
+            // a picture that will not load says so, instead of sitting there as an empty box
+            final TextView missed = A.label(this, "بيحمّل الصورة…");
+            c.addView(missed);
+            img.setOnClickListener(v -> PhotoViewerActivity.show(this, picIds, 0, key));
             new Thread(() -> {
-                final String r = Api.get("?fbpic=" + enc(pic) + "&key=" + enc(key));
+                final android.graphics.Bitmap bmp = fetchPic(picIds[0], key);
                 runOnUiThread(() -> {
-                    try {
-                        JSONObject po = new JSONObject(r);
-                        byte[] by = android.util.Base64.decode(po.optString("data", ""), android.util.Base64.DEFAULT);
-                        img.setImageBitmap(android.graphics.BitmapFactory.decodeByteArray(by, 0, by.length));
-                    } catch (Exception ignored) {}
+                    if (bmp != null) img.setImageBitmap(bmp);
+                    else { img.setVisibility(android.view.View.GONE); missed.setText("الصورة مش متاحة"); }
                 });
             }).start();
+            c.addView(A.label(this, picIds.length > 1
+                    ? picIds.length + " صور · دوس عليها تكبّرها"
+                    : "دوس على الصورة تكبّرها"));
         }
 
         if (!seen) {
