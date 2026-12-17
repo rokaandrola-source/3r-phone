@@ -171,4 +171,53 @@ public class MissedCallTest {
         assertFalse("no floating permission", CallOverlay.capsuleWanted(false, true, false, false, true, false));
         assertFalse("the user turned the bubble off", CallOverlay.capsuleWanted(false, true, false, true, false, false));
     }
+
+    /**
+     * The reported case: a call rings while he is on the Home screen, so nothing of the app is
+     * visible. It must stay answerable while ringing, and if nobody answers it must land in the log
+     * with a call-back entry instead of disappearing.
+     */
+    @Test public void aCallRingingWhileHeIsOnTheHomeScreenEndsUpInTheLog() {
+        GlassInCallService.calls.clear();                       // no ringing call left over from an earlier test
+        GlassInCallService.current = null;
+        long started = System.currentTimeMillis() - 5000L;
+        android.telecom.Call call = org.mockito.Mockito.mock(android.telecom.Call.class);
+        android.telecom.Call.Details d = org.mockito.Mockito.mock(android.telecom.Call.Details.class);
+        org.mockito.Mockito.when(call.getState()).thenReturn(android.telecom.Call.STATE_RINGING);
+        org.mockito.Mockito.when(call.getDetails()).thenReturn(d);
+        org.mockito.Mockito.when(d.getHandle()).thenReturn(Uri.fromParts("tel", "01555998877", null));
+        org.mockito.Mockito.when(d.getCreationTimeMillis()).thenReturn(started);
+        org.robolectric.android.controller.ServiceController<GlassInCallService> sc =
+                Robolectric.buildService(GlassInCallService.class).create();
+        GlassInCallService svc = sc.get();
+        svc.onCallAdded(call);                                  // rings with no app screen in front
+
+        Notification ringing = snm.getNotification(MissedCalls.NID);
+        assertNotNull("a ringing call with nothing on screen left no way to answer", ringing);
+        assertTrue((ringing.flags & Notification.FLAG_ONGOING_EVENT) != 0);
+
+        org.mockito.Mockito.when(call.getState()).thenReturn(android.telecom.Call.STATE_DISCONNECTED);
+        org.mockito.Mockito.when(d.getDisconnectCause()).thenReturn(new DisconnectCause(DisconnectCause.MISSED));
+        org.junit.Assert.assertEquals("the service must know the number", "01555998877", GlassInCallService.numberOf(call));
+        svc.onCallRemoved(call);                                // nobody answered
+
+        // The shade may hold both entries; what matters is that a missed one naming the number exists.
+        Notification missed = null;
+        for (Notification n : snm.getAllNotifications()) {
+            CharSequence t = n.extras.getCharSequence(Notification.EXTRA_TEXT);
+            if (t != null && t.toString().contains("01555998877")) missed = n;
+        }
+        StringBuilder all = new StringBuilder();
+        for (Notification n2 : snm.getAllNotifications()) {
+            all.append("[").append(n2.extras.getCharSequence(Notification.EXTRA_TITLE)).append(" / ")
+               .append(n2.extras.getCharSequence(Notification.EXTRA_TEXT)).append("] ");
+        }
+        assertNotNull("no missed entry naming the number after the call went away; shade holds: " + all, missed);
+        boolean inLog = CallRules.isRepeat(ctx, "01555998877");
+        CharSequence txt = missed.extras.getCharSequence(Notification.EXTRA_TEXT);
+        assertTrue("the missed call must be in the app's log", inLog);
+        assertNotNull(missed.actions);
+        assertEquals("Call back", missed.actions[0].title.toString());
+        assertTrue("the missed call must be in the app's log", CallRules.isRepeat(ctx, "01555998877"));
+    }
 }
