@@ -24,7 +24,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.r3.common.G;
-import com.r3.common.Updater;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -279,7 +278,7 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, ab, T.row(this, R.drawable.ic_info, 0xFF0A84FF, com.r3.common.Loc.t("About & developer"), "", () -> startActivity(new Intent(this, AboutActivity.class))));
         if (!BuildConfig.STORE_BUILD)   // the store version updates through the store only
             T.add(this, ab, T.row(this, R.drawable.ic_download, G.callGreen(this), com.r3.common.Loc.t("Check for updates"),
-                "v" + Updater.versionName(this), () -> UpdateUi.check(this, true)));
+                "v" + Edition.versionName(this), () -> Edition.openUpdateScreen(this)));
         box.addView(ab);
     }
 
@@ -460,7 +459,7 @@ public class PhoneSettingsActivity extends Activity {
 
     private void askDefault() {
         try {
-            if (Build.VERSION.SDK_INT >= 29) startActivityForResult(getSystemService(RoleManager.class).createRequestRoleIntent(RoleManager.ROLE_DIALER), 5);
+            if (android.os.Build.VERSION.SDK_INT >= 29) startActivityForResult(getSystemService(RoleManager.class).createRequestRoleIntent(RoleManager.ROLE_DIALER), 5);
             else startActivityForResult(new Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER)
                     .putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, getPackageName()), 5);
         } catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("Unavailable"), Toast.LENGTH_SHORT).show(); }

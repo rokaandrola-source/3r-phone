@@ -48,6 +48,7 @@ public class CalmShots {
         settings();
         inCall();
         incoming();
+        consent();
     }
 
     private void dialer() {
@@ -103,9 +104,19 @@ public class CalmShots {
             // the sparkles are a live animation: in a still they land on the name and make it unreadable
             hideEffects(decor);
             // let the typed greeting finish so the still shows a whole sentence, not one letter
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1200));
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1600));
+            lay(c.get(), decor);
+            HeroCard card = findHero(decor);
+            if (card != null) card.setPhase(0.42f);
             lay(c.get(), decor);
             save(c.get(), decor, "calm-08-about");
+            if (card != null) {
+                for (int i = 0; i < 24; i++) {
+                    card.setPhase(i / 24f);
+                    lay(c.get(), decor);
+                    saveFrame(c.get(), decor, i);
+                }
+            }
         } catch (Throwable t) { System.out.println("SCREEN FAIL about: " + t); }
     }
 
@@ -263,6 +274,65 @@ public class CalmShots {
             }
         }
         return null;
+    }
+
+
+    /** The one-time consent screen for «رن تاني», drawn over the contact it belongs to. */
+    private void consent() {
+        try {
+            RuntimeEnvironment.setQualifiers(Q); calm();
+            RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0).edit().remove("ringConsent").apply();
+            android.content.Intent in = new android.content.Intent(RuntimeEnvironment.getApplication(), ProfileActivity.class)
+                    .putExtra("number", "01000000000").putExtra("name", "\u0631\u0642\u0645 \u062a\u062c\u0631\u064a\u0628\u064a");
+            ActivityController<ProfileActivity> c = Robolectric.buildActivity(ProfileActivity.class, in).setup();
+            ProfileActivity a = c.get();
+            View decor = a.getWindow().getDecorView();
+            lay(a, decor);
+            Consent.askRing(a, () -> {}, () -> {});
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            android.app.Dialog d = org.robolectric.shadows.ShadowAlertDialog.getLatestDialog();
+            if (d == null) { System.out.println("CALM FAIL consent: no dialog"); return; }
+            View dv = d.getWindow().getDecorView();
+            int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;
+            dv.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            dv.layout(0, 0, w, h);
+            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas cv = new Canvas(bmp);
+            decor.draw(cv);
+            cv.drawColor(0x66000000);
+            dv.draw(cv);
+            File out = new File("/tmp/calm/calm-12-consent.png");
+            FileOutputStream fos = new FileOutputStream(out);
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+            fos.close();
+            System.out.println("SHOT calm-12-consent");
+        } catch (Throwable t) { System.out.println("CALM FAIL consent: " + t); }
+    }
+
+
+    private static HeroCard findHero(View v) {
+        if (v instanceof HeroCard) return (HeroCard) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                HeroCard h = findHero(g.getChildAt(i));
+                if (h != null) return h;
+            }
+        }
+        return null;
+    }
+
+    private static void saveFrame(Activity a, View decor, int i) throws Exception {
+        int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        decor.draw(new Canvas(bmp));
+        File dir = new File("/tmp/calm/hero-frames");
+        dir.mkdirs();
+        File out = new File(dir, String.format("frame-%02d.png", i));
+        FileOutputStream fos = new FileOutputStream(out);
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        fos.close();
     }
 
     private static void lay(Activity a, View decor) {

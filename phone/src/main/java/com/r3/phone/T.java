@@ -22,7 +22,7 @@ import com.r3.common.G;
 public final class T {
     public interface IntCb { void on(int v); }
 
-    public static final int[] ACCENTS = {0xFF0A84FF, 0xFF30D158, 0xFFFF375F, 0xFFFF9F0A, 0xFFBF5AF2, 0xFF64D2FF, 0xFF5E8574};
+    public static final int[] ACCENTS = {0xFF0A84FF, 0xFF30D158, 0xFFFF375F, 0xFFFF9F0A, 0xFFBF5AF2, 0xFF64D2FF, 0xFF7EA69B};
     /** Sage, the calm look's own accent: the last dot. */
     public static final int SAGE = 6;
     public static final String[] ACCENT_NAMES = {com.r3.common.Loc.t("Blue"), com.r3.common.Loc.t("Green"), com.r3.common.Loc.t("Pink"), com.r3.common.Loc.t("Orange"), com.r3.common.Loc.t("Purple"), com.r3.common.Loc.t("Cyan"), com.r3.common.Loc.t("Sage")};
@@ -82,6 +82,21 @@ public final class T {
     }
 
     public static void root(Context c, View v) { v.setBackgroundColor(overlay(c)); }
+
+
+    /** On the accent fill every mark is white: the calm look's ink mapping is skipped for these. */
+    public static View onAccent(View v) {
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View ch = g.getChildAt(i);
+                if (ch instanceof ImageView) ((ImageView) ch).setColorFilter(0xFFFFFFFF);
+                else if (ch instanceof android.widget.TextView) ((android.widget.TextView) ch).setTextColor(0xFFFFFFFF);
+                else onAccent(ch);
+            }
+        }
+        return v;
+    }
 
     public static ImageView icon(Context c, int res, int sizeDp, int color) {
         ImageView iv = new ImageView(c);

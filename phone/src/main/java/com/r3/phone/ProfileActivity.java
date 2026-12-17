@@ -230,7 +230,7 @@ public class ProfileActivity extends Activity {
         LinearLayout acts = new LinearLayout(this);
         acts.setPadding(0, dp(18), 0, dp(4));
         boolean fav = known && in.starred;
-        acts.addView(action(R.drawable.ic_call, com.r3.common.Loc.t("Call"), G.green(this, 28), () -> Dial.call(this, in.number)));
+        acts.addView(action(R.drawable.ic_call, com.r3.common.Loc.t("Call"), G.green(this, 28), true, () -> Dial.call(this, in.number)));
         acts.addView(action(R.drawable.ic_sms, com.r3.common.Loc.t("Message"), T.accentBg(this, 28), () -> Dial.sms(this, in.number)));
         acts.addView(action(R.drawable.ic_share, com.r3.common.Loc.t("Share"), T.card(this, 28), () -> {
             Intent i = new Intent(Intent.ACTION_SEND).setType(com.r3.common.Loc.t("text/plain"))
@@ -294,12 +294,12 @@ public class ProfileActivity extends Activity {
         box.addView(T.section(this, com.r3.common.Loc.t("Relationship")));
         LinearLayout relg = T.group(this);
         Relations.R cur = Relations.of(this, in.id, in.number);
-        T.add(this, relg, T.row(this, R.drawable.ic_heart, cur == null ? 0xFF8E8E93 : cur.color, com.r3.common.Loc.t("Related to you as"),
+        T.add(this, relg, T.row(this, R.drawable.ic_heart, cur == null ? 0x998A8A85 : cur.color, com.r3.common.Loc.t("Related to you as"),
                 cur == null ? com.r3.common.Loc.t("Not set") : cur.label(), () -> Relations.choose(this, k -> {
                     Relations.set(this, in.id, in.number, k.isEmpty() ? null : k);
                     build();
                 })));
-        T.add(this, relg, T.row(this, R.drawable.ic_palette, 0xFFBF5AF2, com.r3.common.Loc.t("Customize relations & effects"), "",
+        T.add(this, relg, T.row(this, R.drawable.ic_palette, T.accent(this), com.r3.common.Loc.t("Customize relations & effects"), "",
                 () -> startActivity(new Intent(this, RelationsActivity.class))));
         box.addView(relg);
         if (!in.emails.isEmpty()) {
@@ -339,7 +339,7 @@ public class ProfileActivity extends Activity {
         ringNote.setPadding(dp(58), 0, dp(14), dp(10));
         T.add(this, cg, ringNote);
         T.add(this, cg, toggle(R.drawable.ic_block, 0xFFFF453A, com.r3.common.Loc.t("Block this number"), in.blocked, on -> setBlocked(on)));
-        T.add(this, cg, T.row(this, R.drawable.ic_copy, 0xFF8E8E93, com.r3.common.Loc.t("Copy number"), "", () -> {
+        T.add(this, cg, T.row(this, R.drawable.ic_copy, 0x998A8A85, com.r3.common.Loc.t("Copy number"), "", () -> {
             ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
                     .setPrimaryClip(android.content.ClipData.newPlainText("number", in.number));
             Toast.makeText(this, com.r3.common.Loc.t("Copied"), Toast.LENGTH_SHORT).show();
@@ -353,12 +353,15 @@ public class ProfileActivity extends Activity {
         box.addView(cg);
     }
 
-    private View action(int icon, String label, android.graphics.drawable.Drawable bg, Runnable r) {
+    private View action(int icon, String label, android.graphics.drawable.Drawable bg, Runnable r) { return action(icon, label, bg, false, r); }
+
+    private View action(int icon, String label, android.graphics.drawable.Drawable bg, boolean onAccent, Runnable r) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        c.addView(T.badge(this, icon, 56, 26, bg, 0xFFFFFFFF));
+        c.addView(onAccent ? T.onAccent(T.badge(this, icon, 56, 26, bg, 0xFFFFFFFF)) : T.badge(this, icon, 56, 26, bg, 0xFFFFFFFF));
         TextView l = G.tv(this, label, 12, 0xFFFFFFFF);
+        if (onAccent) l.setTextColor(0xFFFFFFFF);
         l.setGravity(Gravity.CENTER);
         l.setPadding(0, dp(6), 0, 0);
         c.addView(l, new LinearLayout.LayoutParams(-1, -2));
@@ -379,7 +382,7 @@ public class ProfileActivity extends Activity {
         View sms = T.badge(this, R.drawable.ic_sms, 38, 18, T.card(this, 19), 0xFFFFFFFF);
         sms.setOnClickListener(v -> Dial.sms(this, number));
         row.addView(sms);
-        View call = T.badge(this, R.drawable.ic_call, 38, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF);
+        View call = T.onAccent(T.badge(this, R.drawable.ic_call, 38, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF));
         ((LinearLayout.LayoutParams) call.getLayoutParams()).leftMargin = dp(8);
         call.setOnClickListener(v -> Dial.call(this, number));
         row.addView(call);

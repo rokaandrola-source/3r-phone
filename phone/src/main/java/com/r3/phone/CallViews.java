@@ -136,15 +136,15 @@ final class CallViews {
             p.setColor(0x22FF3B30);
             c.drawCircle(lx, cy, r * 0.88f, p);
             icon(c, icEnd, lx, cy, 11 * dens, 0xFFFF6B60);
-            p.setColor(calm ? 0x223E7A63 : 0x2230B850);
+            p.setColor(calm ? 0x227EA69B : 0x2230B850);
             c.drawCircle(rx, cy, r * 0.88f, p);
-            icon(c, icCall, rx, cy, 11 * dens, calm ? 0xFF3E7A63 : 0xFF30B850);
+            icon(c, icCall, rx, cy, 11 * dens, calm ? 0xFFFFFFFF : 0xFF30B850);
             // The knob only shows the way: a puck with a chevron, never a second handset.
             tp.setAlpha((int) (255 * (1f - Math.min(1f, Math.abs(prog) * 1.6f))));
             tp.setColor(calm ? 0x991B1B1B : 0xCCFFFFFF);
             c.drawText(Math.abs(prog) < 0.05f ? com.r3.common.Loc.t("\u2039  slide  \u203a") : "", w / 2f, cy + 5 * dens, tp);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(prog > 0.1f ? (calm ? 0xFF3E7A63 : 0xFF30D158) : prog < -0.1f ? 0xFFFF3B30 : 0xFFFFFFFF);
+            p.setColor(prog > 0.1f ? (calm ? 0xFF7EA69B : 0xFF30D158) : prog < -0.1f ? 0xFFFF3B30 : 0xFFFFFFFF);
             c.drawCircle(knobX, cy, r, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(dens);

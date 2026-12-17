@@ -23,10 +23,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.r3.common.G;
-import com.r3.common.Updater;
 
 /** About page: a designed developer card, a typed greeting, feature cards and one-tap contact actions. */
 public class AboutActivity extends Activity {
+    private HeroCard heroCard;
+
     @Override protected void attachBaseContext(android.content.Context base) {
         super.attachBaseContext(com.r3.common.Loc.wrap(base));
     }
@@ -107,7 +108,8 @@ public class AboutActivity extends Activity {
 
         // ---- hero ----
         FrameLayout hero = new FrameLayout(this);
-        hero.setBackground(G.grad(this, 34, new int[]{(acc & 0x00FFFFFF) | 0xE6000000, 0xCC141B3D, 0xAA0B0F22}, 0x66FFFFFF));
+        heroCard = new HeroCard(this, 34);
+        hero.addView(heroCard, new FrameLayout.LayoutParams(-1, -1));
         G.clipRoundDp(hero, 34);
         EffectView fx = new EffectView(this);
         fx.setEffect(3);
@@ -132,17 +134,20 @@ public class AboutActivity extends Activity {
         hc.addView(ringWrap, new LinearLayout.LayoutParams(dp(132), dp(132)));
 
         TextView nm = G.tv(this, AppInfo.DEV_NAME, 30, 0xFFFFFFFF);
+        nm.setTextColor(0xFFFFFFFF);   // on the deep sage card, never remapped to ink
         nm.setTypeface(com.r3.common.Loc.bold());
         nm.setGravity(Gravity.CENTER);
         nm.setPadding(0, dp(14), 0, 0);
         hc.addView(nm, new LinearLayout.LayoutParams(-1, -2));
 
         typed = G.tv(this, "", 16, 0xFFE0E7FF);
+        typed.setTextColor(0xFFE8F1EE);
         typed.setGravity(Gravity.CENTER);
         typed.setMinHeight(dp(26));
         hc.addView(typed, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView vp = G.tv(this, com.r3.common.Loc.t("3R Phone  \u2022  v") + Updater.versionName(this) + "", 12, 0xFFFFFFFF);
+        TextView vp = G.tv(this, com.r3.common.Loc.t("3R Phone  \u2022  v") + Edition.versionName(this) + "", 12, 0xFFFFFFFF);
+        vp.setTextColor(0xFFFFFFFF);
         vp.setPadding(dp(14), dp(6), dp(14), dp(6));
         vp.setBackground(G.round(this, 14, 0x33FFFFFF));
         vp.setOnClickListener(v -> { if (++taps >= 7) { taps = 0; editUpdateUrl(); } });
@@ -156,10 +161,10 @@ public class AboutActivity extends Activity {
         box.addView(hero, hl);
 
         // ---- stats ----
-        LinearLayout stats = new LinearLayout(this);
-        stats.setPadding(0, dp(12), 0, 0);
-        String[][] st = {{"15", com.r3.common.Loc.t("relations")}, {"6", com.r3.common.Loc.t("call effects")}, {"5", com.r3.common.Loc.t("photo frames")}};
-        for (String[] s : st) stats.addView(statCard(s[0], s[1]));
+        TextView stats = G.tv(this, "15 " + com.r3.common.Loc.t("relations") + "   \u00b7   6 "
+                + com.r3.common.Loc.t("call effects") + "   \u00b7   5 " + com.r3.common.Loc.t("photo frames"), 12, 0x99FFFFFF);
+        stats.setGravity(Gravity.CENTER);
+        stats.setPadding(0, dp(14), 0, dp(6));
         box.addView(stats, new LinearLayout.LayoutParams(-1, -2));
 
         // ---- features ----
@@ -177,27 +182,22 @@ public class AboutActivity extends Activity {
                 {"star", com.r3.common.Loc.t("Speed dial"), com.r3.common.Loc.t("Hold 1-9 to call your favourites"), 0xFFFFB300},
                 {"sim", com.r3.common.Loc.t("Dual SIM"), com.r3.common.Loc.t("See which line every call came through"), 0xFF90A4AE},
         };
-        LinearLayout row = null;
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, dp(2), 0, dp(8));
         for (int i = 0; i < f.length; i++) {
-            if (i % 2 == 0) {
-                row = new LinearLayout(this);
-                box.addView(row, new LinearLayout.LayoutParams(-1, -2));
-            }
-            row.addView(featureCard((String) f[i][0], (String) f[i][1], (String) f[i][2], (Integer) f[i][3]));
+            list.addView(featureRow((String) f[i][0], (String) f[i][1], (String) f[i][2]));
+            if (i < f.length - 1) list.addView(divider());
         }
-        {
-            LinearLayout last = new LinearLayout(this);
-            last.addView(featureCard("download", com.r3.common.Loc.t("Always up to date"), com.r3.common.Loc.t("Updates from one tap"), 0xFF43A047));
-            last.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-            box.addView(last, new LinearLayout.LayoutParams(-1, -2));
-        }
+        list.addView(divider());
+        list.addView(featureRow("download", com.r3.common.Loc.t("Always up to date"), com.r3.common.Loc.t("Updates from one tap")));
+        box.addView(list, new LinearLayout.LayoutParams(-1, -2));
 
         // ---- developer ----
         box.addView(T.section(this, com.r3.common.Loc.t("The developer")));
         LinearLayout dev = new LinearLayout(this);
         dev.setOrientation(LinearLayout.VERTICAL);
-        dev.setPadding(dp(18), dp(18), dp(18), dp(18));
-        dev.setBackground(G.grad(this, 28, new int[]{(acc & 0x00FFFFFF) | 0x55000000, 0x33FFFFFF}, 0x66FFFFFF));
+        dev.setPadding(0, dp(4), 0, 0);
         LinearLayout dt = new LinearLayout(this);
         dt.setGravity(Gravity.CENTER_VERTICAL);
         AvatarView dav = new AvatarView(this, 60);
@@ -218,7 +218,7 @@ public class AboutActivity extends Activity {
         quote.setPadding(0, dp(14), 0, dp(12));
         dev.addView(quote);
         LinearLayout acts = new LinearLayout(this);
-        acts.addView(roundBtn(R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Call"), () ->
+        acts.addView(roundBtn(R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Call"), true, () ->
                 startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse(com.r3.common.Loc.t("tel:") + AppInfo.DEV_PHONE)))));
         acts.addView(roundBtn(R.drawable.ic_sms, 0xFF25D366, com.r3.common.Loc.t("WhatsApp"), () -> {
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(com.r3.common.Loc.t("https://wa.me/") + AppInfo.DEV_PHONE_INTL))); }
@@ -250,7 +250,7 @@ public class AboutActivity extends Activity {
             LinearLayout up = T.group(this);
             T.add(this, up, T.row(this, R.drawable.ic_download, acc,
                     com.r3.common.Loc.t("Check for updates"),
-                    "v" + Updater.versionName(this), () -> UpdateUi.check(this, true)));
+                    "v" + Edition.versionName(this), () -> Edition.openUpdateScreen(this)));
             box.addView(up, new LinearLayout.LayoutParams(-1, -2));
         }
 
@@ -295,12 +295,46 @@ public class AboutActivity extends Activity {
         return c;
     }
 
-    private View roundBtn(int icon, int color, String label, Runnable r) {
+
+    /** One feature as a plain row: a quiet accent mark, the name, and its line. No card, no fill. */
+    private View featureRow(String icon, String title, String line) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, dp(13), 0, dp(13));
+        FrameLayout mark = new FrameLayout(this);
+        mark.addView(T.icon(this, iconRes(icon), 21, T.accent(this)),
+                new FrameLayout.LayoutParams(dp(21), dp(21), Gravity.CENTER));
+        r.addView(mark, new LinearLayout.LayoutParams(dp(34), dp(24)));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = G.tv(this, title, 15, 0xFFFFFFFF);
+        t.setTypeface(com.r3.common.Loc.bold());
+        col.addView(t);
+        TextView d = G.tv(this, line, 12, 0x99FFFFFF);
+        d.setPadding(0, dp(2), 0, 0);
+        col.addView(d);
+        r.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+        return r;
+    }
+
+    private View divider() {
+        View v = new View(this);
+        v.setBackgroundColor(0x14000000);
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setPadding(dp(34), 0, 0, 0);
+        wrap.addView(v, new LinearLayout.LayoutParams(-1, Math.max(1, dp(0.6f))));
+        return wrap;
+    }
+
+    private View roundBtn(int icon, int color, String label, Runnable r) { return roundBtn(icon, color, label, false, r); }
+
+    private View roundBtn(int icon, int color, String label, boolean onAccent, Runnable r) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        c.addView(T.badge(this, icon, 50, 22, G.circle(color), 0xFFFFFFFF));
+        c.addView(onAccent ? T.onAccent(T.badge(this, icon, 50, 22, G.circle(color), 0xFFFFFFFF)) : T.badge(this, icon, 50, 22, G.circle(color), 0xFFFFFFFF));
         TextView l = G.tv(this, label, 12, 0xFFFFFFFF);
+        if (onAccent) l.setTextColor(0xFFFFFFFF);
         l.setGravity(Gravity.CENTER);
         l.setPadding(0, dp(5), 0, 0);
         c.addView(l, new LinearLayout.LayoutParams(-1, -2));
@@ -328,12 +362,5 @@ public class AboutActivity extends Activity {
         }
     }
 
-    private void editUpdateUrl() {
-        EditText et = com.r3.common.Loc.edit(this);
-        et.setText(Updater.url(this, AppInfo.UPDATE_URL));
-        et.setSingleLine(true);
-        new AlertDialog.Builder(this).setTitle(com.r3.common.Loc.t("Update address (https)")).setView(et)
-                .setPositiveButton(com.r3.common.Loc.t("Save"), (d, w) -> Updater.setUrl(this, et.getText().toString().trim()))
-                .setNegativeButton(com.r3.common.Loc.t("Cancel"), null).show();
-    }
+    private void editUpdateUrl() { Edition.editUpdateUrl(this); }
 }

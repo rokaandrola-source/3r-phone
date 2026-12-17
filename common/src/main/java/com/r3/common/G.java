@@ -79,9 +79,9 @@ public final class G {
     public static Drawable dglass(Context c, float r) { return grad(c, r, new int[]{0x8A3A4A8C, 0x782A3A78}, 0x44FFFFFF); }
     public static Drawable blue(Context c, float r) { return calm(c) ? round(c, r, 0xFF0A7AFF) : grad(c, r, new int[]{0xEE4DA3FF, 0xEE0A7AFF}, 0x99FFFFFF); }
     /** The call green: the bright one in the dark themes, a deeper sage in the calm theme. */
-    public static int callGreen(Context c) { return calm(c) ? 0xFF3E7A63 : 0xFF30D158; }
+    public static int callGreen(Context c) { return calm(c) ? 0xFF7EA69B : 0xFF30D158; }
 
-    public static Drawable green(Context c, float r) { return calm(c) ? round(c, r, 0xFF3E7A63) : grad(c, r, new int[]{0xEE6BE38A, 0xEE30D158}, 0x99FFFFFF); }
+    public static Drawable green(Context c, float r) { return calm(c) ? round(c, r, 0xFF7EA69B) : grad(c, r, new int[]{0xEE6BE38A, 0xEE30D158}, 0x99FFFFFF); }
     public static Drawable red(Context c, float r) { return calm(c) ? round(c, r, 0xFFFF3B30) : grad(c, r, new int[]{0xEEFF7A70, 0xEEFF3B30}, 0x99FFFFFF); }
 
     public static Drawable circle(int color) {

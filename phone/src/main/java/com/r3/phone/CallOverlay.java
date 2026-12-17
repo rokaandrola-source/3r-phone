@@ -128,7 +128,7 @@ final class CallOverlay {
         View dec = T.badge(c, R.drawable.ic_call_end, 46, 22, G.circle(0xFFFF3B30), 0xFFFFFFFF);
         dec.setOnClickListener(v -> { try { call.reject(false, null); } catch (Exception ignored) {} });
         card.addView(dec);
-        View ans = T.badge(c, R.drawable.ic_call, 46, 22, G.circle(G.callGreen(c)), 0xFFFFFFFF);
+        View ans = T.onAccent(T.badge(c, R.drawable.ic_call, 46, 22, G.circle(G.callGreen(c)), 0xFFFFFFFF));
         ((LinearLayout.LayoutParams) ans.getLayoutParams()).leftMargin = G.dp(c, 12);
         ans.setOnClickListener(v -> {
             try { call.answer(VideoProfile.STATE_AUDIO_ONLY); } catch (Exception ignored) {}
@@ -261,7 +261,7 @@ final class CallOverlay {
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.setPadding(G.dp(c, 8), G.dp(c, 8), G.dp(c, 8), G.dp(c, 8));
         col.setBackground(G.grad(c, 40, new int[]{0xCC243263, 0xCC161F42}, 0x55FFFFFF));
-        View ans = T.badge(c, R.drawable.ic_call, 62, 30, G.circle(G.callGreen(c)), 0xFFFFFFFF);
+        View ans = T.onAccent(T.badge(c, R.drawable.ic_call, 62, 30, G.circle(G.callGreen(c)), 0xFFFFFFFF));
         ans.setOnClickListener(v -> {
             try { call.answer(VideoProfile.STATE_AUDIO_ONLY); } catch (Exception ignored) {}
             hideIncoming(c);

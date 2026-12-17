@@ -1,9 +1,14 @@
 plugins { id 'com.android.library' }
+
+def storeBuild = project.hasProperty('store')
 android {
     namespace 'com.r3.common'
     compileSdk 36
     defaultConfig { minSdk 26 }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    sourceSets {
+        main { java.srcDirs = ['src/main/java', storeBuild ? 'src/store/java' : 'src/direct/java'] }
+    }
 }
 
 dependencies {

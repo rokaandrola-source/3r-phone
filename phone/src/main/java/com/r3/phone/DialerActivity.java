@@ -48,7 +48,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.r3.common.G;
-import com.r3.common.Updater;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -260,7 +259,7 @@ public class DialerActivity extends Activity {
 
         if (sp.getBoolean("autoUpdate", true)
                 && !BuildConfig.STORE_BUILD
-                && System.currentTimeMillis() - Updater.lastCheck(this) > 12 * 3600 * 1000L) UpdateUi.check(this, false);
+                && Edition.autoCheckDue(this)) Edition.checkUpdate(this, false);
     }
 
     /** Where to land: explicit request first, otherwise the tab chosen in settings (Recents by default). */
@@ -386,7 +385,7 @@ public class DialerActivity extends Activity {
             if (recSearch != null) recSearch.clearFocus();
             if (csearch != null) csearch.clearFocus();
             if (imm != null && token != null) imm.hideSoftInputFromWindow(token, 0);
-            if (Build.VERSION.SDK_INT >= 30) {
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
                 android.view.WindowInsetsController wic = getWindow().getDecorView().getWindowInsetsController();
                 if (wic != null) wic.hide(android.view.WindowInsets.Type.ime());
             }
@@ -530,7 +529,7 @@ public class DialerActivity extends Activity {
         addBtn.setVisibility(View.INVISIBLE);
         addBtn.setOnClickListener(v -> startActivity(new Intent(this, ContactEditActivity.class).putExtra("number", number())));
         last.addView(addBtn);
-        View call = T.badge(this, R.drawable.ic_call, 78, 34, G.green(this, 40), 0xFFFFFFFF);
+        View call = T.onAccent(T.badge(this, R.drawable.ic_call, 78, 34, G.green(this, 40), 0xFFFFFFFF));
         call.setLayoutParams(new LinearLayout.LayoutParams(lp));
         fireOnDown(call, this::placeFromKeypad);
         last.addView(call);
@@ -860,7 +859,7 @@ public class DialerActivity extends Activity {
         h.when = G.tv(this, "", 11, 0xB3FFFFFF);
         h.when.setPadding(0, 0, dp(8), 0);
         if (withTime) row.addView(h.when);
-        h.call = T.badge(this, R.drawable.ic_call, 36, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF);
+        h.call = T.onAccent(T.badge(this, R.drawable.ic_call, 36, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF));
         row.addView(h.call);
         h.row = row;
         h.sw = new SwipeRow(this, row);
@@ -1112,7 +1111,7 @@ public class DialerActivity extends Activity {
     // ---------------- default dialer / results ----------------
     private void askDefault() {
         try {
-            if (Build.VERSION.SDK_INT >= 29) {
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
                 startActivityForResult(getSystemService(RoleManager.class).createRequestRoleIntent(RoleManager.ROLE_DIALER), 5);
             } else {
                 startActivityForResult(new Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER)

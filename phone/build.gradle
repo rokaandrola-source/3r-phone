@@ -2,6 +2,10 @@ plugins {
     id 'com.android.application'
     id 'com.google.gms.google-services'
 }
+// -Pstore=true builds the Galaxy Store APK: the updater is not compiled in at all and the
+// activity is not in the manifest. Without it, the handout build keeps the self-updater.
+def storeBuild = project.hasProperty('store')
+
 android {
     namespace 'com.r3.phone'
     compileSdk 36
@@ -16,11 +20,20 @@ android {
 
         // One switch, one codebase: -Pstore=true builds the Galaxy Store APK, which must not
         // update itself (store rules 1.1.8 and 1.2.8). The handout APK keeps the updater.
-        buildConfigField "boolean", "STORE_BUILD", "${project.hasProperty('store') ? 'true' : 'false'}"
+        buildConfigField "boolean", "STORE_BUILD", "${storeBuild ? 'true' : 'false'}"
         // Phones only; skipping x86 keeps the ML Kit translation libs small.
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }
     buildFeatures { buildConfig true }
+    sourceSets {
+        test {
+            if (storeBuild) { java.filter.exclude '**/LiveUpdateTest.java', '**/UpdateEngineTest.java' }
+        }
+        main {
+            java.srcDirs = ['src/main/java', storeBuild ? 'src/store/java' : 'src/direct/java']
+            if (storeBuild) manifest.srcFile storeManifestFile()
+        }
+    }
     signingConfigs {
         r3 {
             // Local dev key lives in keystore/r3phone.jks (not committed).
@@ -34,7 +47,11 @@ android {
     buildTypes {
         release {
             signingConfig signingConfigs.r3
+            // The store build is not shrunk; the updater is out because its sources are not
+            // compiled into this variant (see sourceSets above and the common module).
             minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-store.pro'
             debuggable false
         }
         debug { signingConfig signingConfigs.r3 }
@@ -60,4 +77,14 @@ dependencies {
     testImplementation 'androidx.test:core:1.6.1'
     testImplementation 'org.mockito:mockito-core:5.14.2'
     testImplementation 'junit:junit:4.13.2'
+}
+
+
+/** The manifest without the update activity, written next to the build for the store edition. */
+def storeManifestFile() {
+    File base = file('src/main/AndroidManifest.xml')
+    File out = new File(buildDir, 'store-manifest/AndroidManifest.xml')
+    out.parentFile.mkdirs()
+    out.text = base.text.replaceAll('(?s)\\s*<activity android:name="\\.UpdateActivity".*?/>', '')
+    return out
 }
