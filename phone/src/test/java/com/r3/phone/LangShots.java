@@ -51,6 +51,22 @@ public class LangShots {
         }
     }
 
+    @Test public void aboutThree() throws Exception {
+        for (String l : LANGS) {
+            prefs(l);
+            Activity a = Robolectric.buildActivity(AboutActivity.class).setup().get();
+            save(a, "about-" + l);
+        }
+    }
+
+    @Test public void supportersThree() throws Exception {
+        for (String l : LANGS) {
+            prefs(l);
+            Activity a = Robolectric.buildActivity(SupportersActivity.class).setup().get();
+            save(a, "supporters-" + l);
+        }
+    }
+
     private static void save(Activity a, String name) throws Exception {
         View decor = a.getWindow().getDecorView();
         int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;

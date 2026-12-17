@@ -46,6 +46,11 @@ public class SupportersActivity extends Activity {
 
     private int dp(float v) { return G.dp(this, v); }
 
+    /** Same language and layout direction as every other screen; this one was missing it. */
+    @Override protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(com.r3.common.Loc.wrap(base));
+    }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         G.style(this);
@@ -63,14 +68,14 @@ public class SupportersActivity extends Activity {
         View back = T.badge(this, R.drawable.ic_back, 44, 20, T.card(this, 22), 0xFFFFFFFF);
         back.setOnClickListener(v -> finish());
         head.addView(back);
-        TextView title = G.tv(this, "أفضل الداعمين", 20, 0xFFFFFFFF);
+        TextView title = G.tv(this, com.r3.common.Loc.t("Top Supporters"), 20, 0xFFFFFFFF);
         title.setTypeface(com.r3.common.Loc.bold());
         title.setGravity(Gravity.CENTER);
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         head.addView(new View(this), new LinearLayout.LayoutParams(dp(44), dp(1)));
         box.addView(head, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView sub = G.tv(this, "الناس اللي ساعدت التطبيق يكمل", 13, 0x99000000);
+        TextView sub = G.tv(this, com.r3.common.Loc.t("The people who helped the app keep going"), 13, 0x99000000);
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, dp(6), 0, dp(2));
         box.addView(sub);
@@ -80,13 +85,13 @@ public class SupportersActivity extends Activity {
         listHost.setPadding(0, dp(10), 0, 0);
         box.addView(listHost, new LinearLayout.LayoutParams(-1, -2));
 
-        box.addView(T.section(this, "لو عايز تدعمني"));
+        box.addView(T.section(this, com.r3.common.Loc.t("Want to support me?")));
         LinearLayout pay = T.group(this);
         T.add(this, pay, payRow(true, "Vodafone Cash", "0102 579 6968"));
         T.add(this, pay, payRow(false, "InstaPay", "0102 579 6968"));
         box.addView(pay);
 
-        TextView hint = G.tv(this, "الرقم واحد للاتنين — دوس نسخ وهتلاقيه في الكليب-بورد", 11, 0x99000000);
+        TextView hint = G.tv(this, com.r3.common.Loc.t("One number for both - tap Copy and it is on your clipboard"), 11, 0x99000000);
         hint.setPadding(dp(6), dp(8), dp(6), 0);
         box.addView(hint);
 
@@ -134,7 +139,7 @@ public class SupportersActivity extends Activity {
             nm.setPadding(dp(14), 0, dp(6), 0);
             row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
             if (e.amount > 0) {
-                TextView amt = G.tv(this, e.amount + " ج.م", 13, T.accent(this));
+                TextView amt = G.tv(this, e.amount + com.r3.common.Loc.t(" EGP"), 13, T.accent(this));
                 amt.setBackground(G.round(this, 12, 0x1A7EA69B));
                 amt.setPadding(dp(10), dp(4), dp(10), dp(4));
                 row.addView(amt);
@@ -151,12 +156,12 @@ public class SupportersActivity extends Activity {
         empty.setBackground(T.card(this, 22));
         empty.setPadding(dp(20), dp(30), dp(20), dp(30));
         empty.addView(T.badge(this, R.drawable.ic_star, 64, 30, G.round(this, 32, GOLD_PALE), GOLD));
-        TextView t1 = G.tv(this, "لسه محدش دعم التطبيق", 16, 0xFFFFFFFF);
+        TextView t1 = G.tv(this, com.r3.common.Loc.t("No supporters yet"), 16, 0xFFFFFFFF);
         t1.setTypeface(com.r3.common.Loc.bold());
         t1.setGravity(Gravity.CENTER);
         t1.setPadding(0, dp(14), 0, dp(4));
         empty.addView(t1);
-        TextView t2 = G.tv(this, "أول اسم هنا هيبقى أول واحد ساند المشروع", 13, 0x99000000);
+        TextView t2 = G.tv(this, com.r3.common.Loc.t("The first name here is the first to back the project"), 13, 0x99000000);
         t2.setGravity(Gravity.CENTER);
         empty.addView(t2);
         return empty;
@@ -179,13 +184,13 @@ public class SupportersActivity extends Activity {
         num.setPadding(0, dp(2), 0, 0);
         col.addView(num);
         row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView copy = G.tv(this, "نسخ", 13, 0xFFFFFFFF);
+        TextView copy = G.tv(this, com.r3.common.Loc.t("Copy"), 13, 0xFFFFFFFF);
         copy.setBackground(G.round(this, 12, T.accent(this)));
         copy.setPadding(dp(12), dp(6), dp(12), dp(6));
         copy.setOnClickListener(v -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(android.content.ClipData.newPlainText("number", number.replace(" ", "")));
-            android.widget.Toast.makeText(this, "تم النسخ", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this, com.r3.common.Loc.t("Copied"), android.widget.Toast.LENGTH_SHORT).show();
         });
         row.addView(copy);
         return row;
