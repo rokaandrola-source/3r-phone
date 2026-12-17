@@ -162,6 +162,25 @@ public class DialerActivity extends Activity {
         TextView title = G.tv(this, com.r3.common.Loc.t("Phone"), 32, 0xFFFFFFFF);
         title.setTypeface(com.r3.common.Loc.bold());
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        // Supporters badge, as rendered and approved: a 28dp gold disc inside a 44dp touch box,
+        // with the gear's 10dp gap. Gold is the About card's sparkle gold, deepened for the bar.
+        FrameLayout sup = new FrameLayout(this);
+        GradientDrawable goldBg = new GradientDrawable();
+        goldBg.setShape(GradientDrawable.OVAL);
+        goldBg.setColor(0xFFD9AE4A);
+        goldBg.setStroke(dp(1), 0xFFB98C2E);
+        View disc = new View(this);
+        disc.setBackground(goldBg);
+        sup.addView(disc, new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER));
+        ImageView star = new ImageView(this);
+        star.setImageResource(R.drawable.ic_star);
+        star.setColorFilter(0xFFFFFFFF);
+        sup.addView(star, new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        slp.leftMargin = dp(10);
+        sup.setLayoutParams(slp);
+        sup.setOnClickListener(v -> startActivity(new Intent(this, SupportersActivity.class)));
+        head.addView(sup);
         View gear = T.badge(this, R.drawable.ic_gear, 44, 22, T.card(this, 22), 0xFFFFFFFF);
         ((LinearLayout.LayoutParams) gear.getLayoutParams()).leftMargin = dp(10);
         gear.setOnClickListener(v -> startActivity(new Intent(this, PhoneSettingsActivity.class)));

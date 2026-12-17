@@ -34,7 +34,22 @@ public final class Supporters {
 
     /** The last list we managed to download (empty until the first successful fetch). */
     public static List<Entry> cached(Context ctx) {
-        return parse(ctx.getApplicationContext().getSharedPreferences("supporters", 0).getString("json", ""));
+        return parseJson(ctx.getApplicationContext().getSharedPreferences("supporters", 0).getString("json", ""));
+    }
+
+    /** The list bundled in the APK: the seed used until the first successful fetch. */
+    public static List<Entry> seed(Context ctx) {
+        try {
+            java.io.InputStream in = ctx.getAssets().open("supporters.json");
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            in.close();
+            return parseJson(bo.toString("UTF-8"));
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
     }
 
     /** Downloads the list and caches it; the callback always runs on the main thread. */
@@ -44,7 +59,7 @@ public final class Supporters {
         if (!cache.isEmpty()) H.post(() -> cb.done(cache, true));
         new Thread(() -> {
             String body = fetch(url, 0);
-            final List<Entry> fresh = body == null ? null : parse(body);
+            final List<Entry> fresh = body == null ? null : parseJson(body);
             final boolean valid = fresh != null && !fresh.isEmpty() && body.contains("\"supporters\"");
             if (valid) c.getSharedPreferences("supporters", 0).edit().putString("json", body).apply();
             final List<Entry> out = valid ? fresh : cache;
@@ -81,7 +96,7 @@ public final class Supporters {
         }
     }
 
-    private static List<Entry> parse(String json) {
+    public static List<Entry> parseJson(String json) {
         List<Entry> out = new ArrayList<>();
         try {
             JSONArray arr = new JSONObject(json).getJSONArray("supporters");
