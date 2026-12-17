@@ -114,6 +114,21 @@ public class LangShots {
         SupportersActivity.PREVIEW = null;
     }
 
+    /** The two pages the site uses, without a version number or the counters. */
+    @Test public void siteShots() throws Exception {
+        for (String lang : LANGS) {
+            prefs(lang);
+            AboutActivity.PREVIEW_PLAIN = true;
+            Activity about = Robolectric.buildActivity(AboutActivity.class).setup().get();
+            save(about, "site-about-" + lang);
+            AboutActivity.PREVIEW_PLAIN = false;
+            SupportersActivity.PREVIEW = new java.util.ArrayList<>();
+            Activity sup = Robolectric.buildActivity(SupportersActivity.class).setup().get();
+            save(sup, "site-supporters-" + lang);
+            SupportersActivity.PREVIEW = null;
+        }
+    }
+
     @Test public void profileThree() throws Exception {
         for (String l : LANGS) {
             prefs(l);
