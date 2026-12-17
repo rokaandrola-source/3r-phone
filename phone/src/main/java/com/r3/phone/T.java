@@ -71,6 +71,16 @@ public final class T {
     }
 
     /** Dark overlay painted over the wallpaper (none in glass mode). */
+    /** The page colour with no transparency: a page whose text must read over any wallpaper. */
+    public static int opaquePage(Context c) {
+        int m = mode(c);
+        if (m == 3) return 0xFFFAFAF8;
+        if (m == 2) return 0xFF000000;
+        int a = accent(c);
+        int r = (0x0B * 9 + ((a >> 16) & 255)) / 10, g = (0x10 * 9 + ((a >> 8) & 255)) / 10, b = (0x1A * 9 + (a & 255)) / 10;
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
     public static int overlay(Context c) {
         int m = mode(c);
         if (m == 3) return 0xFFFAFAF8;   // calm: an opaque off-white page, the wallpaper is not used

@@ -93,6 +93,27 @@ public class LangShots {
         SupportersActivity.PREVIEW = null;
     }
 
+    /** The same page in the glass theme over a wallpaper: the worst case for text legibility. */
+    @Test public void podiumGlass() throws Exception {
+        java.util.List<com.r3.common.Supporters.Entry> l = new java.util.ArrayList<>();
+        String[][] rows = {{"rola", "1000000"}, {"محمد السيد جميل", "5000"}, {"محمود ع.", "500"}};
+        for (String[] r : rows) {
+            com.r3.common.Supporters.Entry e = new com.r3.common.Supporters.Entry();
+            e.name = r[0];
+            e.amount = Long.parseLong(r[1]);
+            l.add(e);
+        }
+        for (String lang : new String[]{"en", "ar"}) {
+            RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
+                    .edit().putString("lang", lang).putInt("theme", 0).putInt("accent", 6).putInt("wall", 1).apply();
+            RuntimeEnvironment.setQualifiers("ar".equals(lang) ? "ar-rEG-w411dp-h891dp-xhdpi" : "w411dp-h891dp-xhdpi");
+            SupportersActivity.PREVIEW = l;
+            Activity a = Robolectric.buildActivity(SupportersActivity.class).setup().get();
+            save(a, "supporters-glass-" + lang);
+        }
+        SupportersActivity.PREVIEW = null;
+    }
+
     @Test public void profileThree() throws Exception {
         for (String l : LANGS) {
             prefs(l);

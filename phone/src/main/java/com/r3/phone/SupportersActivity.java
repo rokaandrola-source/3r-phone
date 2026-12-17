@@ -56,6 +56,8 @@ public class SupportersActivity extends Activity {
     private static final int[] TIER_INK = {0xFF8A5E0C, 0xFF5C626E, 0xFF8A4514};
     private static final int[] TIER_PILL = {0xFFF5E6BF, 0xFFE9EBEF, 0xFFF3DFCE};
     private static final int[] TIER_BADGE = {R.drawable.badge_gold, R.drawable.badge_silver, R.drawable.badge_bronze};
+    /** The highlight of each metal, for ink on a dark page. */
+    private static final int[] TIER_BRIGHT = {0xFFF7E294, 0xFFEAECF3, 0xFFF6C692};
 
     /** Test hook: when set, the list renders these instead of the backend's. */
     static List<Supporters.Entry> PREVIEW = null;
@@ -64,6 +66,9 @@ public class SupportersActivity extends Activity {
     private List<Supporters.Entry> shown = new ArrayList<>();
 
     private int dp(float v) { return G.dp(this, v); }
+
+    /** Secondary ink: dark grey on the calm page, soft white on the dark themes. */
+    private int dim() { return G.calm(this) ? 0x99000000 : 0xB3FFFFFF; }
 
     /** Same language and layout direction as every other screen; this one was missing it. */
     @Override protected void attachBaseContext(android.content.Context base) {
@@ -80,24 +85,28 @@ public class SupportersActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(0, 0, 0, dp(40));
+        // Nothing on this page is read straight off the wallpaper: the page is opaque from the
+        // picture down, so the subtitle, the section labels and the hint sit on solid colour.
+        box.setBackgroundColor(T.opaquePage(this));
+        sv.setBackgroundColor(T.opaquePage(this));
         sv.addView(box);
 
         // His trophy art runs edge to edge under the status bar, and the page proper starts below it,
         // so the dark picture is the top of the screen rather than a black box sitting on the page.
         final FrameLayout hero = new FrameLayout(this);
+        hero.setBackgroundColor(0xFF000000);
         ImageView art = new ImageView(this);
         art.setImageResource(R.drawable.supporters_header);
-        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        hero.addView(art, new FrameLayout.LayoutParams(-1, -1));
+        // The whole picture, never cropped: its height comes from its own shape, and the width is
+        // the screen's, so nothing is cut off at the sides or the top.
+        android.graphics.drawable.Drawable pic = getResources().getDrawable(R.drawable.supporters_header, getTheme());
+        int picW = Math.max(1, pic.getIntrinsicWidth()), picH = Math.max(1, pic.getIntrinsicHeight());
+        float density = getResources().getDisplayMetrics().density;
+        int artH = Math.round(getResources().getDisplayMetrics().widthPixels * (float) picH / picW / density);
+        art.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        hero.addView(art, new FrameLayout.LayoutParams(-1, dp(artH)));
 
-        // Only the back button rides on the picture; the title sits on the page below it, so no
-        // letter lands on the trophies' own ribbons.
-        View back = T.badge(this, R.drawable.ic_back, 44, 20, T.card(this, 22), 0xFFFFFFFF);
-        back.setOnClickListener(v -> finish());
-        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP | Gravity.START);
-        bl.setMargins(dp(14), dp(10), 0, 0);
-        hero.addView(back, bl);
-        box.addView(hero, new LinearLayout.LayoutParams(-1, dp(192)));
+        box.addView(hero, new LinearLayout.LayoutParams(-1, -2));
 
         // The status bar sits on the picture, so its icons stay white; the page's own content
         // still stops above the navigation bar.
@@ -127,8 +136,18 @@ public class SupportersActivity extends Activity {
 
         LinearLayout inner = new LinearLayout(this);
         inner.setOrientation(LinearLayout.VERTICAL);
-        inner.setPadding(dp(14), dp(14), dp(14), 0);
+        inner.setPadding(dp(14), dp(8), dp(14), 0);
         box.addView(inner, new LinearLayout.LayoutParams(-1, -2));
+
+        // The picture stays clear: the way back sits in the page's own header, not on a badge.
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        View back = T.badge(this, R.drawable.ic_back, 44, 20, T.card(this, 22), 0xFFFFFFFF);
+        back.setOnClickListener(v -> finish());
+        head.addView(back);
+        head.addView(new View(this), new LinearLayout.LayoutParams(0, -2, 1f));
+        head.addView(new View(this), new LinearLayout.LayoutParams(dp(44), dp(1)));
+        inner.addView(head, new LinearLayout.LayoutParams(-1, -2));
 
         TextView title = G.tv(this, com.r3.common.Loc.t("Top Supporters"), 21, 0xFFFFFFFF);
         title.setTypeface(com.r3.common.Loc.bold());
@@ -136,6 +155,7 @@ public class SupportersActivity extends Activity {
         inner.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         TextView sub = G.tv(this, com.r3.common.Loc.t("The people who helped the app keep going"), 13, 0x99000000);
+        sub.setTextColor(dim());
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, dp(6), 0, dp(2));
         inner.addView(sub);
@@ -145,13 +165,16 @@ public class SupportersActivity extends Activity {
         listHost.setPadding(0, dp(10), 0, 0);
         inner.addView(listHost, new LinearLayout.LayoutParams(-1, -2));
 
-        inner.addView(T.section(this, com.r3.common.Loc.t("Want to support me?")));
+        TextView sec = T.section(this, com.r3.common.Loc.t("Want to support me?"));
+        sec.setTextColor(dim());
+        inner.addView(sec);
         LinearLayout pay = T.group(this);
         T.add(this, pay, payRow(true, "Vodafone Cash", "0102 579 6968"));
         T.add(this, pay, payRow(false, "InstaPay", "0102 579 6968"));
         inner.addView(pay);
 
         TextView hint = G.tv(this, com.r3.common.Loc.t("One number for both - tap Copy and it is on your clipboard"), 11, 0x99000000);
+        hint.setTextColor(dim());
         hint.setPadding(dp(6), dp(8), dp(6), 0);
         inner.addView(hint);
 
@@ -220,10 +243,12 @@ public class SupportersActivity extends Activity {
         row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
 
         if (e.amount > 0) {
-            TextView amt = G.tv(this, e.amount + com.r3.common.Loc.t(" EGP"), 13, TIER_INK[tier]);
+            int ink = calm ? TIER_INK[tier] : TIER_BRIGHT[tier];
+            int pill = calm ? TIER_PILL[tier] : blend(T.opaquePage(this), TIER_LINE[tier], 0.38f);
+            TextView amt = G.tv(this, money(e.amount) + com.r3.common.Loc.t(" EGP"), 13, ink);
             amt.setTypeface(com.r3.common.Loc.bold());
-            amt.setTextColor(TIER_INK[tier]);
-            amt.setBackground(G.round(this, 11, TIER_PILL[tier]));
+            amt.setTextColor(ink);
+            amt.setBackground(G.round(this, 11, pill));
             amt.setPadding(dp(10), dp(4), dp(10), dp(4));
             row.addView(amt);
         }
@@ -245,7 +270,7 @@ public class SupportersActivity extends Activity {
         nm.setPadding(dp(14), 0, dp(6), 0);
         row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
         if (e.amount > 0) {
-            TextView amt = G.tv(this, e.amount + com.r3.common.Loc.t(" EGP"), 13, T.accent(this));
+            TextView amt = G.tv(this, money(e.amount) + com.r3.common.Loc.t(" EGP"), 13, T.accent(this));
             amt.setBackground(G.round(this, 12, 0x1A7EA69B));
             amt.setPadding(dp(10), dp(4), dp(10), dp(4));
             row.addView(amt);
@@ -256,13 +281,33 @@ public class SupportersActivity extends Activity {
     /** The podium row's card: a pale tier fill with a hairline of the same metal. */
     private Drawable card(int tier, boolean calm) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(calm ? TIER_FILL[tier] : alpha(TIER_LINE[tier], 0x33));
+        int page = T.opaquePage(this);
+        g.setColor(calm ? TIER_FILL[tier] : blend(page, TIER_LINE[tier], 0.22f));
         g.setCornerRadius(dp(18));
-        g.setStroke(dp(1), alpha(TIER_LINE[tier], calm ? 0x80 : 0x66));
+        g.setStroke(dp(1), calm ? alpha(TIER_LINE[tier], 0x80) : TIER_LINE[tier]);
         return g;
     }
 
+    /** The metal laid over a base colour, mixed by hand so the result is opaque. */
+    private static int blend(int base, int over, float f) {
+        int r = (int) (((base >> 16) & 255) * (1 - f) + ((over >> 16) & 255) * f);
+        int g = (int) (((base >> 8) & 255) * (1 - f) + ((over >> 8) & 255) * f);
+        int b = (int) ((base & 255) * (1 - f) + (over & 255) * f);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
     private static int alpha(int colour, int a) { return (a << 24) | (colour & 0x00FFFFFF); }
+
+    /** 1000000 -> 1,000,000: a big total has to be readable at a glance. */
+    static String money(long v) {
+        String d = String.valueOf(Math.abs(v));
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < d.length(); i++) {
+            if (i > 0 && (d.length() - i) % 3 == 0) b.append(',');
+            b.append(d.charAt(i));
+        }
+        return (v < 0 ? "-" : "") + b;
+    }
 
     private View emptyCard() {
         LinearLayout empty = new LinearLayout(this);
