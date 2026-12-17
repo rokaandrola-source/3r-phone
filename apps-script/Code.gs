@@ -22,6 +22,7 @@ function doGet(e){var p=(e&&e.parameter)||{};
 if(p.supporters){return out({supporters:active()});}
 if(p.config){var c=cfg();return out({rev:c.rev,updated:c.updated,announce:c.announce,release:c.release,links:c.links,theme:c.theme,features:c.features,supporters:active()});}
 if(p.stats){if(p.feedback){var kf=P().getProperty('ADMIN_KEY');if(!kf||p.key!==kf){return out({error:'key'});}var ids=J('FB_LIST',[]),items=[];for(var fi=ids.length-1;fi>=0&&items.length<100;fi--){var rr=J('FB:'+ids[fi],null);if(rr){items.push(rr);}}return out({ok:true,items:items});}
+if(p.fbpic){var kp=P().getProperty('ADMIN_KEY');if(!kp||p.key!==kp){return out({error:'key'});}try{var fb2=DriveApp.getFileById(String(p.fbpic));var bb=fb2.getBlob();return out({ok:true,mime:bb.getContentType(),data:Utilities.base64Encode(bb.getBytes())});}catch(err3){return out({error:'pic'});}}
 var k=P().getProperty('ADMIN_KEY');if(!k||p.key!==k){return out({error:'key'});}
 var ins=J('installs',{}),u=J('users',{}),o=J('opens',{}),dv=J('devicever',{}),seen=J('seen',{}),t0=Date.now(),mid=new Date();mid.setHours(0,0,0,0);var m0=mid.getTime();
 // Every number below counts devices (one anonymous id), never pings.
@@ -82,6 +83,7 @@ for(var i3=0;i3<a3.length;i3++){if(a3[i3]&&a3[i3].name===nm3&&!a3[i3].phone){a3[
 return out({ok:true,name:nm3,amount:a3[i3].amount||0});}}
 return out({error:'nofind'});}
 if(b.kind==='supremove'){var k4=phoneKey(b.phone),a4=J('supp',[]),i4=byPhone(a4,b.phone);if(i4<0){return out({error:'nofind'});}a4[i4].active=false;S('supp',a4);return out({ok:true});}
+if(b.kind==='fbdel'&&b.id0){var dk='FB:'+String(b.id0),dv3=P().getProperty(dk);if(dv3){var dro=JSON.parse(dv3);if(dro.pic){try{DriveApp.getFileById(dro.pic).setTrashed(true);}catch(err4){}}}P().deleteProperty(dk);var dl=J('FB_LIST',[]),nl=[];for(var di2=0;di2<dl.length;di2++){if(dl[di2]!==String(b.id0)){nl.push(dl[di2]);}}S('FB_LIST',nl);return out({ok:true});}
 if(b.kind==='fbseen'&&b.id0){var rk='FB:'+String(b.id0),rv2=P().getProperty(rk);if(rv2){var ro=JSON.parse(rv2);ro.seen=true;P().setProperty(rk,JSON.stringify(ro));}return out({ok:true});}
 if(b.kind==='setkey'&&b.new){var nk=String(b.new);if(nk.length<8){return out({error:'short'});}P().setProperty('ADMIN_KEY',nk);return out({ok:true});}
 return out({error:'bad'});
