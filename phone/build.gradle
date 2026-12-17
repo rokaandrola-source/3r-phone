@@ -15,8 +15,8 @@ android {
         applicationId 'com.r3.phone.direct'
         minSdk 26
         targetSdk 36
-        versionCode 127     // above every build that reached a phone
-        versionName '1.1.7'
+        versionCode 129     // above every build that reached a phone
+        versionName '1.1.8'
 
         // One switch, one codebase: -Pstore=true builds the Galaxy Store APK, which must not
         // update itself (store rules 1.1.8 and 1.2.8). The handout APK keeps the updater.
@@ -72,6 +72,7 @@ dependencies {
     // FileProvider for sharing private recordings when the user chooses to.
     implementation 'androidx.core:core:1.13.1'
     implementation 'com.google.firebase:firebase-messaging:24.0.1'
+    implementation 'com.google.android.gms:play-services-ads:23.6.0'
     testImplementation 'org.robolectric:robolectric:4.14.1'
     testImplementation 'androidx.test:core:1.6.1'
     testImplementation 'org.mockito:mockito-core:5.14.2'

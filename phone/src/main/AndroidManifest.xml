@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Dialer core -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
@@ -31,6 +32,9 @@
         <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
 
+    <!-- Google's public test app id. Swap for the real AdMob app id when the account is his. -->
+    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID"
+        android:value="ca-app-pub-3940256099942544~3347511713"/>
 
     <application
         android:allowBackup="false"
@@ -116,5 +120,11 @@
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
             <activity android:name=".SupportersActivity"
             android:exported="false" />
+        <!-- The ads SDK initialises itself from a ContentProvider at process start, before any of
+             our code. Removing it keeps ads, but the SDK is initialised from the settings screen
+             inside a try/catch, so a bad initialisation can never close the app. -->
+        <provider android:name="com.google.android.gms.ads.MobileAdsInitProvider"
+            android:authorities="${applicationId}.mobileadsinitprovider"
+            tools:node="remove" />
     </application>
 </manifest>

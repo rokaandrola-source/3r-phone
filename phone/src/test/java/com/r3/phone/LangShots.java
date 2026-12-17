@@ -128,6 +128,10 @@ public class LangShots {
 
     @Test public void updateDialogThree() throws Exception {
         for (String l : LANGS) {
+            // a dialog from the previous language must not be the one captured
+            android.app.AlertDialog old = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+            if (old != null) old.dismiss();
+            org.robolectric.shadows.ShadowAlertDialog.reset();
             prefs(l);
             Activity a = Robolectric.buildActivity(DialerActivity.class).setup().get();
             com.r3.common.Updater.Info info = new com.r3.common.Updater.Info();
