@@ -124,6 +124,16 @@ public class DialerActivity extends Activity {
         });
     }
 
+    /**
+     * The colour of a caller's name in the recents list. It is the theme's own ink, never a fixed
+     * white: on the calm page a white name sat invisibly on the white row. Missed calls keep red,
+     * darkened on the light page so it still reads there.
+     */
+    static int nameInk(android.content.Context c, boolean missed) {
+        if (missed) return G.calm(c) ? 0xFFC0392B : 0xFFFF7B72;
+        return G.fg(c, 0xFFFFFFFF);
+    }
+
     private boolean has(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
 
     /** The message about a missing call-log permission is a way to go and grant it, not just text. */
@@ -211,6 +221,18 @@ public class DialerActivity extends Activity {
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
         bl.setMargins(dp(16), dp(6), dp(16), dp(4));
         col.addView(banner, bl);
+
+        // Contacts off is a visible state, not a silent one: the names would quietly disappear.
+        if (!has(Manifest.permission.READ_CONTACTS)) {
+            TextView cn = G.tv(this, com.r3.common.Loc.t("Contacts are not allowed: names will not show. Tap to allow."), 13, 0xFF7A4E00);
+            cn.setGravity(Gravity.CENTER);
+            cn.setPadding(dp(14), dp(10), dp(14), dp(10));
+            cn.setBackground(G.round(this, 18, 0xFFFFF3D6));
+            cn.setOnClickListener(v -> openAppPermissions());
+            LinearLayout.LayoutParams cnl = new LinearLayout.LayoutParams(-1, -2);
+            cnl.setMargins(dp(16), dp(2), dp(16), dp(4));
+            col.addView(cn, cnl);
+        }
 
         pasteBar = new LinearLayout(this);
         pasteBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -1010,14 +1032,22 @@ public class DialerActivity extends Activity {
             if (missed) h.av.setBadge(R.drawable.ic_missed, 0xFFFF453A);
             else if (r.type == CallLog.Calls.OUTGOING_TYPE) h.av.setBadge(R.drawable.ic_out, T.accent(DialerActivity.this));
             else h.av.setBadge(R.drawable.ic_in, G.callGreen(DialerActivity.this));
-            h.nm.setText((r.name.isEmpty() ? (r.number.isEmpty() ? com.r3.common.Loc.t("Unknown") : r.number) : r.name) + (r.count > 1 ? "  (" + r.count + ")" : ""));
-            h.nm.setTextColor(missed ? 0xFFFF7B72 : 0xFFFFFFFF);
+            // A name that is only spaces is a blank row, not a name: fall back to the number.
+            String shown = r.name == null ? "" : r.name.trim();
+            if (shown.isEmpty()) shown = r.number == null ? "" : r.number.trim();
+            if (shown.isEmpty()) shown = com.r3.common.Loc.t("Unknown");
+            h.nm.setText(shown + (r.count > 1 ? "  (" + r.count + ")" : ""));
+            // The colour comes from the theme's own ink, never a fixed white: on the calm page a
+            // fixed white name was invisible on the white row. Missed keeps a red that reads on both.
+            h.nm.setTextColor(nameInk(DialerActivity.this, missed));
             String kind = r.type == CallLog.Calls.OUTGOING_TYPE ? com.r3.common.Loc.t("Outgoing") : missed ? com.r3.common.Loc.t("Missed") : com.r3.common.Loc.t("Incoming");
             String why = DisconnectReasons.recall(DialerActivity.this, r.number, r.date);
-            h.sub.setText((r.name.isEmpty() ? kind : r.number + "  \u2022  " + kind)
+            h.sub.setText((shown.equals(r.number) || shown.isEmpty() ? kind : r.number + "  \u2022  " + kind)
                     + (why != null && !why.isEmpty() ? "  \u2022  " + why : "")
                     + (r.count > 1 ? "  \u2022  " + r.count + com.r3.common.Loc.t(" calls") : ""));
+            h.sub.setTextColor(G.fg(DialerActivity.this, 0xCCFFFFFF));
             h.when.setText(when(r.date));
+            h.when.setTextColor(G.fg(DialerActivity.this, 0xB3FFFFFF));
             h.star.setVisibility(View.GONE);
             configSwipe(h, r.number);
             return cv;

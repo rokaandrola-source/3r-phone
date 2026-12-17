@@ -255,7 +255,7 @@ public class SupportersActivity extends Activity {
         rank.setTypeface(com.r3.common.Loc.bold());
         rank.setGravity(Gravity.CENTER);
         rank.setBackground(G.round(this, 15, 0x1F000000));
-        rank.setTextColor(0xFF6E6E6E);
+        rank.setTextColor(dim());
         row.addView(rank, new LinearLayout.LayoutParams(dp(30), dp(30)));
         TextView nm = G.tv(this, e.name, 16, 0xFFFFFFFF);
         nm.setPadding(dp(14), 0, dp(6), 0);

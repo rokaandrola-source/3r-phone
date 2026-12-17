@@ -141,7 +141,7 @@ public class AboutActivity extends Activity {
         // ---- stats ----
         TextView stats = G.tv(this, "15 " + com.r3.common.Loc.t("relations") + "   \u00b7   6 "
                 + com.r3.common.Loc.t("call effects") + "   \u00b7   5 " + com.r3.common.Loc.t("photo frames"), 12, 0x99FFFFFF);
-        stats.setTextColor(0xFF6E6E6E);   // readable at store-thumbnail size, still quiet
+        stats.setTextColor(G.calm(this) ? 0xFF6E6E6E : 0xB3FFFFFF);   // the page's own ink, both ways
         stats.setGravity(Gravity.CENTER);
         stats.setPadding(0, dp(14), 0, dp(6));
         box.addView(stats, new LinearLayout.LayoutParams(-1, -2));
