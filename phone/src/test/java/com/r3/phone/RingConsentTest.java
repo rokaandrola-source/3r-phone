@@ -26,7 +26,8 @@ public class RingConsentTest {
 
     @Before public void setUp() {
         ctx = RuntimeEnvironment.getApplication();
-        ctx.getSharedPreferences("phone", 0).edit().clear().apply();
+        // English explicitly: another class in the same JVM may have left Arabic behind.
+        ctx.getSharedPreferences("phone", 0).edit().clear().putString("lang", "en").apply();
         CallRules.setRingAgain(ctx, "01002846010", false);
     }
 
