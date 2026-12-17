@@ -1,8 +1,8 @@
 {
-  "versionCode": 6,
-  "versionName": "1.0.5",
-  "apkUrl": "https://cdn.jsdelivr.net/gh/rokaandrola-source/3r-phone@mirror/3R-Phone-1.0.5.apk",
-  "notes": "The call screen no longer prints the SIM connection name, and the swipe actions stay readable.",
-  "sha256": "ea8b32baef5b56dcaf606abd5803c3866f74b564cec8f970af7016b3f22dc887",
+  "versionCode": 7,
+  "versionName": "1.0.6",
+  "apkUrl": "https://cdn.jsdelivr.net/gh/rokaandrola-source/3r-phone@mirror/3R-Phone-1.0.6.apk",
+  "notes": "The ring now asks for audio focus, so music playing in the car pauses for the call.",
+  "sha256": "c4cdb224444142012ed0b368e4e249573e467a76c497005a72c30352eb26b472",
   "mandatory": false
 }
