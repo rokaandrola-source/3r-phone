@@ -25,3 +25,10 @@ an older code.
 From here the label is only a label. The number that decides an update is versionCode, and
 every build must be above the highest code already on a phone. 1.1.0 carries code 112 and
 holds the missed-call fix, the AdMob banner on test ids, and the calm fourth theme.
+
+## 1.1.1 (versionCode 113)
+
+Same three pieces as 1.1.0, with the calm look flattened at his request: no shadow behind
+the numbers on the call screen, and flat single-colour fills on the chips, the segmented
+controls and the round action buttons instead of gradients. Other themes keep their
+gradients and shadows.

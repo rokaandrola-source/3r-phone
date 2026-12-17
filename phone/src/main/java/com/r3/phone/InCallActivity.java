@@ -186,7 +186,7 @@ public class InCallActivity extends Activity {
         nameT.setGravity(Gravity.CENTER);
         nameT.setSingleLine(true);
         nameT.setPadding(dp(20), dp(4), dp(20), 0);
-        nameT.setShadowLayer(10, 0, 2, 0x66000000);
+        if (T.mode(this) != 3) nameT.setShadowLayer(10, 0, 2, 0x66000000);   // the calm look keeps type flat
         col.addView(nameT, new LinearLayout.LayoutParams(-1, -2));
 
         subT = G.tv(this, "", Math.round(15 * ui), 0xCCFFFFFF);

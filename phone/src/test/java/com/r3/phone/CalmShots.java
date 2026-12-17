@@ -56,7 +56,7 @@ public class CalmShots {
             ActivityController<DialerActivity> ctl = Robolectric.buildActivity(DialerActivity.class).setup();
             DialerActivity a = ctl.get();
             View decor = a.getWindow().getDecorView();
-            lay(a, decor); save(a, decor, "calm-01-dialer");
+            click(decor, "لوحة الأرقام"); lay(a, decor); save(a, decor, "calm-01-dialer");
             java.lang.reflect.Method type = DialerActivity.class.getDeclaredMethod("typeKey", String.class);
             type.setAccessible(true);
             for (String d : new String[]{"0", "1", "0", "0", "2", "8", "4"}) type.invoke(a, d);

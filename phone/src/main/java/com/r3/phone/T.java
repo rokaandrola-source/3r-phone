@@ -53,6 +53,7 @@ public final class T {
 
     public static Drawable accentBg(Context c, float r) {
         int a = accent(c);
+        if (mode(c) == 3) return G.round(c, r, a);   // calm: one flat colour, no gradient, no light edge
         return G.grad(c, r, new int[]{lighten(a, 0.28f), a}, 0x99FFFFFF);
     }
 
