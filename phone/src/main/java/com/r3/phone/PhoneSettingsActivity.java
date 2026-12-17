@@ -105,10 +105,10 @@ public class PhoneSettingsActivity extends Activity {
                     com.r3.common.G.resetScale();
                     recreate();
                 }));
-        T.add(this, ap, T.segment(this, "Language", new String[]{"English", "\u0627\u0644\u0639\u0631\u0628\u064a\u0629"},
-                com.r3.common.Loc.isAr() ? 1 : 0, v -> {
-                    sp.edit().putString("lang", v == 1 ? "ar" : "en").apply();
-                    com.r3.common.Loc.init(this);
+        // Three languages, always in this order: English, فصحى, مصري.
+        T.add(this, ap, T.segment(this, "Language", new String[]{"English", "\u0627\u0644\u0639\u0631\u0628\u064a\u0629", "\u0645\u0635\u0631\u064a"},
+                langIndex(com.r3.common.Loc.mode()), v -> {
+                    com.r3.common.Loc.setMode(this, new String[]{"en", "ar", "arz"}[v]);
                     startActivity(new Intent(this, DialerActivity.class)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
                 }));
@@ -310,6 +310,11 @@ public class PhoneSettingsActivity extends Activity {
         Intent i = getPackageManager().getLaunchIntentForPackage("com.r3.contacts");
         if (i != null) startActivity(i);
         else Toast.makeText(this, com.r3.common.Loc.t("3R Contacts is not installed"), Toast.LENGTH_SHORT).show();
+    }
+
+    /** 0 English, 1 فصحى, 2 مصري - the order of the language row. */
+    private static int langIndex(String mode) {
+        return "ar".equals(mode) ? 1 : "arz".equals(mode) ? 2 : 0;
     }
 
     private static int scaleIndex(float s) { return s < 0.95f ? 0 : s > 1.08f ? 2 : 1; }

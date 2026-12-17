@@ -26,6 +26,11 @@ import java.io.File;
 public class SettingsActivity extends Activity {
 
     @Override protected void attachBaseContext(Context base) { super.attachBaseContext(Loc.wrap(base)); }
+    /** 0 English, 1 فصحى, 2 مصري - the order of the language row. */
+    private static int langIndex(String mode) {
+        return "ar".equals(mode) ? 1 : "arz".equals(mode) ? 2 : 0;
+    }
+
     private int dp(float v) { return G.dp(this, v); }
 
     @Override
@@ -79,10 +84,10 @@ public class SettingsActivity extends Activity {
                     com.r3.common.G.resetScale();
                     recreate();
                 }));
-        T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Language"), new String[]{com.r3.common.Loc.t("English"), com.r3.common.Loc.t("\u0627\u0644\u0639\u0631\u0628\u064a\u0629")},
-                Loc.isAr() ? 1 : 0, v -> {
-                    getSharedPreferences("phone", 0).edit().putString("lang", v == 1 ? "ar" : "en").apply();
-                    Loc.init(this);
+        // Three languages, always in this order: English, فصحى, مصري.
+        T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Language"), new String[]{com.r3.common.Loc.t("English"), com.r3.common.Loc.t("\u0627\u0644\u0639\u0631\u0628\u064a\u0629"), com.r3.common.Loc.t("\u0645\u0635\u0631\u064a")},
+                langIndex(Loc.mode()), v -> {
+                    Loc.setMode(this, new String[]{"en", "ar", "arz"}[v]);
                     startActivity(new Intent(this, ContactsActivity.class)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
                 }));

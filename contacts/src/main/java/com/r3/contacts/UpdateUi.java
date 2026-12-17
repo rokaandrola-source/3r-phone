@@ -77,16 +77,17 @@ final class UpdateUi {
         });
         dlg.show();
 
-        final Updater.Task task = Updater.download(a, i, (got, total) -> {
+        final Updater.Task task = Updater.download(a, i, (got, total, speed, eta, resumed) -> {
+            String rate = speed > 0 ? "  \u2022  " + mb(speed) + " " + com.r3.common.Loc.t("MB") + "/s" : "";
             if (!dlg.isShowing()) return;
             if (total > 0) {
                 int pct = (int) Math.min(100, got * 100 / total);
                 pb.setIndeterminate(false);
                 pb.setProgress(pct);
-                t.setText(pct + "%  •  " + mb(got) + " / " + mb(total) + " " + com.r3.common.Loc.t("MB"));
+                t.setText(pct + "%  •  " + mb(got) + " / " + mb(total) + " " + com.r3.common.Loc.t("MB") + rate);
             } else {
                 pb.setIndeterminate(true);
-                t.setText(mb(got) + " " + com.r3.common.Loc.t("MB"));
+                t.setText(mb(got) + " " + com.r3.common.Loc.t("MB") + rate);
             }
         }, (file, err, cancelled) -> {
             if (!dlg.isShowing()) return;
