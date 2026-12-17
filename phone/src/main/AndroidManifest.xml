@@ -117,5 +117,7 @@
         </service>
         <activity android:name=".UpdateActivity" android:exported="false"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+            <activity android:name=".SupportersActivity"
+            android:exported="false" />
     </application>
 </manifest>
