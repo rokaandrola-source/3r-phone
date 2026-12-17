@@ -1,8 +1,8 @@
 {
-  "versionCode": 5,
-  "versionName": "1.0.4",
-  "apkUrl": "https://cdn.jsdelivr.net/gh/rokaandrola-source/3r-phone@mirror/3R-Phone-1.0.4.apk",
-  "notes": "Check for updates is back in Settings, next to About & developer.",
-  "sha256": "8e2f46539a6a9d176007017e84c5a77ceea41605f6a621b528baeaf41e71c6c6",
+  "versionCode": 6,
+  "versionName": "1.0.5",
+  "apkUrl": "https://cdn.jsdelivr.net/gh/rokaandrola-source/3r-phone@mirror/3R-Phone-1.0.5.apk",
+  "notes": "The call screen no longer prints the SIM connection name, and the swipe actions stay readable.",
+  "sha256": "ea8b32baef5b56dcaf606abd5803c3866f74b564cec8f970af7016b3f22dc887",
   "mandatory": false
 }
