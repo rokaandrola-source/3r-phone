@@ -247,26 +247,6 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, sg, T.row(this, R.drawable.ic_star, 0xFFFFB300, com.r3.common.Loc.t("Top Supporters"), com.r3.common.Loc.t("The people keeping it going"),
                 () -> SupportUi.showSupporters(this)));
         box.addView(sg);
-        // One plain banner, never rewarded: it pays for the app without asking anything of the person.
-        // Google's public test unit until the real AdMob unit id is handed over.
-        try {
-            com.google.android.gms.ads.MobileAds.initialize(this);
-            com.google.android.gms.ads.AdView banner = new com.google.android.gms.ads.AdView(this);
-            banner.setAdSize(com.google.android.gms.ads.AdSize.BANNER);
-            banner.setAdUnitId("ca-app-pub-3940256099942544/6300978111");
-            banner.loadAd(new com.google.android.gms.ads.AdRequest.Builder().build());
-            // Its own air: the banner is not part of the support rows above it.
-            LinearLayout adBox = T.group(this);
-            adBox.setPadding(0, dp(14), 0, dp(14));
-            adBox.addView(banner, new LinearLayout.LayoutParams(-1, -2));
-            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
-            alp.topMargin = dp(12);
-            alp.bottomMargin = dp(12);
-            box.addView(adBox, alp);
-        } catch (Throwable ignored) {
-            // No ads SDK or no fill: the settings screen still works.
-        }
-
         // The ringer can only come back on a silent phone with this access, so it is asked for plainly.
         if (!Silence.allowed(this)) {
             box.addView(T.section(this, com.r3.common.Loc.t("Do Not Disturb access")));

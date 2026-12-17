@@ -1,9 +1,9 @@
 {
-  "versionCode": 102,
+  "versionCode": 1,
   "versionName": "1.0.0",
-  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.0-official/3R_Phone.apk",
-  "size": 2170364,
-  "sha256": "6fda70e870df8215dfc90c5b234675aba53548edf9f085dce91cba2099b43f7c",
-  "notes": "الإصدار الرسمي 1.0.0 من 3R Phone: اتصال أذكى، شاشة مكالمات أهدى، وقائمة جهات مرتبة.",
+  "apkUrl": "",
+  "size": 0,
+  "sha256": "",
+  "notes": "الإصدار الرسمي 1.0.0 من 3R Phone.",
   "mandatory": false
 }

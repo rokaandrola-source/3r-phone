@@ -322,6 +322,9 @@ public class MainActivity extends Activity {
             if (arr != null) for (int i = 0; i < arr.length(); i++) {
                 JSONObject s = arr.optJSONObject(i);
                 if (s == null) continue;
+                // A supporter who was removed is not on the phone app's page, so the admin does not
+                // list them either: the two screens always show the same people.
+                if (!s.optBoolean("active", true)) continue;
                 names.add(s.optString("name"));
                 LinearLayout row = A.row(this);
                 LinearLayout col = new LinearLayout(this);

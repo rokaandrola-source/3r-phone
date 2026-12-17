@@ -1,6 +1,5 @@
 plugins {
     id 'com.android.application'
-    id 'com.google.gms.google-services'
 }
 // -Pstore=true builds the Galaxy Store APK: the updater is not compiled in at all and the
 // activity is not in the manifest. Without it, the handout build keeps the self-updater.
@@ -15,8 +14,8 @@ android {
         applicationId 'com.r3.phone.direct'
         minSdk 26
         targetSdk 36
-        versionCode 132     // above every build that reached a phone
-        versionName '1.1.11'
+        versionCode 1       // the official line starts again at 1
+        versionName '1.0.0'
 
         // One switch, one codebase: -Pstore=true builds the Galaxy Store APK, which must not
         // update itself (store rules 1.1.8 and 1.2.8). The handout APK keeps the updater.
@@ -72,7 +71,6 @@ dependencies {
     // FileProvider for sharing private recordings when the user chooses to.
     implementation 'androidx.core:core:1.13.1'
     implementation 'com.google.firebase:firebase-messaging:24.0.1'
-    implementation 'com.google.android.gms:play-services-ads:23.6.0'
     testImplementation 'org.robolectric:robolectric:4.14.1'
     testImplementation 'androidx.test:core:1.6.1'
     testImplementation 'org.mockito:mockito-core:5.14.2'
