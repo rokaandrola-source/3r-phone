@@ -16,7 +16,7 @@
  " numbers": " رقم",
  " selected": " متحدد",
  " set": " متعيّن",
- "%d tries, no answer": "%d ÙØ­Ø§ÙÙØ§Øª ÙÙØ­Ø¯Ø´ Ø±Ø¯",
+ "%d tries, no answer": "%d محاولات ومحدش رد",
  "(no name)": "(بدون اسم)",
  "(translation needs internet)": "(الترجمة محتاجة نت)",
  ", ": "، ",
@@ -45,35 +45,35 @@
  "After transferring, send a screenshot on WhatsApp to appear in Top Supporters (or stay a kind stranger).": "بعد التحويل ابعت لقطة على واتساب عشان تظهر في أفضل الداعمين (أو خليك فاعل خير).",
  "All": "الكل",
  "All contacts": "كل جهات الاتصال",
- "All recordings": "ÙÙ Ø§ÙØªØ³Ø¬ÙÙØ§Øª",
+ "All recordings": "كل التسجيلات",
  "Allow": "سماح",
  "Allow \"Install unknown apps\" for 3R Phone, then tap Update again": "اسمح بـ \"تثبيت تطبيقات غير معروفة\" لـ 3R Phone، وبعدين دوس تحديث تاني",
- "Allow Do Not Disturb access": "Ø§Ø³ÙØ­ Ø¨Ø§ÙÙØµÙÙ ÙÙØ¶Ø¹ Ø¹Ø¯Ù Ø§ÙØ¥Ø²Ø¹Ø§Ø¬",
+ "Allow Do Not Disturb access": "اسمح بالوصول لوضع عدم الإزعاج",
  "Allow call-log access first": "اسمح بالوصول لسجل المكالمات الأول",
  "Allow full-screen incoming calls": "السماح بالمكالمات الواردة على الشاشة كاملة",
  "Allow install from this app, then try again": "اسمح بالتثبيت من التطبيق ده، وبعدين حاول تاني",
- "Allow sending messages": "Ø§Ø³ÙØ­ Ø¨Ø¥Ø±Ø³Ø§Ù Ø§ÙØ±Ø³Ø§Ø¦Ù",
+ "Allow sending messages": "اسمح بإرسال الرسائل",
  "Allow the microphone for 3R Phone, then press Translate again": "اسمح بالميكروفون لـ 3R Phone، وبعدين اضغط ترجمة تاني",
- "Allow the microphone to use this feature": "Ø§Ø³ÙØ­ Ø¨Ø§ÙÙÙÙØ±ÙÙÙÙ ÙØ§Ø³ØªØ®Ø¯Ø§Ù ÙØ°Ù Ø§ÙÙÙØ²Ø©",
+ "Allow the microphone to use this feature": "اسمح بالميكروفون لاستخدام هذه الميزة",
  "Allowed": "مسموح",
  "Always up to date": "دايماً محدّث",
  "Answer": "رد",
- "Answered on another device": "Ø§ØªØ±Ø¯ Ø¹ÙÙÙØ§ ÙÙ Ø¬ÙØ§Ø² ØªØ§ÙÙ",
+ "Answered on another device": "اترد عليها من جهاز تاني",
  "Any day": "أي يوم",
  "App": "التطبيق",
  "Appearance": "المظهر",
- "Arrange & hide": "ØªØ±ØªÙØ¨ ÙØ¥Ø®ÙØ§Ø¡",
+ "Arrange & hide": "ترتيب وإخفاء",
  "Ask which SIM for every call": "اسأل أي خط في كل مكالمة",
  "Assign a contact to key ": "اختار جهة اتصال للزر ",
- "Attempt %d of %d": "ÙØ­Ø§ÙÙØ© %d ÙÙ %d",
+ "Attempt %d of %d": "محاولة %d من %d",
  "Aunt": "عمة / خالة",
  "Aurora": "أورورا",
  "Auto": "تلقائي",
- "Auto redial": "Ø¥Ø¹Ø§Ø¯Ø© Ø§ØªØµØ§Ù ØªÙÙØ§Ø¦ÙØ©",
- "Auto redial stopped": "Ø¥Ø¹Ø§Ø¯Ø© Ø§ÙØ§ØªØµØ§Ù Ø§ÙØªÙÙØ§Ø¦ÙØ© ÙÙÙØª",
- "Auto reply": "Ø§ÙØ±Ø¯ Ø§ÙØªÙÙØ§Ø¦Ù",
- "Auto reply sent": "Ø§ØªØ¨Ø¹Øª Ø§ÙØ±Ø¯ Ø§ÙØªÙÙØ§Ø¦Ù",
- "Auto reply when I don't answer": "Ø±Ø¯ ØªÙÙØ§Ø¦Ù ÙÙØ§ ÙØ±Ø¯Ø´",
+ "Auto redial": "إعادة اتصال تلقائية",
+ "Auto redial stopped": "إعادة الاتصال التلقائية وقفت",
+ "Auto reply": "الرد التلقائي",
+ "Auto reply sent": "اتبعت الرد التلقائي",
+ "Auto reply when I don't answer": "رد تلقائي لما مردش",
  "Back to call": "رجوع للمكالمة",
  "Background": "الخلفية",
  "Background blur: ": "تغبيش الخلفية: ",
@@ -82,7 +82,7 @@
  "Blocked": "اتحظر",
  "Blue": "أزرق",
  "Bluetooth": "بلوتوث",
- "Bluetooth / Message": "Ø¨ÙÙØªÙØ« / Ø±Ø³Ø§ÙØ©",
+ "Bluetooth / Message": "بلوتوث / رسالة",
  "Blur the photo": "تغبيش الصورة",
  "Boss": "مدير",
  "Brother": "أخ",
@@ -91,17 +91,17 @@
  "Call": "اتصال",
  "Call back": "اتصل تاني",
  "Call back ": "اتصل بـ ",
- "Call cancelled": "Ø§ÙÙÙØ§ÙÙØ© Ø§ØªÙØºØª",
+ "Call cancelled": "المكالمة اتلغت",
  "Call declined": "المكالمة اترفضت",
  "Call ended": "المكالمة انتهت",
  "Call failed": "المكالمة فشلت",
  "Call notes": "ملاحظات المكالمة",
- "Call recording": "ØªØ³Ø¬ÙÙ Ø§ÙÙÙØ§ÙÙØ§Øª",
- "Call recording & translation": "ØªØ³Ø¬ÙÙ Ø§ÙÙÙØ§ÙÙØ§Øª ÙØ§ÙØªØ±Ø¬ÙØ©",
+ "Call recording": "تسجيل المكالمات",
+ "Call recording & translation": "تسجيل المكالمات والترجمة",
  "Call restricted": "المكالمة ممنوعة",
  "Call screen": "شاشة المكالمة",
  "Call with": "اتصل بـ",
- "Called before": "Ø§ØªØµÙØª Ø¨ÙÙ ÙØ¨Ù ÙØ¯Ù",
+ "Called before": "اتصلت بيه قبل كده",
  "Calling": "بيتصل",
  "Calling…": "بيتصل…",
  "Calling…  •  tap to return": "بيتصل…  •  دوس ترجع",
@@ -117,10 +117,10 @@
  "Check for updates": "البحث عن تحديثات",
  "Check for updates (Google Play)": "البحث عن تحديثات (Google Play)",
  "Checking…": "بيتم الفحص…",
- "Choose a folder...": "Ø§Ø®ØªØ§Ø± ÙØ¬ÙØ¯...",
+ "Choose a folder...": "اختار مجلد...",
  "Choose contact": "اختار جهة اتصال",
  "Choose my own background photo": "اختار صورة خلفية من عندي",
- "Chosen folder": "ÙØ¬ÙØ¯ ÙØ®ØªØ§Ø±",
+ "Chosen folder": "مجلد مختار",
  "Circle": "دايرة",
  "Clean up": "تنظيف",
  "Clear": "مسح",
@@ -138,7 +138,7 @@
  "Contact profiles": "ملفات جهات الاتصال",
  "Contact saved": "تم حفظ جهة الاتصال",
  "Contacts": "جهات الاتصال",
- "Continue to the switch": "ÙØªØ§Ø¨Ø¹Ø© ÙÙÙÙØªØ§Ø­",
+ "Continue to the switch": "متابعة للمفتاح",
  "Continuing the download…": "بيكمّل التحميل…",
  "Controls": "التحكم",
  "Copied": "اتنسخ",
@@ -147,17 +147,17 @@
  "Could not change": "مقدرتش أغيّر",
  "Could not check: ": "مقدرتش أتحقق: ",
  "Could not delete": "مقدرتش أمسح",
- "Could not download the translation model. Check the internet and Google Play services, then turn Translate off and on.": "ØªØ¹Ø°ÙØ± ØªØ­ÙÙÙ ÙÙÙØ°Ø¬ Ø§ÙØªØ±Ø¬ÙØ©. ØªØ£ÙØ¯ ÙÙ Ø§ÙØ¥ÙØªØ±ÙØª ÙÙÙ Ø®Ø¯ÙØ§Øª Google PlayØ Ø«Ù Ø§ÙÙÙ Ø§ÙØªØ±Ø¬ÙØ© ÙØ´ØºÙÙÙØ§ ØªØ§ÙÙ.",
+ "Could not download the translation model. Check the internet and Google Play services, then turn Translate off and on.": "تعذّر تحميل نموذج الترجمة. تأكد من الإنترنت ومن خدمات Google Play، ثم اقفل الترجمة وشغّلها تاني.",
  "Could not load photo": "مقدرتش أحمّل الصورة",
  "Could not load photo ": "مقدرتش أحمّل الصورة ",
  "Could not load the list right now - try again": "مش قادر يجيب القائمة دلوقتي — جرّب تاني",
  "Could not load the photo": "مقدرتش أحمّل الصورة",
- "Could not play this recording": "ØªØ¹Ø°Ø± ØªØ´ØºÙÙ ÙØ°Ø§ Ø§ÙØªØ³Ø¬ÙÙ",
+ "Could not play this recording": "تعذر تشغيل هذا التسجيل",
  "Could not read the call log": "مش قادر يقرا سجل المكالمات",
  "Could not save ringtone": "مقدرتش أحفظ النغمة",
  "Could not save: ": "مقدرتش أحفظ: ",
  "Could not start the install": "مش قادر يبدأ التثبيت",
- "Could not use this folder": "ØªØ¹Ø°Ø± Ø§Ø³ØªØ®Ø¯Ø§Ù ÙØ°Ø§ Ø§ÙÙØ¬ÙØ¯",
+ "Could not use this folder": "تعذر استخدام هذا المجلد",
  "Couldn't switch the audio": "مش قادر أحوّل الصوت",
  "Custom": "مخصص",
  "Custom ringtone": "نغمة مخصصة",
@@ -174,7 +174,7 @@
  "Delete contact": "حذف جهة الاتصال",
  "Delete contact?": "تحذف جهة الاتصال؟",
  "Delete from history": "احذف من السجل",
- "Delete recording?": "ØªØ­Ø°Ù Ø§ÙØªØ³Ø¬ÙÙØ",
+ "Delete recording?": "تحذف التسجيل؟",
  "Delete selected contacts?": "تحذف جهات الاتصال المحددة؟",
  "Deleted ": "اتمسحت ",
  "Designer & developer": "مصمم ومطوّر",
@@ -183,11 +183,11 @@
  "Display over other apps": "العرض فوق التطبيقات الأخرى",
  "Display preferences": "خيارات العرض",
  "Display size": "حجم العرض",
- "Do Not Disturb access": "Ø§ÙÙØµÙÙ ÙÙØ¶Ø¹ Ø¹Ø¯Ù Ø§ÙØ¥Ø²Ø¹Ø§Ø¬",
- "Done": "ØªÙ",
- "Download failed": "ÙØ´Ù Ø§ÙØªØ­ÙÙÙ",
- "Downloading the translation model (needs internet once)...": "Ø¬Ø§Ø±Ù ØªØ­ÙÙÙ ÙÙÙØ°Ø¬ Ø§ÙØªØ±Ø¬ÙØ© (ÙØ­ØªØ§Ø¬ Ø¥ÙØªØ±ÙØª Ø£ÙÙ ÙØ±Ø© ÙÙØ·)...",
- "Downloading translation...": "Ø¬Ø§Ø±Ù ØªØ­ÙÙÙ Ø§ÙØªØ±Ø¬ÙØ©...",
+ "Do Not Disturb access": "الوصول لوضع عدم الإزعاج",
+ "Done": "تم",
+ "Download failed": "فشل التحميل",
+ "Downloading the translation model (needs internet once)...": "جاري تحميل نموذج الترجمة (يحتاج إنترنت أول مرة فقط)...",
+ "Downloading translation...": "جاري تحميل الترجمة...",
  "Downloading update…": "بينزّل التحديث…",
  "Downloading…": "بيتم التحميل…",
  "Downloading…  ": "بيتم التحميل…  ",
@@ -225,7 +225,7 @@
  "Floating call bubble (tap to return)": "فقاعة المكالمة العايمة (دوس ترجع)",
  "Flower": "زهرة",
  "Flowers": "ورود",
- "For the ringer to come back when this contact calls twice, 3R Phone needs access to Do Not Disturb. Without it the call still arrives, but it stays silent.": "Ø¹Ø´Ø§Ù Ø§ÙØ¬Ø±Ø³ ÙØ´ØªØºÙ ÙÙØ§ Ø§ÙØ´Ø®Øµ Ø¯Ù ÙØ±Ù ØªØ§ÙÙØ 3R Phone ÙØ­ØªØ§Ø¬ Ø¥Ø°Ù Ø§ÙÙØµÙÙ ÙÙØ¶Ø¹ Ø¹Ø¯Ù Ø§ÙØ¥Ø²Ø¹Ø§Ø¬. ÙÙ ØºÙØ±Ù Ø§ÙÙÙØ§ÙÙØ© Ø¨ØªÙØ¬Ù Ø¹Ø§Ø¯Ù Ø¨Ø³ Ø¨ØªÙØ¶Ù ØµØ§ÙØªØ©.",
+ "For the ringer to come back when this contact calls twice, 3R Phone needs access to Do Not Disturb. Without it the call still arrives, but it stays silent.": "عشان الجرس يشتغل لما الشخص ده يرن تاني، 3R Phone محتاج إذن الوصول لوضع عدم الإزعاج. من غيره المكالمة بتيجي عادي بس بتفضل صامتة.",
  "Free": "مجاني",
  "Friend": "صديق",
  "Full screen": "شاشة كاملة",
@@ -247,11 +247,11 @@
  "Home": "الرئيسية",
  "How is this person related to you?": "الشخص ده قريبك إيه؟",
  "Husband": "زوج",
- "I agree, turn it on": "ÙÙØ§ÙÙØ ÙØ¹ÙÙÙØ§",
+ "I agree, turn it on": "موافق، فعّلها",
  "I build apps that feel alive.": "أنا ببني تطبيقات حاسّة بالحياة.",
- "I understand, enable": "ÙÙÙØªØ ÙØ¹ÙÙ",
+ "I understand, enable": "فهمت، فعّل",
  "I'll call you back.": "هكلمك بعدين.",
- "If the allow switch is blocked (Restricted setting): open App info, tap 'Remove restriction' (or the top-right menu, then 'Allow restricted settings'), then come back here and allow.": "ÙÙ ÙÙØªØ§Ø­ Ø§ÙØ³ÙØ§Ø­ ÙÙÙÙÙ ÙØ¸ÙØ±ØªÙÙ Ø±Ø³Ø§ÙØ© Â«Ø¥Ø¹Ø¯Ø§Ø¯ ÙÙÙÙØ¯Â»: Ø§ÙØªØ­ Â«ÙØ¹ÙÙÙØ§Øª Ø§ÙØªØ·Ø¨ÙÙÂ» ÙØ§Ø¶ØºØ· Â«Ø¥Ø²Ø§ÙØ© Ø§ÙØªÙÙÙØ¯Â» (Ø£Ù ÙÙ ÙØ§Ø¦ÙØ© Ø§ÙÙÙØ§Ø· ÙÙ Ø§ÙØ£Ø¹ÙÙ Ø§Ø®ØªØ± Â«Ø§ÙØ³ÙØ§Ø­ Ø¨Ø§ÙØ¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ø§ÙÙÙÙÙØ¯Ø©Â»)Ø ÙØ¨Ø¹Ø¯ÙØ§ Ø§Ø±Ø¬Ø¹ ÙÙØ§ ÙØ§Ø³ÙØ­ Ø¨Ø§ÙØ¥Ø°Ù.",
+ "If the allow switch is blocked (Restricted setting): open App info, tap 'Remove restriction' (or the top-right menu, then 'Allow restricted settings'), then come back here and allow.": "لو مفتاح السماح مقفول وظهرتلك رسالة «إعداد مقيّد»: افتح «معلومات التطبيق» واضغط «إزالة التقييد» (أو من قائمة النقاط في الأعلى اختر «السماح بالإعدادات المقيّدة»)، وبعدها ارجع هنا واسمح بالإذن.",
  "Import": "استيراد",
  "Import & export": "استيراد وتصدير",
  "Import & export, merge duplicates": "استيراد وتصدير ودمج المكرر",
@@ -261,13 +261,13 @@
  "Import failed: ": "فشل الاستيراد: ",
  "Import vCard file": "استيراد ملف vCard",
  "Imported ": "اتضاف ",
- "In-call buttons": "Ø£Ø²Ø±Ø§Ø± Ø´Ø§Ø´Ø© Ø§ÙÙÙØ§ÙÙØ©",
+ "In-call buttons": "أزرار شاشة المكالمة",
  "Incoming": "واردة",
  "Incoming call": "مكالمة واردة",
  "Incoming call  •  ": "مكالمة جاية  •  ",
  "Incoming call style": "شكل المكالمة الواردة",
  "Incoming calls & capsule": "المكالمات الواردة والفقاعة",
- "Incoming callâ¦": "ÙÙØ§ÙÙØ© Ø¬Ø§ÙØ©â¦",
+ "Incoming callâ¦": "مكالمة جاية…",
  "Incoming call…": "مكالمة جاية…",
  "Install": "تثبيت",
  "Install failed: ": "فشل التثبيت: ",
@@ -286,17 +286,17 @@
  "Later": "بعدين",
  "Left": "شمال",
  "Left ": "شمال ",
- "Let a second call from the same number ring": "Ø®ÙÙ Ø§ÙÙÙØ§ÙÙØ© Ø§ÙØªØ§ÙÙØ© ÙÙ ÙÙØ³ Ø§ÙØ±ÙÙ ØªØ±Ù",
- "Let the ringer work when someone calls twice": "Ø®ÙÙ Ø§ÙØ¬Ø±Ø³ ÙØ´ØªØºÙ ÙÙØ§ Ø­Ø¯ ÙØ±Ù ØªØ§ÙÙ",
+ "Let a second call from the same number ring": "خلي المكالمة التانية من نفس الرقم ترن",
+ "Let the ringer work when someone calls twice": "خلي الجرس يشتغل لما حد يرن تاني",
  "Line busy": "الخط مشغول",
- "Listening...": "Ø£Ø³ØªÙØ¹...",
+ "Listening...": "أستمع...",
  "Live translate": "الترجمة المباشرة",
  "Live translate: other person speaks": "الترجمة المباشرة: الطرف التاني بيتكلم",
- "Live translation on the call screen": "Ø§ÙØªØ±Ø¬ÙØ© Ø§ÙÙÙØ±ÙØ© Ø¹ÙÙ Ø´Ø§Ø´Ø© Ø§ÙÙÙØ§ÙÙØ©",
+ "Live translation on the call screen": "الترجمة الفورية على شاشة المكالمة",
  "Loading contacts…": "بيتم تحميل الجهات…",
  "Loading…": "بيحمّل…",
  "Looking for duplicates...": "بدور على المكرر...",
- "MB": "ÙÙØ¬Ø§",
+ "MB": "ميجا",
  "Made with care in Egypt  •  © ": "صنع بحب في مصر  •  © ",
  "Merge": "دمج",
  "Merge ": "ادمج ",
@@ -315,22 +315,22 @@
  "Mobile": "موبايل",
  "Mohamed Gamil": "محمد جميل",
  "Mother": "أم",
- "Moved to another device": "Ø§ÙÙÙØ§ÙÙØ© Ø§ØªÙÙÙØª ÙØ¬ÙØ§Ø² ØªØ§ÙÙ",
- "Music / 3R Recordings (recommended)": "ÙÙØ³ÙÙÙ / 3R Recordings (ÙÙØªØ±Ø­)",
+ "Moved to another device": "المكالمة اتنقلت لجهاز تاني",
+ "Music / 3R Recordings (recommended)": "موسيقى / 3R Recordings (مقترح)",
  "Mute": "كتم",
  "My photo": "صورتي",
  "Name": "الاسم",
  "Name order": "ترتيب الاسم",
  "Need two calls to merge": "محتاج مكالمتين عشان تدمجهم",
  "New contact": "جهة اتصال جديدة",
- "Next try in %d s": "Ø§ÙÙØ­Ø§ÙÙØ© Ø§ÙØ¬Ø§ÙØ© Ø¨Ø¹Ø¯ %d Ø«Ø§ÙÙØ©",
+ "Next try in %d s": "المحاولة الجاية بعد %d ثانية",
  "No calls": "مفيش مكالمات",
  "No calls match this filter": "مفيش مكالمات بالفلتر ده",
  "No calls yet": "لسه مفيش مكالمات",
  "No contacts": "مفيش جهات اتصال",
  "No messages app": "مفيش تطبيق رسائل",
  "No photo picker": "مفيش أداة اختيار صور",
- "No recordings yet": "ÙØ§ ØªÙØ¬Ø¯ ØªØ³Ø¬ÙÙØ§Øª Ø¨Ø¹Ø¯",
+ "No recordings yet": "لا توجد تسجيلات بعد",
  "No supporters yet - be the first!": "لسه مفيش داعمين - كون أول واحد!",
  "None": "مفيش",
  "Not set": "مش متحدد",
@@ -344,23 +344,23 @@
  "Number copied": "اتنسخ الرقم",
  "Off": "قفل",
  "Off ": "قفل ",
- "On": "ØªØ´ØºÙÙ",
+ "On": "تشغيل",
  "On hold": "في الانتظار",
  "On hold  •  tap to return": "في الانتظار  •  دوس ترجع",
  "One line per day": "سطر واحد لكل يوم",
- "One sentence. It goes out as a text message when you don't answer.": "Ø¬ÙÙØ© ÙØ§Ø­Ø¯Ø©. Ø¨ØªØªØ¨Ø¹Øª Ø±Ø³Ø§ÙØ© ÙØµÙØ© ÙÙØ§ ÙØ±Ø¯Ø´.",
- "One step first": "Ø®Ø·ÙØ© ÙØ§Ø­Ø¯Ø© Ø§ÙØ£ÙÙ",
+ "One sentence. It goes out as a text message when you don't answer.": "جملة واحدة. بتتبعت رسالة نصية لما مردش.",
+ "One step first": "خطوة واحدة الأول",
  "Ongoing call": "مكالمة شغالة",
  "Ongoing call  •  tap to return": "مكالمة شغالة  •  دوس ترجع",
  "Only contacts with exactly the same name are merged. Check your contacts first if you have different people with the same name.": "بيتدمج بس الأسماء المتطابقة. لو عندك ناس مختلفين بنفس الاسم، راجع جهات الاتصال الأول.",
  "Open": "افتح",
- "Open App info": "ÙØªØ­ ÙØ¹ÙÙÙØ§Øª Ø§ÙØªØ·Ø¨ÙÙ",
+ "Open App info": "فتح معلومات التطبيق",
  "Open Google Play": "افتح Google Play",
  "Open link": "افتح اللينك",
  "Open profile": "فتح الملف",
- "Open settings": "Ø§ÙØªØ­ Ø§ÙØ¥Ø¹Ø¯Ø§Ø¯Ø§Øª",
+ "Open settings": "افتح الإعدادات",
  "Open the app on": "افتح البرنامج على",
- "Open with": "ÙØªØ­ Ø¨ÙØ§Ø³Ø·Ø©",
+ "Open with": "فتح بواسطة",
  "Opens 3R Contacts": "بيفتح 3R Contacts",
  "Opens profile": "يفتح الملف",
  "Orange": "برتقالي",
@@ -382,26 +382,26 @@
  "Pick exactly two calls": "اختار مكالمتين بالظبط",
  "Pick two calls to join": "اختار مكالمتين عشان تدخلهم مع بعض",
  "Pink": "وردي",
- "Play a notice to the other party": "ØªÙØ¨ÙÙ Ø§ÙØ·Ø±Ù Ø§ÙØ¢Ø®Ø± ØµÙØªÙØ§Ù Ø¹ÙØ¯ Ø¨Ø¯Ø¡ Ø§ÙØªØ³Ø¬ÙÙ",
- "Playing...": "Ø¬Ø§Ø±Ù Ø§ÙØªØ´ØºÙÙ...",
+ "Play a notice to the other party": "تنبيه الطرف الآخر صوتياً عند بدء التسجيل",
+ "Playing...": "جاري التشغيل...",
  "Pop-up": "بوب أب",
  "Pop-up ": "بوب أب ",
  "Pop-up calls": "المكالمات بوب أب",
  "Premium": "بريميوم",
  "Premium activated ": "اتفعّل البريميوم ",
  "Premium is active ": "بريميوم مفعّل ",
- "Private app folder": "ÙØ¬ÙØ¯ Ø§ÙØªØ·Ø¨ÙÙ Ø§ÙØ®Ø§Øµ",
+ "Private app folder": "مجلد التطبيق الخاص",
  "Purple": "بنفسجي",
  "Ready to install": "جاهز للتثبيت",
  "Rec": "تسجيل",
  "Recent calls": "آخر المكالمات",
  "Recents": "الأخيرة",
  "Recommended for this phone": "المقترح لهذا الموبايل",
- "Record": "ØªØ³Ø¬ÙÙ",
- "Record calls": "ØªØ³Ø¬ÙÙ Ø§ÙÙÙØ§ÙÙØ§Øª",
- "Recording": "ØªØ³Ø¬ÙÙ",
- "Recording is a trust: never use it to harm anyone. You are responsible for your recordings before God and the law. Recordings stay on your phone; the app never shares them.": "Ø§ÙØªØ³Ø¬ÙÙ Ø£ÙØ§ÙØ©: ÙØ§ ØªØ³ØªØ®Ø¯ÙÙ ÙÙÙØ§ ÙØºØ¶Ø¨ Ø§ÙÙÙ Ø£Ù ÙØ¤Ø°Ù Ø£Ø­Ø¯Ø§ÙØ ÙÙÙÙÙ ÙØ³Ø¤ÙÙ Ø¹Ù Ø¹ÙÙÙ Ø£ÙØ§Ù Ø§ÙÙÙ Ø«Ù Ø£ÙØ§Ù Ø§ÙÙØ§ÙÙÙ. Ø§ÙØªØ³Ø¬ÙÙØ§Øª Ø¹ÙÙ ÙÙØ¨Ø§ÙÙÙ ÙÙØ· ÙÙØ§ ÙØ´Ø§Ø±ÙÙØ§ Ø§ÙØªØ·Ø¨ÙÙ ÙØ¹ Ø£Ù Ø¬ÙØ©.",
- "Recordings": "Ø§ÙØªØ³Ø¬ÙÙØ§Øª",
+ "Record": "تسجيل",
+ "Record calls": "تسجيل المكالمات",
+ "Recording": "تسجيل",
+ "Recording is a trust: never use it to harm anyone. You are responsible for your recordings before God and the law. Recordings stay on your phone; the app never shares them.": "التسجيل أمانة: لا تستخدمه فيما يغضب الله أو يؤذي أحداً، فكلٌّ مسؤول عن عمله أمام الله ثم أمام القانون. التسجيلات على موبايلك فقط ولا يشاركها التطبيق مع أي جهة.",
+ "Recordings": "التسجيلات",
  "Redial": "اتصل تاني",
  "Related to you as": "قريبك كـ",
  "Related to you as:   ": "قريبك كـ:   ",
@@ -409,28 +409,28 @@
  "Relationship": "القرابة",
  "Remind me": "ذكّرني",
  "Remove from favorites": "إزالة من المفضلة",
- "Repeated calls & auto reply": "Ø§ÙÙÙØ§ÙÙØ§Øª Ø§ÙÙØªÙØ±Ø±Ø© ÙØ§ÙØ±Ø¯ Ø§ÙØªÙÙØ§Ø¦Ù",
+ "Repeated calls & auto reply": "المكالمات المتكررة والرد التلقائي",
  "Repeated calls merge per day": "المكالمات المتكررة بتتدمج لكل يوم",
  "Reply with message": "رد برسالة",
  "Reset": "إعادة ضبط",
- "Retry": "Ø¥Ø¹Ø§Ø¯Ø© Ø§ÙÙØ­Ø§ÙÙØ©",
+ "Retry": "إعادة المحاولة",
  "Right": "يمين",
- "Ring again if they call twice": "ÙÙ Ø±Ù ØªØ§ÙÙØ Ø§ÙØ¬Ø±Ø³ ÙØ´ØªØºÙ",
- "Ring time before the reply": "ÙØ¯Ø© Ø§ÙØ±ÙØ© ÙØ¨Ù Ø§ÙØ±Ø¯",
- "Rings even on silent or Do Not Disturb, for up to 45 seconds. Off unless you turn it on.": "Ø¨ÙØ´ØªØºÙ Ø­ØªÙ ÙÙ Ø§ÙÙÙØ¨Ø§ÙÙ ØµØ§ÙØª Ø£Ù Ø¹ÙÙ Ø¹Ø¯Ù Ø§ÙØ¥Ø²Ø¹Ø§Ø¬Ø ÙØ­Ø¯ 45 Ø«Ø§ÙÙØ©. ÙÙÙÙÙ ÙØ­Ø¯ ÙØ§ ØªÙØªØ­Ù Ø¥ÙØª.",
+ "Ring again if they call twice": "لو رن تاني، الجرس يشتغل",
+ "Ring time before the reply": "مدة الرنة قبل الرد",
+ "Rings even on silent or Do Not Disturb, for up to 45 seconds. Off unless you turn it on.": "بيشتغل حتى لو الموبايل صامت أو على عدم الإزعاج، لحد 45 ثانية. مقفول لحد ما تفتحه إنت.",
  "SIM ": "شريحة ",
  "Sage": "مريمي",
  "Same name becomes one contact": "الاسم المتكرر بيبقى جهة واحدة",
  "Same name becomes one contact, each number kept once": "الاسم المتكرر بيبقى جهة واحدة، وكل رقم بيتحفظ مرة واحدة",
  "Save": "حفظ",
  "Save as new contact": "حفظ كجهة اتصال جديدة",
- "Save recordings to": "Ø­ÙØ¸ Ø§ÙØªØ³Ø¬ÙÙØ§Øª ÙÙ",
+ "Save recordings to": "حفظ التسجيلات في",
  "Save to:  ": "احفظ في:  ",
- "Saved to this contact's recordings": "Ø§ØªØ­ÙØ¸ ÙÙ ØªØ³Ø¬ÙÙØ§Øª Ø¬ÙØ© Ø§ÙØ§ØªØµØ§Ù",
+ "Saved to this contact's recordings": "اتحفظ في تسجيلات جهة الاتصال",
  "Search": "بحث",
- "Search by name or number": "Ø§Ø¨Ø­Ø« Ø¨Ø§ÙØ§Ø³Ù Ø£Ù Ø§ÙØ±ÙÙ",
+ "Search by name or number": "ابحث بالاسم أو الرقم",
  "Search contacts": "دوّر في جهات الاتصال",
- "Search recent calls": "Ø§Ø¨Ø­Ø« ÙÙ Ø§ÙÙÙØ§ÙÙØ§Øª Ø§ÙØ£Ø®ÙØ±Ø©",
+ "Search recent calls": "ابحث في المكالمات الأخيرة",
  "See which line every call came through": "شوف أي خط اتصل منه كل مكالمة",
  "Send anonymous usage count": "إرسال إحصاء استخدام مجهول",
  "Send calls to voicemail": "إرسال المكالمات للبريد الصوتي",
@@ -440,7 +440,7 @@
  "Set now": "حدّد دلوقتي",
  "Set who is who from a contact's profile.": "حدّد مين قريبك من ملف الشخص.",
  "Settings": "الإعدادات",
- "Share": "ÙØ´Ø§Ø±ÙØ©",
+ "Share": "مشاركة",
  "Share 3R Phone": "شارك 3R Phone",
  "Share contact": "شارك جهة الاتصال",
  "Show": "إظهار",
@@ -452,7 +452,7 @@
  "Smart filters": "فلاتر ذكية",
  "Software": "البرنامج",
  "Son": "ابن",
- "Sorry I can't talk right now, I'll call you back.": "ÙØ¹ÙØ´ ÙØ´ ÙØ§Ø¯Ø± Ø£ØªÙÙÙ Ø¯ÙÙÙØªÙØ ÙÙÙÙÙ ØªØ§ÙÙ.",
+ "Sorry I can't talk right now, I'll call you back.": "معلش مش قادر أتكلم دلوقتي، هكلمك تاني.",
  "Sorry, I can't talk right now.": "آسف، مش فاضي دلوقتي.",
  "Sort order": "ترتيب الأسماء",
  "Sparkles": "لمعان",
@@ -465,7 +465,7 @@
  "Star": "نجمة",
  "Stars": "نجوم",
  "Starting the download…": "بيبدأ التحميل…",
- "Stop": "Ø¥ÙÙØ§Ù",
+ "Stop": "إيقاف",
  "Support methods will be announced soon.": "طرق الدعم هتتعلن قريب.",
  "Support the Developer": "ادعم المطور",
  "Swipe a name to call or message": "اسحب اسم عشان تتصل أو تبعت رسالة",
@@ -480,12 +480,12 @@
  "The app is free - your support keeps it going.": "التطبيق مجاني - دعمك بيخلينا نكمل.",
  "The developer": "المطوّر",
  "The extra contacts will be deleted and their numbers kept in one contact. This can't be undone.": "جهات الاتصال الزيادة هتتشال وأرقامها هتتحفظ في جهة واحدة. ده مش هينفع يترجع.",
- "The message": "Ø§ÙØ±Ø³Ø§ÙØ©",
+ "The message": "الرسالة",
  "The microphone can't be used during this call on this phone": "الميكروفون مش متاح أثناء المكالمة على الجهاز ده",
- "The network didn't say why": "Ø§ÙØ´Ø¨ÙØ© ÙØ¨Ø¹ØªØªØ´ Ø³Ø¨Ø¨",
+ "The network didn't say why": "الشبكة مبعتتش سبب",
  "The other person speaks…": "الطرف التاني بيتكلم…",
  "The people keeping it going": "الناس اللي بتخلينا نكمل",
- "The ringer works even when the phone is silent": "Ø§ÙØ¬Ø±Ø³ Ø¨ÙØ´ØªØºÙ Ø­ØªÙ ÙÙ Ø§ÙÙÙØ¨Ø§ÙÙ ØµØ§ÙØª",
+ "The ringer works even when the phone is silent": "الجرس بيشتغل حتى لو الموبايل صامت",
  "The update did not finish: ": "التحديث ما كملش: ",
  "Theme": "الثيم",
  "This call can't be merged": "المكالمات دي مش هينفع تتدمج",
@@ -501,9 +501,9 @@
  "Top Supporters": "أفضل الداعمين",
  "Translate": "ترجمة",
  "Translate my words into…": "ترجم كلامي لـ…",
- "Translation needs microphone permission.": "Ø§ÙØªØ±Ø¬ÙØ© ÙØ­ØªØ§Ø¬Ø© Ø¥Ø°Ù Ø§ÙÙÙÙØ±ÙÙÙÙ.",
- "Translation unavailable": "Ø§ÙØªØ±Ø¬ÙØ© ØºÙØ± ÙØªØ§Ø­Ø©",
- "Turn on 3R Phone under \"Do Not Disturb access\"": "ÙØ¹ÙÙ 3R Phone ÙÙ Ø¯Ø§Ø®Ù \"Ø§ÙÙØµÙÙ ÙÙØ¶Ø¹ Ø¹Ø¯Ù Ø§ÙØ¥Ø²Ø¹Ø§Ø¬\"",
+ "Translation needs microphone permission.": "الترجمة محتاجة إذن الميكروفون.",
+ "Translation unavailable": "الترجمة غير متاحة",
+ "Turn on 3R Phone under \"Do Not Disturb access\"": "فعّل 3R Phone من داخل \"الوصول لوضع عدم الإزعاج\"",
  "Turn screen off at your ear": "اقفل الشاشة لما تقرّب الموبايل من ودنك",
  "Type, today, yesterday or any date": "اكتب، النهارده، امبارح، أو أي تاريخ",
  "Unavailable": "مش متاح",
@@ -523,13 +523,13 @@
  "Vibrate when the call connects": "اهتزاز لما المكالمة تتوصل",
  "Violet": "بنفسجي",
  "Vodafone Cash": "فودافون كاش",
- "Voice recognition is not available on this device. Install or enable the Google app, then try again.": "Ø®Ø¯ÙØ© Ø§ÙØªØ¹Ø±Ù Ø¹ÙÙ Ø§ÙØµÙØª ØºÙØ± ÙØªÙÙØ±Ø© Ø¹ÙÙ ÙØ°Ø§ Ø§ÙØ¬ÙØ§Ø². Ø«Ø¨ÙØª Ø£Ù ÙØ¹ÙÙ ØªØ·Ø¨ÙÙ Google Ø«Ù Ø­Ø§ÙÙ ÙØ±Ø© Ø£Ø®Ø±Ù.",
+ "Voice recognition is not available on this device. Install or enable the Google app, then try again.": "خدمة التعرف على الصوت غير متوفرة على هذا الجهاز. ثبّت أو فعّل تطبيق Google ثم حاول مرة أخرى.",
  "What makes it special": "إيه اللي يميزه",
  "WhatsApp": "واتساب",
  "WhatsApp the developer": "كلم المطور واتساب",
- "When you don't pick up, 3R Phone sends one message you can edit in Settings. It needs permission to send that message.": "ÙÙØ§ Ù ØªØ±Ø¯Ø´Ø 3R Phone Ø¨ÙØ¨Ø¹Øª Ø±Ø³Ø§ÙØ© ÙØ§Ø­Ø¯Ø© ØªÙØ¯Ø± ØªØ¹Ø¯ÙÙÙØ§ ÙÙ Ø§ÙØ¥Ø¹Ø¯Ø§Ø¯Ø§Øª. ÙØ­ØªØ§Ø¬ Ø¥Ø°Ù Ø¹Ø´Ø§Ù ÙØ¨Ø¹ØªÙØ§.",
+ "When you don't pick up, 3R Phone sends one message you can edit in Settings. It needs permission to send that message.": "لما م تردش، 3R Phone بيبعت رسالة واحدة تقدر تعدّلها من الإعدادات. محتاج إذن عشان يبعتها.",
  "Wife": "زوجة",
- "Without this access 3R Phone cannot bring the ringer back on a silent phone.": "ÙÙ ØºÙØ± Ø§ÙØ¥Ø°Ù Ø¯ÙØ 3R Phone ÙØ´ ÙÙØ¹Ø±Ù ÙØ±Ø¬ÙØ¹ Ø§ÙØ¬Ø±Ø³ Ø¹ÙÙ ÙÙØ¨Ø§ÙÙ ØµØ§ÙØª.",
+ "Without this access 3R Phone cannot bring the ringer back on a silent phone.": "من غير الإذن ده، 3R Phone مش هيعرف يرجّع الجرس على موبايل صامت.",
  "Work": "العمل",
  "Working…": "بيشتغل…",
  "Write a note about this call…": "اكتب ملاحظة عن المكالمة دي…",
@@ -544,11 +544,11 @@
  "more": "تاني",
  "photo frames": "إطارات الصور",
  "relations": "قرابة",
- "seconds": "Ø«Ø§ÙÙØ©",
+ "seconds": "ثانية",
  "set": "متعيّن",
  "vCard and CSV": "vCard وCSV",
  "vCard file (.vcf)": "ملف vCard (.vcf)",
- "Â«Ring againÂ» brings the ringer back when the same number calls a second time - even if the phone is on silent or on Do Not Disturb, for up to 45 seconds. It is off unless you turn it on, and you turn it on for each number yourself.": "Â«Ø±Ù ØªØ§ÙÙÂ» Ø¨ÙØ±Ø¬ÙØ¹ Ø§ÙØ¬Ø±Ø³ ÙÙÙØ§ÙÙØ© ØªØ§ÙÙØ© ÙÙ ÙÙØ³ Ø§ÙØ±ÙÙØ Ø­ØªÙ ÙÙ Ø§ÙÙÙØ¨Ø§ÙÙ Ø¹ÙÙ ØµØ§ÙØª Ø£Ù Ø¹ÙÙ Ø¹Ø¯Ù Ø§ÙØ¥Ø²Ø¹Ø§Ø¬Ø ÙÙØ­Ø¯ 45 Ø«Ø§ÙÙØ©. Ø§ÙÙÙØ²Ø© ÙÙÙÙÙØ© Ø§ÙØªØ±Ø§Ø¶ÙÙØ§Ø ÙØ¥ÙØª Ø§ÙÙÙ Ø¨ØªÙØ¹ÙÙÙØ§ ÙÙÙ Ø±ÙÙ ÙÙØ­Ø¯Ù.",
+ "Â«Ring againÂ» brings the ringer back when the same number calls a second time - even if the phone is on silent or on Do Not Disturb, for up to 45 seconds. It is off unless you turn it on, and you turn it on for each number yourself.": "«رن تاني» بيرجّع الجرس لمكالمة تانية من نفس الرقم، حتى لو الموبايل على صامت أو على عدم الإزعاج، ولحد 45 ثانية. الميزة مقفولة افتراضيًا، وإنت اللي بتفعّلها لكل رقم لوحده.",
  "“Simple on the outside, careful on the inside.”": "«بسيط من برّا، دقيق من جوّا.»",
  "‹  slide  ›": "‹  اسحب  ›"
 }
