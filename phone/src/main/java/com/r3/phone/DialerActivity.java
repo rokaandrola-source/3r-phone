@@ -60,7 +60,12 @@ import java.util.Map;
 
 public class DialerActivity extends Activity {
     @Override protected void attachBaseContext(android.content.Context base) {
-        super.attachBaseContext(com.r3.common.Loc.wrap(base));
+        // The crash record goes in before anything else, so even a failure in the language step is
+        // caught and reported instead of closing the app with nothing to show for it.
+        CrashLog.install(base);
+        android.content.Context wrapped = base;
+        try { wrapped = com.r3.common.Loc.wrap(base); } catch (Throwable t) { CrashLog.record(base, t); }
+        super.attachBaseContext(wrapped);
     }
 
 
@@ -357,6 +362,16 @@ public class DialerActivity extends Activity {
     }
 
     @Override protected void onResume() {
+        try {
+            resumeUi();
+        } catch (Throwable t) {
+            CrashLog.record(this, t);
+            showStartupError(t);
+        }
+    }
+
+    /** The real resume work; wrapped so a failure shows itself instead of closing the app. */
+    private void resumeUi() {
         super.onResume();
         if (blockedMode) return;
         if (!sig.equals(T.sig(this))) { recreate(); return; }
