@@ -85,6 +85,11 @@ def storeManifestFile() {
     File base = file('src/main/AndroidManifest.xml')
     File out = new File(buildDir, 'store-manifest/AndroidManifest.xml')
     out.parentFile.mkdirs()
-    out.text = base.text.replaceAll('(?s)\\s*<activity android:name="\\.UpdateActivity".*?/>', '')
+    String text = base.text.replaceAll('(?s)\\s*<activity android:name="\\.UpdateActivity".*?/>', '')
+    // "Install other apps" is the self-update capability, and both Google Play and Samsung
+    // refuse it for a dialer. The handout APK keeps it; the store APK declares it nowhere.
+    text = text.replaceAll('(?s)\\s*<uses-permission android:name="android\\.permission\\.REQUEST_INSTALL_PACKAGES"\\s*/>', '')
+    text = text.replace('<!-- Update check + self-update + supporters feed -->', '<!-- Update check + supporters feed -->')
+    out.text = text
     return out
 }
