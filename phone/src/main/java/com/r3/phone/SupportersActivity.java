@@ -94,7 +94,7 @@ public class SupportersActivity extends Activity {
         // His trophy art runs edge to edge under the status bar, and the page proper starts below it,
         // so the dark picture is the top of the screen rather than a black box sitting on the page.
         final FrameLayout hero = new FrameLayout(this);
-        hero.setBackgroundColor(0xFF000000);
+        hero.setBackgroundColor(T.opaquePage(this));
         ImageView art = new ImageView(this);
         art.setImageResource(R.drawable.supporters_header);
         // The whole picture, never cropped: its height comes from its own shape, and the width is
@@ -104,20 +104,11 @@ public class SupportersActivity extends Activity {
         float density = getResources().getDisplayMetrics().density;
         int artH = Math.round(getResources().getDisplayMetrics().widthPixels * (float) picH / picW / density);
         art.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        art.setAdjustViewBounds(false);
         hero.addView(art, new FrameLayout.LayoutParams(-1, dp(artH)));
 
         box.addView(hero, new LinearLayout.LayoutParams(-1, -2));
 
-        // The status bar sits on the picture, so its icons stay white; the page's own content
-        // still stops above the navigation bar.
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            try {
-                android.view.WindowInsetsController c = getWindow().getInsetsController();
-                if (c != null) c.setSystemBarsAppearance(0, android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
-            } catch (Throwable ignored) {}
-        }
-        View decor = getWindow().getDecorView();
-        decor.setSystemUiVisibility(decor.getSystemUiVisibility() & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         root.setOnApplyWindowInsetsListener((v, i) -> {
             int top, bottom;
             if (android.os.Build.VERSION.SDK_INT >= 30) {
