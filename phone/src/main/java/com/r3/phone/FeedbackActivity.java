@@ -47,6 +47,10 @@ public class FeedbackActivity extends Activity {
         super.attachBaseContext(Loc.wrap(base));
     }
 
+    /** Secondary ink that stays readable on the solid page in every theme: muted grey on white, muted white on dark. */
+    private int muted() { return T.mode(this) == 3 ? 0x99000000 : 0xB3FFFFFF; }
+    private int mutedStrong() { return T.mode(this) == 3 ? 0xCC000000 : 0xE6FFFFFF; }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         G.style(this);
@@ -54,6 +58,8 @@ public class FeedbackActivity extends Activity {
         T.root(this, root);
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
+        // The form is read, not looked at: nothing on it is allowed to sit on the wallpaper.
+        sv.setBackgroundColor(T.opaquePage(this));
         G.insets(root, sv);
         host = new FrameLayout(this);
         sv.addView(host);
@@ -67,7 +73,7 @@ public class FeedbackActivity extends Activity {
         host.removeAllViews();
         host.addView(box);
 
-        TextView sub = G.tv(this, Loc.t("Tell us what is on your mind. Every message is read."), 13, 0x99000000);
+        TextView sub = G.tv(this, Loc.t("Tell us what is on your mind. Every message is read."), 13, muted());
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, dp(8), 0, dp(4));
         box.addView(sub);
@@ -104,7 +110,7 @@ public class FeedbackActivity extends Activity {
         LinearLayout card = T.group(this);
         body = Loc.edit(this);
         body.setHint(Loc.t("Write here…"));
-        body.setHintTextColor(G.fg(this, 0x99000000));
+        body.setHintTextColor(muted());
         body.setTextColor(G.fg(this, 0xFFFFFFFF));
         body.setTextSize(15);
         body.setBackground(null);
@@ -112,7 +118,7 @@ public class FeedbackActivity extends Activity {
         body.setMinLines(5);
         body.setPadding(dp(14), dp(12), dp(14), dp(4));
         card.addView(body, new LinearLayout.LayoutParams(-1, -2));
-        counter = G.tv(this, "0 / " + MAX, 11, 0x99000000);
+        counter = G.tv(this, "0 / " + MAX, 11, muted());
         counter.setTextDirection(View.TEXT_DIRECTION_LTR);   // used / limit, in that order in every language
         counter.setGravity(Gravity.END);
         counter.setPadding(dp(14), 0, dp(14), dp(10));
@@ -135,7 +141,7 @@ public class FeedbackActivity extends Activity {
         prow.addView(T.badge(this, R.drawable.ic_call, 40, 18, G.round(this, 13, 0x1A7EA69B), T.accent(this)));
         EditText phone = Loc.edit(this);
         phone.setHint(Loc.t("Mobile number — optional"));
-        phone.setHintTextColor(G.fg(this, 0x99000000));
+        phone.setHintTextColor(muted());
         phone.setTextColor(G.fg(this, 0xFFFFFFFF));
         phone.setTextSize(15);
         phone.setBackground(null);
@@ -156,7 +162,7 @@ public class FeedbackActivity extends Activity {
         addT.setTypeface(Loc.bold());
         addT.setPadding(dp(12), 0, 0, 0);
         slot.addView(addT, new LinearLayout.LayoutParams(0, -2, 1f));
-        slot.addView(G.tv(this, Loc.t("Camera or gallery"), 12, 0x99000000));
+        slot.addView(G.tv(this, Loc.t("Camera or gallery"), 12, muted()));
         T.add(this, pic, slot);
         box.addView(pic);
 
@@ -170,7 +176,7 @@ public class FeedbackActivity extends Activity {
         sl.topMargin = dp(16);
         box.addView(send, sl);
 
-        TextView fine = G.tv(this, Loc.t("It goes straight to the developer. Nothing is shared with anyone."), 11, 0x99000000);
+        TextView fine = G.tv(this, Loc.t("It goes straight to the developer. Nothing is shared with anyone."), 11, muted());
         fine.setGravity(Gravity.CENTER);
         fine.setPadding(dp(6), dp(10), dp(6), 0);
         box.addView(fine);
@@ -187,7 +193,7 @@ public class FeedbackActivity extends Activity {
         c.setBackground(T.card(this, 22));
         c.setPadding(dp(20), dp(34), dp(20), dp(30));
         c.addView(T.badge(this, R.drawable.ic_check, 64, 30, G.round(this, 32, 0x1A7EA69B), T.accent(this)));
-        TextView small = G.tv(this, Loc.t(KINDS[kind]) + "  \u00b7  " + Loc.t("Sent"), 12, 0x99000000);
+        TextView small = G.tv(this, Loc.t(KINDS[kind]) + "  \u00b7  " + Loc.t("Sent"), 12, muted());
         small.setGravity(Gravity.CENTER);
         small.setPadding(0, dp(14), 0, dp(6));
         c.addView(small);
@@ -195,7 +201,7 @@ public class FeedbackActivity extends Activity {
         head.setTypeface(Loc.bold());
         head.setGravity(Gravity.CENTER);
         c.addView(head);
-        TextView text = G.tv(this, Loc.t(SENT[kind]), 14, 0xCC000000);
+        TextView text = G.tv(this, Loc.t(SENT[kind]), 14, mutedStrong());
         text.setGravity(Gravity.CENTER);
         text.setPadding(0, dp(10), 0, 0);
         c.addView(text);
@@ -219,6 +225,9 @@ public class FeedbackActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(14), dp(10), dp(14), dp(40));
+        // An opaque page under every line: the title, the labels and the counter are solid ink on
+        // solid colour in the calm theme and in the glass theme over his own picture alike.
+        box.setBackgroundColor(T.opaquePage(this));
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);

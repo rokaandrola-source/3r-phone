@@ -42,6 +42,13 @@ public class FeedbackShots {
         prefs("ar", 0); shot(Robolectric.buildActivity(FeedbackActivity.class).setup().get(), "fb2-form-glass-ar");
     }
 
+    @Test public void sentGlass() throws Exception {
+        prefs("ar", 0);
+        FeedbackActivity a = Robolectric.buildActivity(FeedbackActivity.class).setup().get();
+        a.showSent();
+        shot(a, "fb2-sent-glass-ar");
+    }
+
     @Test public void sentThree() throws Exception {
         for (String l : LANGS) {
             prefs(l, 3);
