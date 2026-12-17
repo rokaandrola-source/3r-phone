@@ -94,23 +94,19 @@ final class HeroCard extends View {
                 new int[]{0xFFF2E2A8, 0xFFC8A24A, 0xFF8C6B21},
                 new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
         c.drawRoundRect(outerRect, radius, radius, gold);
-        // inlaid relief: light along the top-left, shadow along the bottom-right, same width
+        // inlaid relief: light along the top-left, shadow along the bottom-right, blended smoothly
         Paint reliefHi = new Paint(Paint.ANTI_ALIAS_FLAG);
         reliefHi.setStyle(Paint.Style.STROKE);
         reliefHi.setStrokeWidth(gold.getStrokeWidth());
-        reliefHi.setColor(0xB3FFF3CC);
+        reliefHi.setShader(new LinearGradient(box.left, box.top, box.right, box.bottom,
+                new int[]{0xB3FFF3CC, 0x00FFF3CC}, null, Shader.TileMode.CLAMP));
         Paint reliefLo = new Paint(Paint.ANTI_ALIAS_FLAG);
         reliefLo.setStyle(Paint.Style.STROKE);
         reliefLo.setStrokeWidth(gold.getStrokeWidth());
-        reliefLo.setColor(0xB36B4F16);
-        int rs = c.save();
-        c.clipRect(box.left, box.top, box.right, box.top + box.height() * 0.52f);
+        reliefLo.setShader(new LinearGradient(box.right, box.bottom, box.left, box.top,
+                new int[]{0xB36B4F16, 0x006B4F16}, null, Shader.TileMode.CLAMP));
         c.drawRoundRect(outerRect, radius, radius, reliefHi);
-        c.restoreToCount(rs);
-        rs = c.save();
-        c.clipRect(box.left, box.top + box.height() * 0.48f, box.right, box.bottom);
         c.drawRoundRect(outerRect, radius, radius, reliefLo);
-        c.restoreToCount(rs);
 
         float i = 4f * d;
         inner.set(box.left + i, box.top + i, box.right - i, box.bottom - i);
@@ -133,7 +129,7 @@ final class HeroCard extends View {
         c.drawRect(box, goldGloss);
         c.restoreToCount(save);
 
-        if (EMBLEM == 1) drawEagleHead(c, d); else drawCrown(c, d);
+        // the crest now lives in GoldEmblem, standing on the frame in the parent layout
     }
 
     /** Cast-metal treatment: drop shadow, gradient body, bevel highlight and shadow, specular point. */

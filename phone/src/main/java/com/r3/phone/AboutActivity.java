@@ -148,7 +148,7 @@ public class AboutActivity extends Activity {
         LinearLayout hc = new LinearLayout(this);
         hc.setOrientation(LinearLayout.VERTICAL);
         hc.setGravity(Gravity.CENTER_HORIZONTAL);
-        hc.setPadding(dp(20), dp(50), dp(20), dp(24));
+        hc.setPadding(dp(20), dp(42), dp(20), dp(24));
 
         FrameLayout ringWrap = new FrameLayout(this);
         View ring = new View(this);
@@ -201,9 +201,20 @@ public class AboutActivity extends Activity {
         hc.addView(vp, vl);
 
         hero.addView(hc, new FrameLayout.LayoutParams(-1, -2));
+        // the crest stands on the frame: its middle sits on the top border, half above the card,
+        // so it is drawn in a wrapper that is allowed to paint outside its bounds
+        FrameLayout heroWrap = new FrameLayout(this);
+        heroWrap.setClipChildren(false);
+        FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(-1, -2);
+        int eh = dp(66), ew = dp(112);
+        hlp.topMargin = eh / 2;
+        heroWrap.addView(hero, hlp);
+        GoldEmblem emblem = new GoldEmblem(this);
+        heroWrap.addView(emblem, new FrameLayout.LayoutParams(ew, eh, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        box.setClipChildren(false);
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
         hl.topMargin = dp(10);
-        box.addView(hero, hl);
+        box.addView(heroWrap, hl);
 
         // ---- stats ----
         TextView stats = G.tv(this, "15 " + com.r3.common.Loc.t("relations") + "   \u00b7   6 "

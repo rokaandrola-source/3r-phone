@@ -118,10 +118,11 @@ public class CalmShots {
             if (card != null) card.setPhase(0.42f);
             lay(c.get(), decor);
             save(c.get(), decor, "calm-08-about");
-            HeroCard.EMBLEM = 1;               // eagle variant, same card otherwise
+            GoldEmblem.SHAPE = 0;              // crown variant, same card otherwise
             lay(c.get(), decor);
+            invalidateEmblems(decor);
             save(c.get(), decor, "calm-08b-about-eagle");
-            HeroCard.EMBLEM = 0;
+            GoldEmblem.SHAPE = 1;
             lay(c.get(), decor);
             if (card != null) {
                 for (int i = 0; i < 24; i++) {
@@ -334,6 +335,14 @@ public class CalmShots {
             }
         }
         return null;
+    }
+
+    private static void invalidateEmblems(View v) {
+        if (v instanceof GoldEmblem) v.invalidate();
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) invalidateEmblems(g.getChildAt(i));
+        }
     }
 
     private static void saveTypingFrame(Activity a, View decor, int i) throws Exception {
