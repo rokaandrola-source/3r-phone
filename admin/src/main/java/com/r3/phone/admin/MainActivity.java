@@ -226,7 +226,7 @@ public class MainActivity extends Activity {
         LinearLayout c3 = A.card(this);
         LinearLayout hr = A.row(this);
         hr.addView(A.label(this, "النسخ المسطّبة"), new LinearLayout.LayoutParams(0, -2, 1f));
-        hr.addView(A.label(this, "إجمالي الفتحات " + num(o.optInt("opensAll", 0))));
+        hr.addView(A.label(this, "إجمالي المسطّبين " + num(o.optInt("installs", 0))));
         c3.addView(hr);
         JSONObject v = o.optJSONObject("versions");
         if (v != null) {
@@ -245,9 +245,8 @@ public class MainActivity extends Activity {
         A.gap(c3, A.dp(this, 12));
 
         // everyone still on an older version
-        int installs = o.optInt("installs", 0), newest = 0;
-        if (v != null) { Iterator<String> it = v.keys(); while (it.hasNext()) { newest = Math.max(newest, v.optInt(it.next(), 0)); } }
-        int behind = Math.max(0, installs - newest);
+        // Devices on anything older than the newest version the backend has seen.
+        int behind = o.optInt("behind", 0);
         LinearLayout c4 = A.card(this);
         c4.setBackground(A.round(this, A.theme.pillBg, A.theme.cardRadius, A.theme.border, A.theme.borderWidth));
         LinearLayout r4 = A.row(this);

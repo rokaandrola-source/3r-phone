@@ -17,7 +17,7 @@ import java.io.FileOutputStream;
 /** Renders the dashboard at a real phone size so the layout can be checked before shipping. */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = 34, qualifiers = "w393dp-h851dp-xxhdpi")
+@Config(sdk = 34, qualifiers = "ar-rEG-w393dp-h851dp-xxhdpi")
 public class AdminShots {
     private static final int W = 1179, H = 2553;
 
@@ -28,12 +28,24 @@ public class AdminShots {
         shoot(a, "admin-settings.png");
     }
 
-    @Test public void dashboard() throws Exception {
+    /** What the dashboard shows right after the counting fix: counters cleared, one device pinging. */
+    @Test public void dashboardFresh() throws Exception {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         a.getSharedPreferences("admin", 0).edit().putString("key", "x").apply();
-        a.showStatsForTest("{\"installs\":1284,\"activeToday\":312,\"active7\":704,\"opensAll\":9470,"
-                + "\"versions\":{\"1.0.0\":1102,\"0.9.4\":182}}");
-        shoot(a, "admin-dashboard.png");
+        a.showStatsForTest("{\"installs\":0,\"activeToday\":0,\"active7\":0,\"opensToday\":0,\"opensAll\":0,"
+                + "\"versions\":{},\"newest\":\"\",\"onNewest\":0,\"behind\":0,\"configRev\":12,"
+                + "\"configDelivered\":{}}");
+        shoot(a, "admin-dashboard-fresh.png");
+    }
+
+    /** Same screen once devices report: one device on 1.1.3, nothing behind. */
+    @Test public void dashboardOneDevice() throws Exception {
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.getSharedPreferences("admin", 0).edit().putString("key", "x").apply();
+        a.showStatsForTest("{\"installs\":1,\"activeToday\":1,\"active7\":1,\"opensToday\":4,\"opensAll\":9,"
+                + "\"versions\":{\"1.1.3\":1},\"newest\":\"1.1.3\",\"onNewest\":1,\"behind\":0,"
+                + "\"configRev\":12,\"configDelivered\":{}}");
+        shoot(a, "admin-dashboard-one.png");
     }
 
     private void shoot(MainActivity a, String name) throws Exception {
