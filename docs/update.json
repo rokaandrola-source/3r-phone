@@ -1,8 +1,8 @@
 {
-  "versionCode": 4,
-  "versionName": "1.0.3",
-  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.3-official/3R-Phone-1.0.3.apk",
-  "notes": "Suggestion or complaint now has a row in Settings, under App.",
-  "sha256": "e4809a5f54226678eb4b05bd3e659fa661540ec4eb0de4f05aee2c3e0ca46d02",
+  "versionCode": 5,
+  "versionName": "1.0.4",
+  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.4-official/3R-Phone-1.0.4.apk",
+  "notes": "Check for updates is back in Settings, next to About & developer.",
+  "sha256": "8e2f46539a6a9d176007017e84c5a77ceea41605f6a621b528baeaf41e71c6c6",
   "mandatory": false
 }
