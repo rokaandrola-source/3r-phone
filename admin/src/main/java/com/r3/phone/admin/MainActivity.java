@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
     private android.widget.ImageView headAvatar;
     private String statsJson = null;
     private String supportersJson = null;
+    private String feedbackJson = null;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -119,7 +120,7 @@ public class MainActivity extends Activity {
 
     private void drawBar() {
         bar.removeAllViews();
-        String[] names = {"تحكم", "نشر", "داعمين"};
+        String[] names = {"تحكم", "نشر", "داعمين", "رسائل"};
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
             TextView t = A.tv(this, names[i], 13, i == tab ? A.theme.accent : A.theme.textMuted, i == tab);
@@ -132,13 +133,14 @@ public class MainActivity extends Activity {
     private void select(int i) {
         tab = i;
         if (headTitle != null) {
-            String[] titles = {"لوحة تحكم 3R", "النشر", "الداعمين"};
+            String[] titles = {"لوحة تحكم 3R", "النشر", "الداعمين", "الشكاوى والاقتراحات"};
             headTitle.setText(titles[Math.max(0, Math.min(titles.length - 1, i))]);
         }
         drawBar();
         if (i == 0) loadStats();
         else if (i == 1) showPublish();
-        else loadSupporters();
+        else if (i == 2) loadSupporters();
+        else loadFeedback();
     }
 
     private void clear() { content.removeAllViews(); }
@@ -296,6 +298,129 @@ public class MainActivity extends Activity {
             final String res = Api.publish(key, announce, null, null);
             runOnUiThread(() -> Toast.makeText(this, res.contains("\"error\"") ? "مش قادر أنشر" : "الإعلان اتنشر", Toast.LENGTH_SHORT).show());
         }).start();
+    }
+
+    // ---------- feedback ----------
+
+    void showFeedbackForTest(String json) { feedbackJson = json; renderFeedback(); }
+
+    private static String enc(String v) {
+        try { return java.net.URLEncoder.encode(v, "UTF-8"); } catch (Exception e) { return ""; }
+    }
+
+    private void loadFeedback() {
+        clear();
+        content.addView(A.label(this, "بيتم التحديث…"));
+        new Thread(() -> {
+            final String r = Api.get("?feedback=1&key=" + enc(key));
+            runOnUiThread(() -> { feedbackJson = r; renderFeedback(); });
+        }).start();
+    }
+
+    private void renderFeedback() {
+        clear();
+        JSONObject o;
+        try { o = new JSONObject(feedbackJson == null ? "{}" : feedbackJson); } catch (Exception e) { o = new JSONObject(); }
+        if (o.has("error") || !o.has("items")) {
+            content.addView(A.label(this, "مش قادر أجيب الرسائل. اتأكد من النت والمفتاح."));
+            return;
+        }
+        JSONArray items = o.optJSONArray("items");
+        int n = items == null ? 0 : items.length();
+        if (n == 0) {
+            LinearLayout c = A.card(this);
+            c.addView(A.label(this, "مفيش رسائل لسه"));
+            content.addView(c);
+            return;
+        }
+        for (int i = 0; i < n; i++) {
+            JSONObject it = items.optJSONObject(i);
+            if (it != null) content.addView(feedbackCard(it));
+        }
+    }
+
+    private static String kindName(String t) {
+        if ("c".equals(t)) return "شكوى";
+        if ("q".equals(t)) return "استفسار";
+        return "اقتراح";
+    }
+
+    private static String when(long ms) {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("d/M · h:mm a", java.util.Locale.forLanguageTag("ar-EG"));
+        return f.format(new java.util.Date(ms));
+    }
+
+    private View feedbackCard(final JSONObject it) {
+        final String id = it.optString("id", "");
+        boolean seen = it.optBoolean("seen", false);
+        LinearLayout c = A.card(this);
+
+        LinearLayout head = A.row(this);
+        TextView chip = A.pill(this, kindName(it.optString("type", "s")));
+        head.addView(chip);
+        head.addView(A.label(this, when(it.optLong("ts", 0))), new LinearLayout.LayoutParams(0, -2, 1f));
+        if (seen) head.addView(A.pill(this, "اتشاف"));
+        c.addView(head);
+
+        TextView text = A.tv(this, it.optString("text", ""), 15, A.theme.text, false);
+        A.gap(text, 8);
+        c.addView(text);
+
+        final String phone = it.optString("phone", "");
+        if (!phone.isEmpty()) {
+            LinearLayout r = A.row(this);
+            r.addView(A.tv(this, phone, 15, A.theme.text, true), new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView call = A.button(this, "اتصال", false);
+            call.setOnClickListener(v -> {
+                try { startActivity(new android.content.Intent(android.content.Intent.ACTION_DIAL,
+                        android.net.Uri.parse("tel:" + phone))); } catch (Exception ignored) {}
+            });
+            r.addView(call);
+            TextView wa = A.button(this, "واتساب", false);
+            wa.setOnClickListener(v -> {
+                try {
+                    String p = phone.startsWith("0") ? "2" + phone : phone;
+                    startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://wa.me/" + p)));
+                } catch (Exception ignored) {}
+            });
+            r.addView(wa);
+            A.gap(r, 8);
+            c.addView(r);
+        }
+
+        final String pic = it.optString("pic", "");
+        if (!pic.isEmpty()) {
+            final android.widget.ImageView img = new android.widget.ImageView(this);
+            img.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            img.setClipToOutline(true);
+            img.setBackground(A.round(this, A.theme.pillBg, 14, A.theme.border, A.theme.borderWidth));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, A.dp(this, 160));
+            lp.topMargin = A.dp(this, 10);
+            c.addView(img, lp);
+            new Thread(() -> {
+                final String r = Api.get("?fbpic=" + enc(pic) + "&key=" + enc(key));
+                runOnUiThread(() -> {
+                    try {
+                        JSONObject po = new JSONObject(r);
+                        byte[] by = android.util.Base64.decode(po.optString("data", ""), android.util.Base64.DEFAULT);
+                        img.setImageBitmap(android.graphics.BitmapFactory.decodeByteArray(by, 0, by.length));
+                    } catch (Exception ignored) {}
+                });
+            }).start();
+        }
+
+        if (!seen) {
+            TextView mark = A.button(this, "اتشاف", true);
+            mark.setOnClickListener(v -> new Thread(() -> {
+                Api.post("{\"kind\":\"fbseen\",\"id0\":\"" + id + "\",\"key\":\"" + key + "\"}");
+                runOnUiThread(this::loadFeedback);
+            }).start());
+            A.gap(mark, 10);
+            c.addView(mark);
+        }
+        A.gap(c, 12);
+        return c;
     }
 
     // ---------- supporters ----------

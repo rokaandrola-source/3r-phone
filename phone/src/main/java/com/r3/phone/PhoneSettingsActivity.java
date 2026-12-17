@@ -237,6 +237,9 @@ public class PhoneSettingsActivity extends Activity {
         Runnable ask = def ? null : new Runnable() { @Override public void run() { askDefault(); } };
         T.add(this, ag, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Default Phone app"), def ? com.r3.common.Loc.t("Yes") : com.r3.common.Loc.t("Set now"), ask));
         T.add(this, ag, T.switchRow(this, R.drawable.ic_info, 0xFF8E8E93, com.r3.common.Loc.t("Send anonymous usage count"), "usageCount", true));
+        // The feedback form had no way in from Settings: the screen existed but nothing opened it.
+        T.add(this, ag, T.row(this, R.drawable.ic_mail, 0xFFFF9500, com.r3.common.Loc.t("Suggestion or complaint"),
+                com.r3.common.Loc.t("Tell us what you think"), () -> startActivity(new Intent(this, FeedbackActivity.class))));
         box.addView(ag);
 
         // ---- Support ----

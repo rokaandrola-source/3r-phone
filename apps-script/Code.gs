@@ -21,8 +21,9 @@ function cfg(){return J('config',{rev:0,updated:0,announce:null,release:null,lin
 function doGet(e){var p=(e&&e.parameter)||{};
 if(p.supporters){return out({supporters:active()});}
 if(p.config){var c=cfg();return out({rev:c.rev,updated:c.updated,announce:c.announce,release:c.release,links:c.links,theme:c.theme,features:c.features,supporters:active()});}
-if(p.stats){if(p.feedback){var kf=P().getProperty('ADMIN_KEY');if(!kf||p.key!==kf){return out({error:'key'});}var ids=J('FB_LIST',[]),items=[];for(var fi=ids.length-1;fi>=0&&items.length<100;fi--){var rr=J('FB:'+ids[fi],null);if(rr){items.push(rr);}}return out({ok:true,items:items});}
+if(p.feedback){var kf=P().getProperty('ADMIN_KEY');if(!kf||p.key!==kf){return out({error:'key'});}var ids=J('FB_LIST',[]),items=[];for(var fi=ids.length-1;fi>=0&&items.length<100;fi--){var rr=J('FB:'+ids[fi],null);if(rr){items.push(rr);}}return out({ok:true,items:items});}
 if(p.fbpic){var kp=P().getProperty('ADMIN_KEY');if(!kp||p.key!==kp){return out({error:'key'});}try{var fb2=DriveApp.getFileById(String(p.fbpic));var bb=fb2.getBlob();return out({ok:true,mime:bb.getContentType(),data:Utilities.base64Encode(bb.getBytes())});}catch(err3){return out({error:'pic'});}}
+if(p.stats){
 var k=P().getProperty('ADMIN_KEY');if(!k||p.key!==k){return out({error:'key'});}
 var ins=J('installs',{}),u=J('users',{}),o=J('opens',{}),dv=J('devicever',{}),seen=J('seen',{}),t0=Date.now(),mid=new Date();mid.setHours(0,0,0,0);var m0=mid.getTime();
 // Every number below counts devices (one anonymous id), never pings.
