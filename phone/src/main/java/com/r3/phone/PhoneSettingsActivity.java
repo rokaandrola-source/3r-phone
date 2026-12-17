@@ -255,9 +255,14 @@ public class PhoneSettingsActivity extends Activity {
             banner.setAdSize(com.google.android.gms.ads.AdSize.BANNER);
             banner.setAdUnitId("ca-app-pub-3940256099942544/6300978111");
             banner.loadAd(new com.google.android.gms.ads.AdRequest.Builder().build());
+            // Its own air: the banner is not part of the support rows above it.
             LinearLayout adBox = T.group(this);
+            adBox.setPadding(0, dp(14), 0, dp(14));
             adBox.addView(banner, new LinearLayout.LayoutParams(-1, -2));
-            box.addView(adBox);
+            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
+            alp.topMargin = dp(12);
+            alp.bottomMargin = dp(12);
+            box.addView(adBox, alp);
         } catch (Throwable ignored) {
             // No ads SDK or no fill: the settings screen still works.
         }

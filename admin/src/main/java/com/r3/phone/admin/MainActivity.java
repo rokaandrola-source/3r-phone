@@ -192,6 +192,9 @@ public class MainActivity extends Activity {
     }
 
     /** Test hook: draw the settings screen. */
+    /** Test hook: the supporters screen drawn from a fixed server reply. */
+    void showSupportersForTest(String json) { supportersJson = json; renderSupporters(); }
+
     void showSettingsForTest() { showSettings(); }
 
     /** Test hook: draw the dashboard from a fixed stats document. */
@@ -301,7 +304,7 @@ public class MainActivity extends Activity {
         clear();
         content.addView(A.label(this, "بيتم التحديث…"));
         new Thread(() -> {
-            final String r = Api.supporters();
+            final String r = Api.supporterList(key);
             runOnUiThread(() -> { supportersJson = r; renderSupporters(); });
         }).start();
     }
@@ -321,13 +324,24 @@ public class MainActivity extends Activity {
                 if (s == null) continue;
                 names.add(s.optString("name"));
                 LinearLayout row = A.row(this);
-                row.addView(A.tv(this, s.optString("name"), 15, A.theme.text, false), new LinearLayout.LayoutParams(0, -2, 1f));
-                row.addView(A.tv(this, s.optInt("amount", 0) > 0 ? s.optInt("amount", 0) + " ج" : "", 15, A.theme.text, true));
+                LinearLayout col = new LinearLayout(this);
+                col.setOrientation(LinearLayout.VERTICAL);
+                col.addView(A.tv(this, s.optString("name"), 15, A.theme.text, false));
+                final String ph = s.optString("phone", "");
+                if (!ph.isEmpty()) {
+                    TextView num = A.tv(this, ph, 12, A.theme.textMuted, false);
+                    num.setTextDirection(View.TEXT_DIRECTION_LTR);
+                    col.addView(num);
+                }
+                row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+                TextView amt = A.tv(this, s.optInt("amount", 0) > 0 ? s.optInt("amount", 0) + " ج" : "", 15, A.theme.text, true);
+                amt.setPadding(A.dp(this, 10), 0, A.dp(this, 4), 0);
+                row.addView(amt);
                 TextView del = A.tv(this, "حذف", 13, 0xFFB3261E, true);
                 del.setPadding(A.dp(this, 12), 0, 0, 0);
                 final String nm = s.optString("name");
                 del.setOnClickListener(v -> new Thread(() -> {
-                    Api.removeSupporter(nm, key);
+                    if (ph.isEmpty()) Api.removeSupporter(nm, key); else Api.removeSupporterByPhone(ph, key);
                     runOnUiThread(this::loadSupporters);
                 }).start());
                 row.addView(del);
@@ -338,6 +352,7 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
         if (names.isEmpty()) c.addView(A.label(this, "مفيش أسماء لسه"));
 
+        content.addView(phoneCard());
         LinearLayout add = A.card(this);
         add.addView(A.label(this, "إضافة داعم"));
         EditText n = A.input(this, "الاسم");
@@ -363,6 +378,121 @@ public class MainActivity extends Activity {
         });
         A.gap(add, A.dp(this, 12));
         content.addView(add);
+    }
+
+    /**
+     * Support by phone number: the number is the key, so a second transfer from the same person adds
+     * to their total instead of making a second row. The number never leaves the admin.
+     */
+    private View phoneCard() {
+        LinearLayout c = A.card(this);
+        c.addView(A.label(this, "داعم برقم الموبايل"));
+
+        final EditText phone = A.input(this, "رقم الموبايل");
+        phone.setTextDirection(View.TEXT_DIRECTION_LTR);
+        LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(-1, -2);
+        p1.topMargin = A.dp(this, 10);
+        c.addView(phone, p1);
+
+        final TextView status = A.label(this, "اكتب الرقم واضغط بحث");
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = A.dp(this, 8);
+        c.addView(status, sp);
+
+        final EditText name = A.input(this, "الاسم");
+        LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(-1, -2);
+        p2.topMargin = A.dp(this, 10);
+        c.addView(name, p2);
+
+        final EditText amount = A.input(this, "المبلغ");
+        LinearLayout.LayoutParams p3 = new LinearLayout.LayoutParams(-1, -2);
+        p3.topMargin = A.dp(this, 8);
+        c.addView(amount, p3);
+
+        TextView find = A.button(this, "ابحث بالرقم", false);
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, -2);
+        fp.topMargin = A.dp(this, 10);
+        c.addView(find, fp);
+        find.setOnClickListener(v -> {
+            final String num = phone.getText().toString().trim();
+            if (num.isEmpty()) { status.setText("اكتب الرقم الأول"); return; }
+            status.setText("بيتم البحث…");
+            new Thread(() -> {
+                String r = Api.findSupporter(num, key);
+                runOnUiThread(() -> {
+                    try {
+                        JSONObject o = new JSONObject(r);
+                        if (o.optBoolean("found")) {
+                            status.setText("موجود: " + o.optString("name") + " — الإجمالي " + o.optInt("amount", 0) + " ج");
+                            name.setText(o.optString("name"));
+                        } else if (o.has("error")) {
+                            status.setText("مش قادر أوصل للسيرفر");
+                        } else {
+                            status.setText("رقم جديد — اكتب الاسم والمبلغ وأنشئه");
+                        }
+                    } catch (Exception e) { status.setText("مش قادر أقرا الرد"); }
+                });
+            }).start();
+        });
+
+        TextView addAmount = A.button(this, "أضف المبلغ للرقم", true);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
+        ap.topMargin = A.dp(this, 10);
+        c.addView(addAmount, ap);
+        addAmount.setOnClickListener(v -> {
+            final String num = phone.getText().toString().trim();
+            final String nm = name.getText().toString().trim();
+            final String am = amount.getText().toString().trim();
+            if (num.isEmpty()) { status.setText("اكتب الرقم الأول"); return; }
+            status.setText("بيتم الحفظ…");
+            new Thread(() -> {
+                String r = Api.addSupporterAmount(num, nm, am, key);
+                runOnUiThread(() -> {
+                    try {
+                        JSONObject o = new JSONObject(r);
+                        if (o.has("error")) {
+                            String e = o.optString("error");
+                            status.setText("name".equals(e) ? "الرقم جديد، لازم تكتب الاسم" : "مش قادر أحفظ");
+                        } else {
+                            status.setText((o.optBoolean("created") ? "اتعمل داعم جديد: " : "اتضاف للرقم: ")
+                                    + o.optString("name") + " — الإجمالي " + o.optInt("amount", 0) + " ج");
+                            amount.setText("");
+                            loadSupporters();
+                        }
+                    } catch (Exception e) { status.setText("مش قادر أقرا الرد"); }
+                });
+            }).start();
+        });
+
+        TextView link = A.button(this, "اربط الرقم باسم موجود", false);
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(-1, -2);
+        lp2.topMargin = A.dp(this, 8);
+        c.addView(link, lp2);
+        link.setOnClickListener(v -> {
+            final String num = phone.getText().toString().trim();
+            final String nm = name.getText().toString().trim();
+            if (num.isEmpty() || nm.isEmpty()) { status.setText("اكتب الرقم والاسم"); return; }
+            status.setText("بيتم الربط…");
+            new Thread(() -> {
+                String r = Api.linkSupporterPhone(num, nm, key);
+                runOnUiThread(() -> {
+                    try {
+                        JSONObject o = new JSONObject(r);
+                        if (o.has("error")) {
+                            String e = o.optString("error");
+                            status.setText("taken".equals(e) ? "الرقم ده مربوط بداعم تاني"
+                                    : "nofind".equals(e) ? "مفيش داعم بالاسم ده من غير رقم" : "مش قادر أربط");
+                        } else {
+                            status.setText("اتربط: " + o.optString("name") + " — الإجمالي " + o.optInt("amount", 0) + " ج");
+                            loadSupporters();
+                        }
+                    } catch (Exception e) { status.setText("مش قادر أقرا الرد"); }
+                });
+            }).start();
+        });
+
+        A.gap(addAmount, 0);
+        return c;
     }
 
     // ---------- app settings ----------

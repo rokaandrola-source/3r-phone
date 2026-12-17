@@ -74,6 +74,25 @@ public class LangShots {
         }
     }
 
+    @Test public void podiumThree() throws Exception {
+        java.util.List<com.r3.common.Supporters.Entry> l = new java.util.ArrayList<>();
+        String[][] rows = {{"أحمد س.", "5000"}, {"Kind stranger", "1200"}, {"محمود ع.", "500"},
+                {"Sara M.", "250"}, {"علي ح.", "150"}, {"Nour", "75"}};
+        for (String[] r : rows) {
+            com.r3.common.Supporters.Entry e = new com.r3.common.Supporters.Entry();
+            e.name = r[0];
+            e.amount = Long.parseLong(r[1]);
+            l.add(e);
+        }
+        for (String lang : LANGS) {
+            prefs(lang);
+            SupportersActivity.PREVIEW = l;
+            Activity a = Robolectric.buildActivity(SupportersActivity.class).setup().get();
+            save(a, "supporters-rank-" + lang);
+        }
+        SupportersActivity.PREVIEW = null;
+    }
+
     @Test public void profileThree() throws Exception {
         for (String l : LANGS) {
             prefs(l);
@@ -164,6 +183,17 @@ public class LangShots {
 
     private static void save(Activity a, String name) throws Exception {
         View decor = a.getWindow().getDecorView();
+        // The real status bar and navigation bar insets, so nothing is drawn under them.
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            int top = Math.round(24 * a.getResources().getDisplayMetrics().density);
+            int bottom = Math.round(48 * a.getResources().getDisplayMetrics().density);
+            android.view.WindowInsets ins = new android.view.WindowInsets.Builder()
+                    .setInsets(android.view.WindowInsets.Type.systemBars(), android.graphics.Insets.of(0, top, 0, bottom))
+                    .build();
+            decor.dispatchApplyWindowInsets(ins);
+        }
+        System.out.println("BARS " + name + " lightPage=" + com.r3.common.G.lightPage(a)
+                + " darkIcons=" + com.r3.common.G.lightPage(a));
         int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;
         decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));

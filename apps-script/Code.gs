@@ -4,6 +4,19 @@ function S(k,o){P().setProperty(k,JSON.stringify(o));}
 function out(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);}
 function day(t){var d=new Date(t);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function active(){var a=J('supp',[]),r=[];for(var i=0;i<a.length;i++){if(a[i]&&a[i].active!==false){r.push({name:a[i].name,amount:a[i].amount||0});}}return r;}
+/**
+ * One canonical form for a phone number, so the same person typed with a country code, spaces or
+ * dashes still lands on the same row: digits only, and the Egyptian local shape (01xxxxxxxxx).
+ */
+function phoneKey(s){var d=String(s||'').replace(/[^0-9]/g,'');
+if(d.indexOf('00')===0){d=d.slice(2);}
+if(d.length>10&&d.indexOf('20')===0){d=d.slice(2);}
+if(d.length===10&&d.charAt(0)==='1'){d='0'+d;}
+return d;}
+/** Index of the supporter that already owns this number, or -1. */
+function byPhone(a,p){var k=phoneKey(p);if(!k){return -1;}
+for(var i=0;i<a.length;i++){if(a[i]&&a[i].phone&&phoneKey(a[i].phone)===k){return i;}}return -1;}
+
 function cfg(){return J('config',{rev:0,updated:0,announce:null,release:null,links:null,theme:null,features:null});}
 function doGet(e){var p=(e&&e.parameter)||{};
 if(p.supporters){return out({supporters:active()});}
@@ -43,6 +56,24 @@ if(b.theme!==undefined){c.theme=b.theme;}
 if(b.features!==undefined){c.features=b.features;}
 c.rev=(c.rev||0)+1;c.updated=Date.now();S('config',c);return out({ok:true,rev:c.rev});}
 if(b.kind==='resetstats'){P().deleteProperty('installs');P().deleteProperty('users');P().deleteProperty('opens');P().deleteProperty('devicever');P().deleteProperty('versions');P().deleteProperty('seen');return out({ok:true,reset:true});}
+if(b.kind==='suplist'){var sl=J('supp',[]),ro=[];for(var q=0;q<sl.length;q++){var e0=sl[q];if(!e0){continue;}ro.push({name:e0.name,amount:e0.amount||0,phone:e0.phone||'',active:e0.active!==false});}return out({ok:true,supporters:ro});}
+if(b.kind==='supfind'){var a1=J('supp',[]),i1=byPhone(a1,b.phone);
+if(i1<0){return out({ok:true,found:false,phone:phoneKey(b.phone)});}
+return out({ok:true,found:true,name:a1[i1].name,amount:a1[i1].amount||0,active:a1[i1].active!==false});}
+if(b.kind==='supadd'){var k2=phoneKey(b.phone);if(!k2){return out({error:'phone'});}
+var a2=J('supp',[]),i2=byPhone(a2,b.phone),delta=Number(b.amount)||0;
+if(i2>=0){a2[i2].amount=(a2[i2].amount||0)+delta;if(b.name&&String(b.name).trim()){a2[i2].name=String(b.name).trim();}a2[i2].active=true;S('supp',a2);
+return out({ok:true,created:false,name:a2[i2].name,amount:a2[i2].amount});}
+var nm2=String(b.name||'').trim();if(!nm2){return out({error:'name'});}
+a2.push({name:nm2,amount:delta,phone:k2,active:true});S('supp',a2);
+return out({ok:true,created:true,name:nm2,amount:delta});}
+if(b.kind==='suplink'){var k3=phoneKey(b.phone),nm3=String(b.name||'').trim(),a3=J('supp',[]);
+if(!k3||!nm3){return out({error:'bad'});}
+if(byPhone(a3,b.phone)>=0){return out({error:'taken'});}
+for(var i3=0;i3<a3.length;i3++){if(a3[i3]&&a3[i3].name===nm3&&!a3[i3].phone){a3[i3].phone=k3;S('supp',a3);
+return out({ok:true,name:nm3,amount:a3[i3].amount||0});}}
+return out({error:'nofind'});}
+if(b.kind==='supremove'){var k4=phoneKey(b.phone),a4=J('supp',[]),i4=byPhone(a4,b.phone);if(i4<0){return out({error:'nofind'});}a4[i4].active=false;S('supp',a4);return out({ok:true});}
 if(b.kind==='setkey'&&b.new){var nk=String(b.new);if(nk.length<8){return out({error:'short'});}P().setProperty('ADMIN_KEY',nk);return out({ok:true});}
 return out({error:'bad'});
 }finally{try{L.releaseLock();}catch(err){}}}

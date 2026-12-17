@@ -90,6 +90,29 @@ final class Api {
     static String removeSupporter(String name, String key) {
         return post("{\"kind\":\"remove\",\"name\":\"" + esc(name) + "\",\"key\":\"" + esc(key) + "\"}");
     }
+    /** The full supporters list with numbers: admin only, behind the key. */
+    static String supporterList(String key) {
+        return post("{\"kind\":\"suplist\",\"key\":\"" + esc(key) + "\"}");
+    }
+    /** Looks a supporter up by phone number; the server canonicalises it first. */
+    static String findSupporter(String phone, String key) {
+        return post("{\"kind\":\"supfind\",\"phone\":\"" + esc(phone) + "\",\"key\":\"" + esc(key) + "\"}");
+    }
+    /** Adds an amount to the supporter who owns this number, or creates them if the number is new. */
+    static String addSupporterAmount(String phone, String name, String amount, String key) {
+        return post("{\"kind\":\"supadd\",\"phone\":\"" + esc(phone) + "\",\"name\":\"" + esc(name)
+                + "\",\"amount\":\"" + esc(amount) + "\",\"key\":\"" + esc(key) + "\"}");
+    }
+    /** Attaches a number to a supporter who was entered by name only. */
+    static String linkSupporterPhone(String phone, String name, String key) {
+        return post("{\"kind\":\"suplink\",\"phone\":\"" + esc(phone) + "\",\"name\":\"" + esc(name)
+                + "\",\"key\":\"" + esc(key) + "\"}");
+    }
+    /** Hides the supporter who owns this number from the phone app. */
+    static String removeSupporterByPhone(String phone, String key) {
+        return post("{\"kind\":\"supremove\",\"phone\":\"" + esc(phone) + "\",\"key\":\"" + esc(key) + "\"}");
+    }
+
     /** Publishes the whole config document; null fields are left untouched by the server. */
     static String publish(String key, String announceJson, String releaseJson, String themeJson) {
         StringBuilder b = new StringBuilder("{\"kind\":\"config\",\"key\":\"" + esc(key) + "\"");

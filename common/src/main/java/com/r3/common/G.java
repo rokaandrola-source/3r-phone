@@ -19,9 +19,12 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.ContactsContract;
+import android.graphics.Insets;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.widget.TextView;
 
 import java.io.File;
@@ -232,6 +235,14 @@ public final class G {
         long key = id * 1000003L + ver + blur * 7919L;
         if (wallBmp == null || wallKey != key) {
             Bitmap b = loadWall(a, id, local);
+            // His own photo is busy: a scrim over it keeps every label readable on top of it.
+            if (id == 3 && b != null) {
+                Bitmap scrim = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888);
+                Canvas cv = new Canvas(scrim);
+                cv.drawBitmap(b, 0, 0, null);
+                cv.drawColor(calm(a) ? 0x59FFFFFF : 0x73000000);
+                b = scrim;
+            }
             wallBmp = blur > 0 ? blur(b, blur) : b;
             wallKey = key;
         }
@@ -243,13 +254,57 @@ public final class G {
         w.setStatusBarColor(0);
         w.setNavigationBarColor(0);
         if (Build.VERSION.SDK_INT >= 30) w.setDecorFitsSystemWindows(false);
+        bars(a);
         wall(a);
+    }
+
+    /** True when the page behind the bars is light, so the bar icons must be dark. */
+    public static boolean lightPage(Context c) {
+        // Theme 3 is the calm off-white page; 0 glass, 1 dark and 2 black all paint white ink.
+        return c.getSharedPreferences("phone", 0).getInt("theme", 0) == 3;
+    }
+
+    /**
+     * Status and navigation bar icons in the colour that can actually be seen: dark icons on the
+     * calm light page, white icons on glass, dark and black. Without this the bar is transparent
+     * and the system draws white icons on a white page.
+     */
+    public static void bars(Activity a) {
+        Window w = a.getWindow();
+        // Touching the decor first: getInsetsController() needs it to exist.
+        View decor = w.getDecorView();
+        boolean darkIcons = lightPage(a);
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                WindowInsetsController c = w.getInsetsController();
+                if (c != null) {
+                    int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    c.setSystemBarsAppearance(darkIcons ? mask : 0, mask);
+                }
+            } catch (Throwable ignored) {}
+        }
+        // The older flags are still honoured, and they are what the render harness can read back.
+        int f = decor.getSystemUiVisibility();
+        if (darkIcons) f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        else f &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        decor.setSystemUiVisibility(f);
     }
 
     @SuppressWarnings("deprecation")
     public static void insets(View root, View content) {
         root.setOnApplyWindowInsetsListener((v, i) -> {
-            content.setPadding(0, i.getSystemWindowInsetTop(), 0, i.getSystemWindowInsetBottom());
+            int top, bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                // The deprecated getters report nothing once the window is drawn edge to edge.
+                Insets b = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                top = b.top;
+                bottom = b.bottom;
+            } else {
+                top = i.getSystemWindowInsetTop();
+                bottom = i.getSystemWindowInsetBottom();
+            }
+            content.setPadding(0, top, 0, bottom);
             return i;
         });
     }

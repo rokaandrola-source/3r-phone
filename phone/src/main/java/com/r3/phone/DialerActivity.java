@@ -154,11 +154,11 @@ public class DialerActivity extends Activity {
         G.style(this);
         sp = T.sp(this);
         Silence.restore(this);        // if a repeat call ever left Do Not Disturb off, opening the app puts it back
-        com.r3.common.Stats.ping(this, BuildConfig.VERSION_NAME);   // anonymous install/open count; off = nothing sent
         // Pull the published document in the background: announcement, release, theme, supporters.
         final android.content.Context ctx = getApplicationContext();
         new Thread(() -> {
-            com.r3.common.Config.refresh(ctx, com.r3.common.Stats.ENDPOINT + "?config=1", null);
+            com.r3.common.Stats.ping(this, BuildConfig.VERSION_NAME);   // anonymous install/open count; off = nothing sent
+        com.r3.common.Config.refresh(ctx, com.r3.common.Stats.ENDPOINT + "?config=1", null);
             runOnUiThread(this::maybeShowAnnounce);
         }).start();
         sig = T.sig(this);
@@ -713,7 +713,7 @@ public class DialerActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         recSearch = Loc.edit(this);
         recSearch.setHint(com.r3.common.Loc.t("Search recent calls"));
-        recSearch.setHintTextColor(0x99FFFFFF);
+        recSearch.setHintTextColor(G.fg(this, 0x99FFFFFF));
         recSearch.setTextColor(G.fg(this, 0xFFFFFFFF));
         recSearch.setSingleLine(true);
         recSearch.setTextSize(15);
@@ -915,7 +915,10 @@ public class DialerActivity extends Activity {
     /** Swipe a name right / left: one direction calls, the other writes a message (swap in settings). */
     private void configSwipe(RowH h, final String number) {
         final boolean rightCall = sp.getInt("swipeRight", 0) == 0;
-        int callCol = G.callGreen(this), smsCol = T.accent(this);
+        // Two actions that read as two: the call green for calling, a calm blue for messaging.
+        // In the calm theme the accent is the same sage as the call green, which made them one block.
+        int callCol = G.callGreen(this);
+        int smsCol = G.calm(this) ? 0xFF6B8CAE : T.accent(this);
         if (rightCall) h.sw.setActions(R.drawable.ic_call, callCol, R.drawable.ic_sms, smsCol);
         else h.sw.setActions(R.drawable.ic_sms, smsCol, R.drawable.ic_call, callCol);
         h.sw.setListener(right -> { if (right == rightCall) Dial.call(this, number); else Dial.sms(this, number); });
@@ -1030,7 +1033,7 @@ public class DialerActivity extends Activity {
         top.setGravity(Gravity.CENTER_VERTICAL);
         csearch = com.r3.common.Loc.edit(this);
         csearch.setHint(com.r3.common.Loc.t("Search contacts"));
-        csearch.setHintTextColor(0xCCFFFFFF);
+        csearch.setHintTextColor(G.fg(this, 0xCCFFFFFF));
         csearch.setTextColor(G.fg(this, 0xFFFFFFFF));
         csearch.setSingleLine(true);
         csearch.setTextSize(15);

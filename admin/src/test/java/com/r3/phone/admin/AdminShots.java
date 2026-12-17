@@ -48,6 +48,17 @@ public class AdminShots {
         shoot(a, "admin-dashboard-one.png");
     }
 
+    /** Supporters with numbers: totals add up per number, and the list stays admin-only. */
+    @Test public void supporters() throws Exception {
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.getSharedPreferences("admin", 0).edit().putString("key", "x").apply();
+        a.showSupportersForTest("{\"ok\":true,\"supporters\":["
+                + "{\"name\":\"أحمد س.\",\"amount\":5000,\"phone\":\"01009998888\",\"active\":true},"
+                + "{\"name\":\"منى\",\"amount\":500,\"phone\":\"01001112222\",\"active\":true},"
+                + "{\"name\":\"فاعل خير\",\"amount\":150,\"phone\":\"\",\"active\":true}]}");
+        shoot(a, "admin-supporters.png");
+    }
+
     private void shoot(MainActivity a, String name) throws Exception {
         View root = a.getWindow().getDecorView();
         root.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),

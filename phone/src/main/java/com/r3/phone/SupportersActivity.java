@@ -4,7 +4,10 @@ import android.app.Activity;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.PathShape;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -38,6 +41,21 @@ public class SupportersActivity extends Activity {
     static final int GOLD_DEEP = 0xFFB98C2E;
     static final int GOLD_PALE = 0xFFFAF3DF;
 
+    /** Silver and bronze for second and third: the same idea as the gold, quieter each time. */
+    static final int SILVER = 0xFF9AA0A6;
+    static final int SILVER_DEEP = 0xFF7C838A;
+    static final int SILVER_PALE = 0xFFF5F6F7;
+    static final int BRONZE = 0xFFB57A4C;
+    static final int BRONZE_DEEP = 0xFF8E5C33;
+    static final int BRONZE_PALE = 0xFFF8F0E9;
+
+    /** One entry per place on the podium: fill, hairline, medal colour, the ink on the medal. */
+    private static final int[] TIER_FILL = {0xFFFDF7E8, SILVER_PALE, BRONZE_PALE};
+    private static final int[] TIER_LINE = {GOLD_DEEP, SILVER_DEEP, BRONZE_DEEP};
+    private static final int[] TIER_MEDAL = {0xFFD9AE4A, 0xFFD5D9DC, 0xFFD9A87E};
+    private static final int[] TIER_INK = {0xFF5A430F, 0xFF4A5158, 0xFF5A3A1E};
+    private static final int[] TIER_PILL = {0xFFF3E7C6, 0xFFE9EBED, 0xFFF0E0D0};
+
     /** Test hook: when set, the list renders these instead of the backend's. */
     static List<Supporters.Entry> PREVIEW = null;
 
@@ -58,6 +76,7 @@ public class SupportersActivity extends Activity {
         T.root(this, root);
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
+        G.insets(root, sv);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(14), dp(10), dp(14), dp(40));
@@ -123,31 +142,129 @@ public class SupportersActivity extends Activity {
             listHost.addView(emptyCard(), new LinearLayout.LayoutParams(-1, -2));
             return;
         }
-        LinearLayout g = T.group(this);
+        // The first three places stand on their own cards so the medal, the fill and the badge
+        // belong to the row itself; everyone from fourth down shares one plain card.
+        LinearLayout plain = null;
         for (int i = 0; i < top.size(); i++) {
             Supporters.Entry e = top.get(i);
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(14), dp(12), dp(14), dp(12));
-            TextView rank = G.tv(this, String.valueOf(i + 1), 14, 0xFFFFFFFF);
-            rank.setTypeface(com.r3.common.Loc.bold());
-            rank.setGravity(Gravity.CENTER);
-            rank.setBackground(G.round(this, 15, i < 3 ? T.accent(this) : 0x1F000000));
-            if (i >= 3) rank.setTextColor(0xFF6E6E6E);
-            row.addView(rank, new LinearLayout.LayoutParams(dp(30), dp(30)));
-            TextView nm = G.tv(this, e.name, 16, 0xFFFFFFFF);
-            nm.setPadding(dp(14), 0, dp(6), 0);
-            row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
-            if (e.amount > 0) {
-                TextView amt = G.tv(this, e.amount + com.r3.common.Loc.t(" EGP"), 13, T.accent(this));
-                amt.setBackground(G.round(this, 12, 0x1A7EA69B));
-                amt.setPadding(dp(10), dp(4), dp(10), dp(4));
-                row.addView(amt);
+            if (i < 3) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.bottomMargin = dp(8);
+                listHost.addView(podiumRow(e, i), lp);
+            } else {
+                if (plain == null) { plain = T.group(this); listHost.addView(plain); }
+                T.add(this, plain, plainRow(e, i));
             }
-            T.add(this, g, row);
         }
-        listHost.addView(g);
     }
+
+    /** A place on the podium: gold, silver or bronze, with its own medal shape and badge. */
+    private View podiumRow(Supporters.Entry e, int tier) {
+        boolean calm = G.calm(this);
+        int line = TIER_LINE[tier];
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(card(tier, calm));
+        row.setPadding(dp(12), dp(tier == 0 ? 15 : 12), dp(14), dp(tier == 0 ? 15 : 12));
+
+        TextView rank = G.tv(this, String.valueOf(tier + 1), tier == 0 ? 15 : 14, 0xFFFFFFFF);
+        rank.setTypeface(com.r3.common.Loc.bold());
+        rank.setGravity(Gravity.CENTER);
+        rank.setTextColor(TIER_INK[tier]);
+        rank.setBackground(medal(tier));
+        int side = dp(tier == 0 ? 34 : 30);
+        row.addView(rank, new LinearLayout.LayoutParams(side, side));
+
+        TextView nm = G.tv(this, e.name, tier == 0 ? 17 : 16, 0xFFFFFFFF);
+        nm.setTypeface(com.r3.common.Loc.bold());
+        nm.setPadding(dp(12), 0, dp(6), 0);
+        row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        // Only first place wears the badge; second and third are told apart by the medal alone.
+        if (tier == 0) {
+            TextView vip = G.tv(this, "VIP", 9, TIER_INK[0]);
+            vip.setTypeface(com.r3.common.Loc.bold());
+            vip.setLetterSpacing(0.10f);
+            vip.setGravity(Gravity.CENTER);
+            vip.setTextColor(TIER_INK[0]);
+            vip.setBackground(G.round(this, 6, TIER_PILL[0]));
+            vip.setPadding(dp(6), dp(2), dp(6), dp(2));
+            LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(-2, -2);
+            vl.rightMargin = dp(8);
+            row.addView(vip, vl);
+        }
+
+        if (e.amount > 0) {
+            TextView amt = G.tv(this, e.amount + com.r3.common.Loc.t(" EGP"), 13, TIER_INK[tier]);
+            amt.setTypeface(com.r3.common.Loc.bold());
+            amt.setTextColor(TIER_INK[tier]);
+            amt.setBackground(G.round(this, 11, TIER_PILL[tier]));
+            amt.setPadding(dp(10), dp(4), dp(10), dp(4));
+            row.addView(amt);
+        }
+        return row;
+    }
+
+    /** Fourth place and below: the plain row the page has always had, no medal and no badge. */
+    private View plainRow(Supporters.Entry e, int i) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14), dp(12), dp(14), dp(12));
+        TextView rank = G.tv(this, String.valueOf(i + 1), 14, 0xFFFFFFFF);
+        rank.setTypeface(com.r3.common.Loc.bold());
+        rank.setGravity(Gravity.CENTER);
+        rank.setBackground(G.round(this, 15, 0x1F000000));
+        rank.setTextColor(0xFF6E6E6E);
+        row.addView(rank, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        TextView nm = G.tv(this, e.name, 16, 0xFFFFFFFF);
+        nm.setPadding(dp(14), 0, dp(6), 0);
+        row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (e.amount > 0) {
+            TextView amt = G.tv(this, e.amount + com.r3.common.Loc.t(" EGP"), 13, T.accent(this));
+            amt.setBackground(G.round(this, 12, 0x1A7EA69B));
+            amt.setPadding(dp(10), dp(4), dp(10), dp(4));
+            row.addView(amt);
+        }
+        return row;
+    }
+
+    /** The podium row's card: a pale tier fill with a hairline of the same metal. */
+    private Drawable card(int tier, boolean calm) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(calm ? TIER_FILL[tier] : alpha(TIER_LINE[tier], 0x33));
+        g.setCornerRadius(dp(18));
+        g.setStroke(dp(1), alpha(TIER_LINE[tier], calm ? 0x80 : 0x66));
+        return g;
+    }
+
+    /** The medal: a circle for first, a rounded square for second, a hexagon for third. */
+    private Drawable medal(int tier) {
+        int fill = TIER_MEDAL[tier];
+        if (tier == 2) {
+            Path p = new Path();
+            for (int i = 0; i < 6; i++) {
+                double a = Math.toRadians(60 * i - 90);
+                float x = 50f + 50f * (float) Math.cos(a);
+                float y = 50f + 50f * (float) Math.sin(a);
+                if (i == 0) p.moveTo(x, y); else p.lineTo(x, y);
+            }
+            p.close();
+            ShapeDrawable sd = new ShapeDrawable(new PathShape(p, 100f, 100f));
+            sd.getPaint().setColor(fill);
+            sd.getPaint().setStyle(Paint.Style.FILL);
+            return sd;
+        }
+        GradientDrawable g = new GradientDrawable();
+        if (tier == 0) {
+            g.setShape(GradientDrawable.OVAL);
+        } else {
+            g.setCornerRadius(dp(9));
+        }
+        g.setColor(fill);
+        return g;
+    }
+
+    private static int alpha(int colour, int a) { return (a << 24) | (colour & 0x00FFFFFF); }
 
     private View emptyCard() {
         LinearLayout empty = new LinearLayout(this);
