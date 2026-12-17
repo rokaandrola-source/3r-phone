@@ -103,9 +103,6 @@ public class CalmShots {
             lay(c.get(), decor);
             // the sparkles are a live animation: in a still they land on the name and make it unreadable
             hideEffects(decor);
-            HeroCard pre = findHero(decor);
-            if (pre != null) pre.setPhase(0.42f);
-            lay(c.get(), decor);
             // the tagline types itself out once on open: capture it growing, then let it finish
             for (int i = 0; i < 14; i++) {
                 org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(40));
@@ -114,23 +111,37 @@ public class CalmShots {
             }
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(900));
             lay(c.get(), decor);
-            HeroCard card = findHero(decor);
-            if (card != null) card.setPhase(0.42f);
-            lay(c.get(), decor);
             save(c.get(), decor, "calm-08-about");
-            GoldEmblem.SHAPE = 0;              // crown variant, same card otherwise
             lay(c.get(), decor);
-            invalidateEmblems(decor);
-            save(c.get(), decor, "calm-08b-about-eagle");
-            GoldEmblem.SHAPE = 1;
-            lay(c.get(), decor);
-            if (card != null) {
-                for (int i = 0; i < 24; i++) {
-                    card.setPhase(i / 24f);
-                    lay(c.get(), decor);
-                    saveFrame(c.get(), decor, i);
-                }
+            // twinkle: fixed phases so the still and the gif are reproducible
+            File td = new File("/tmp/calm/sparkle-frames");
+            td.mkdirs();
+            for (int i = 0; i < 16; i++) {
+                Sparkles.PHASE = i / 16f;
+                lay(c.get(), decor);
+                int w2 = c.get().getResources().getDisplayMetrics().widthPixels;
+                int h2 = c.get().getResources().getDisplayMetrics().heightPixels;
+                Bitmap bmp = Bitmap.createBitmap(w2, h2, Bitmap.Config.ARGB_8888);
+                decor.draw(new Canvas(bmp));
+                FileOutputStream fos = new FileOutputStream(new File(td, String.format("sp-%02d.png", i)));
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                fos.close();
             }
+            Sparkles.PHASE = 0.12f;
+            lay(c.get(), decor);
+            save(c.get(), decor, "calm-08c-sparkles");
+            Sparkles.PHASE = null;
+            // store-listing render: a real 1080x1920 frame at xxhdpi, not an upscale
+            RuntimeEnvironment.setQualifiers("w360dp-h640dp-xxhdpi");
+            calm();
+            ActivityController<AboutActivity> c2 = Robolectric.buildActivity(AboutActivity.class).setup();
+            View d2 = c2.get().getWindow().getDecorView();
+            lay(c2.get(), d2);
+            hideEffects(d2);
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1400));
+            lay(c2.get(), d2);
+            lay(c2.get(), d2);
+            save(c2.get(), d2, "about-1080x1920");
         } catch (Throwable t) { System.out.println("SCREEN FAIL about: " + t); }
     }
 
@@ -324,26 +335,6 @@ public class CalmShots {
         } catch (Throwable t) { System.out.println("CALM FAIL consent: " + t); }
     }
 
-
-    private static HeroCard findHero(View v) {
-        if (v instanceof HeroCard) return (HeroCard) v;
-        if (v instanceof android.view.ViewGroup) {
-            android.view.ViewGroup g = (android.view.ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                HeroCard h = findHero(g.getChildAt(i));
-                if (h != null) return h;
-            }
-        }
-        return null;
-    }
-
-    private static void invalidateEmblems(View v) {
-        if (v instanceof GoldEmblem) v.invalidate();
-        if (v instanceof android.view.ViewGroup) {
-            android.view.ViewGroup g = (android.view.ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) invalidateEmblems(g.getChildAt(i));
-        }
-    }
 
     private static void saveTypingFrame(Activity a, View decor, int i) throws Exception {
         int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;

@@ -24,9 +24,8 @@ import android.widget.Toast;
 
 import com.r3.common.G;
 
-/** About page: a designed developer card, a typed greeting, feature cards and one-tap contact actions. */
+/** About page: the developer card from 1.0.3 with its gold glints, feature rows and one-tap contact actions. */
 public class AboutActivity extends Activity {
-    private HeroCard heroCard;
 
     @Override protected void attachBaseContext(android.content.Context base) {
         super.attachBaseContext(com.r3.common.Loc.wrap(base));
@@ -37,47 +36,9 @@ public class AboutActivity extends Activity {
     private static final String LINE_AR = "\u0623\u0646\u0627 \u0628\u0628\u0646\u064a \u062a\u0637\u0628\u064a\u0642\u0627\u062a \u062e\u0627\u0635\u0629";
 
     private final Handler h = new Handler(Looper.getMainLooper());
-    private TextView typed, ghost;
-    private View caret;
-    private int pos = 0, taps = 0;
-    private boolean typedOnce = false;
+    private int taps = 0;
 
     private String line() { return com.r3.common.Loc.isAr() ? LINE_AR : LINE_EN; }
-
-    private boolean motionOff() {
-        try {
-            return android.provider.Settings.Global.getFloat(getContentResolver(),
-                    android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
-        } catch (Exception e) { return false; }
-    }
-
-    /** Types the tagline once, fast, then holds. The caret stops with the line and fades out. */
-    private final Runnable typer = new Runnable() {
-        @Override public void run() {
-            String s = line();
-            if (pos >= s.length()) { doneTyping(); return; }
-            pos++;
-            typed.setText(s.substring(0, pos));
-            placeCaret(pos);
-            h.postDelayed(this, Math.max(14, 460 / Math.max(1, s.length())));
-        }
-    };
-
-    private void doneTyping() {
-        if (caret == null) return;
-        caret.animate().cancel();
-        caret.animate().alpha(0f).setDuration(220).start();
-    }
-
-    private void placeCaret(int n) {
-        if (caret == null || typed == null || typed.getWidth() == 0) return;
-        String s = line();
-        float w = typed.getPaint().measureText(s.substring(0, Math.min(n, s.length())));
-        boolean rtl = com.r3.common.Loc.isAr();
-        caret.setX((typed.getWidth() - w) / 2f + (rtl ? 0f : w) - dp(1));
-        caret.setY((typed.getHeight() - caret.getHeight()) / 2f);
-        caret.setAlpha(1f);
-    }
 
     private int dp(float v) { return G.dp(this, v); }
 
@@ -103,19 +64,7 @@ public class AboutActivity extends Activity {
         build(box);
     }
 
-    @Override protected void onResume() {
-        super.onResume();
-        if (typedOnce || typed == null) return;
-        typedOnce = true;
-        if (motionOff()) {                       // reduce-motion: the whole line, no typing, no caret
-            typed.setText(line());
-            if (caret != null) caret.setVisibility(View.GONE);
-            return;
-        }
-        typed.setText("");
-        if (caret != null) caret.setVisibility(View.VISIBLE);
-        typed.post(() -> { pos = 0; h.post(typer); });
-    }
+    @Override protected void onResume() { super.onResume(); }
     @Override protected void onPause() { h.removeCallbacksAndMessages(null); super.onPause(); }
 
     private void build(LinearLayout box) {
@@ -136,25 +85,22 @@ public class AboutActivity extends Activity {
         top.addView(new View(this), new LinearLayout.LayoutParams(dp(44), 1));
         box.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
-        // ---- hero ----
+        // ---- hero: the developer card as it shipped in 1.0.3 ----
+        // dark blue gradient, gold glints twinkling around it, photo in a blue ring, name and version.
         FrameLayout hero = new FrameLayout(this);
-        heroCard = new HeroCard(this, 34);
-        hero.addView(heroCard, new FrameLayout.LayoutParams(-1, -1));
+        hero.setBackground(G.grad(this, 34, new int[]{0xFF3C74D6, 0xFF2C4C93, 0xFF1B2246}, 0x33FFFFFF));
         G.clipRoundDp(hero, 34);
-        EffectView fx = new EffectView(this);
-        fx.setEffect(3);
-        hero.addView(fx, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout hc = new LinearLayout(this);
         hc.setOrientation(LinearLayout.VERTICAL);
         hc.setGravity(Gravity.CENTER_HORIZONTAL);
-        hc.setPadding(dp(20), dp(42), dp(20), dp(24));
+        hc.setPadding(dp(20), dp(26), dp(20), dp(26));
 
         FrameLayout ringWrap = new FrameLayout(this);
         View ring = new View(this);
         GradientDrawable rd = new GradientDrawable();
         rd.setShape(GradientDrawable.OVAL);
-        rd.setStroke(dp(3), acc);
+        rd.setStroke(dp(3), 0xFF5B8DF0);
         ring.setBackground(rd);
         ringWrap.addView(ring, new FrameLayout.LayoutParams(dp(132), dp(132), Gravity.CENTER));
         AvatarView av = new AvatarView(this, 112);
@@ -164,32 +110,17 @@ public class AboutActivity extends Activity {
         hc.addView(ringWrap, new LinearLayout.LayoutParams(dp(132), dp(132)));
 
         TextView nm = G.tv(this, AppInfo.DEV_NAME, 30, 0xFFFFFFFF);
-        nm.setTextColor(0xFFFFFFFF);   // on the deep sage card, never remapped to ink
+        nm.setTextColor(0xFFFFFFFF);
         nm.setTypeface(com.r3.common.Loc.bold());
         nm.setGravity(Gravity.CENTER);
         nm.setPadding(0, dp(14), 0, 0);
         hc.addView(nm, new LinearLayout.LayoutParams(-1, -2));
 
-        // the tagline types itself out once on open; an invisible ghost line reserves the final
-        // width so nothing on the card moves while the text grows
-        FrameLayout lineBox = new FrameLayout(this);
-        ghost = G.tv(this, line(), 16, 0xFFE8F1EE);
-        ghost.setAlpha(0f);
-        ghost.setGravity(Gravity.CENTER);
-        ghost.setMinHeight(dp(26));
-        lineBox.addView(ghost, new FrameLayout.LayoutParams(-1, -2));
-        typed = G.tv(this, "", 16, 0xFFE0E7FF);
-        typed.setTextColor(0xFFE8F1EE);
-        typed.setGravity(Gravity.CENTER);
-        typed.setMinHeight(dp(26));
-        lineBox.addView(typed, new FrameLayout.LayoutParams(-1, -2));
-        caret = new View(this);
-        caret.setBackgroundColor(0xFFFFFFFF);
-        caret.setVisibility(View.GONE);
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(dp(2), dp(16));
-        clp.gravity = Gravity.TOP | Gravity.START;
-        lineBox.addView(caret, clp);
-        hc.addView(lineBox, new LinearLayout.LayoutParams(-1, -2));
+        TextView greet = G.tv(this, line(), 16, 0xFFE0E7FF);
+        greet.setTextColor(0xFFE0E7FF);
+        greet.setGravity(Gravity.CENTER);
+        greet.setMinHeight(dp(26));
+        hc.addView(greet, new LinearLayout.LayoutParams(-1, -2));
 
         TextView vp = G.tv(this, com.r3.common.Loc.t("3R Phone  \u2022  v") + Edition.versionName(this) + "", 12, 0xFFFFFFFF);
         vp.setTextColor(0xFFFFFFFF);
@@ -201,20 +132,11 @@ public class AboutActivity extends Activity {
         hc.addView(vp, vl);
 
         hero.addView(hc, new FrameLayout.LayoutParams(-1, -2));
-        // the crest stands on the frame: its middle sits on the top border, half above the card,
-        // so it is drawn in a wrapper that is allowed to paint outside its bounds
-        FrameLayout heroWrap = new FrameLayout(this);
-        heroWrap.setClipChildren(false);
-        FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(-1, -2);
-        int eh = dp(66), ew = dp(112);
-        hlp.topMargin = eh / 2;
-        heroWrap.addView(hero, hlp);
-        GoldEmblem emblem = new GoldEmblem(this);
-        heroWrap.addView(emblem, new FrameLayout.LayoutParams(ew, eh, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-        box.setClipChildren(false);
+        Sparkles sparks = new Sparkles(this);
+        hero.addView(sparks, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
         hl.topMargin = dp(10);
-        box.addView(heroWrap, hl);
+        box.addView(hero, hl);
 
         // ---- stats ----
         TextView stats = G.tv(this, "15 " + com.r3.common.Loc.t("relations") + "   \u00b7   6 "
