@@ -53,6 +53,11 @@ public class CalmShots {
     private void dialer() {
         try {
             RuntimeEnvironment.setQualifiers(Q); calm();
+            // a stand-in contacts provider, so the list shows rows instead of "loading"
+            org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication())
+                    .grantPermissions(android.Manifest.permission.READ_CONTACTS);
+            org.robolectric.Robolectric.buildContentProvider(FakeContacts.class)
+                    .create(android.provider.ContactsContract.AUTHORITY).get();
             ActivityController<DialerActivity> ctl = Robolectric.buildActivity(DialerActivity.class).setup();
             DialerActivity a = ctl.get();
             View decor = a.getWindow().getDecorView();
@@ -62,6 +67,12 @@ public class CalmShots {
             for (String d : new String[]{"0", "1", "0", "0", "2", "8", "4"}) type.invoke(a, d);
             lay(a, decor); save(a, decor, "calm-02-dialer-typed");
             click(decor, com.r3.common.Loc.t("Recent")); lay(a, decor); save(a, decor, "calm-03-recents");
+            java.lang.reflect.Method showTab = DialerActivity.class.getDeclaredMethod("showTab", int.class);
+            showTab.setAccessible(true);
+            showTab.invoke(a, 2);                       // the contacts tab
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            lay(a, decor);
+            save(a, decor, "calm-03b-contacts");
         } catch (Throwable t) { System.out.println("CALM FAIL dialer: " + t); }
     }
 
@@ -85,7 +96,7 @@ public class CalmShots {
     private void profile() {
         try { RuntimeEnvironment.setQualifiers(Q); calm();
             Intent i = new Intent(RuntimeEnvironment.getApplication(), ProfileActivity.class)
-                    .putExtra("number", "01002846010").putExtra("name", "أبو ركان").putExtra("id", -1L).putExtra("photo", "");
+                    .putExtra("number", "01000000000").putExtra("name", "رقم تجريبي").putExtra("id", -1L).putExtra("photo", "");
             ActivityController<ProfileActivity> c = Robolectric.buildActivity(ProfileActivity.class, i).setup();
             // the profile fills itself in after loading the contact and the history: give it those rounds
             for (int k = 0; k < 6; k++) {
@@ -101,7 +112,7 @@ public class CalmShots {
     private void contactEdit() {
         try { RuntimeEnvironment.setQualifiers(Q); calm();
             Intent i = new Intent(RuntimeEnvironment.getApplication(), ContactEditActivity.class)
-                    .putExtra("number", "01002846010").putExtra("name", "").putExtra("id", -1L);
+                    .putExtra("number", "01000000000").putExtra("name", "").putExtra("id", -1L);
             ActivityController<ContactEditActivity> c = Robolectric.buildActivity(ContactEditActivity.class, i).setup();
             lay(c.get(), c.get().getWindow().getDecorView());
             save(c.get(), c.get().getWindow().getDecorView(), "calm-10-contact-edit");
@@ -137,6 +148,9 @@ public class CalmShots {
                 sv.scrollTo(0, (int) (sv.getHeight() * 1.6f));
                 lay(c.get(), decor);
                 save(c.get(), decor, "calm-05-settings-support");
+                sv.scrollTo(0, sv.getHeight() * 3);
+                lay(c.get(), decor);
+                save(c.get(), decor, "calm-05b-settings-about");
             }
         } catch (Throwable t) { System.out.println("CALM FAIL settings: " + t); }
     }
@@ -148,7 +162,7 @@ public class CalmShots {
             Call.Details d = mock(Call.Details.class);
             when(call.getState()).thenReturn(Call.STATE_ACTIVE);
             when(call.getDetails()).thenReturn(d);
-            when(d.getHandle()).thenReturn(Uri.fromParts("tel", "01002846010", null));
+            when(d.getHandle()).thenReturn(Uri.fromParts("tel", "01000000000", null));
             when(d.getConnectTimeMillis()).thenReturn(System.currentTimeMillis() - 65000L);
             when(d.getCallDirection()).thenReturn(Call.Details.DIRECTION_OUTGOING);
             GlassInCallService.current = call;
@@ -168,7 +182,7 @@ public class CalmShots {
             Call.Details d = mock(Call.Details.class);
             when(call.getState()).thenReturn(Call.STATE_RINGING);
             when(call.getDetails()).thenReturn(d);
-            when(d.getHandle()).thenReturn(Uri.fromParts("tel", "01015599581", null));
+            when(d.getHandle()).thenReturn(Uri.fromParts("tel", "01111111111", null));
             when(d.getCallDirection()).thenReturn(Call.Details.DIRECTION_INCOMING);
             GlassInCallService.current = call;
             GlassInCallService.calls.clear();

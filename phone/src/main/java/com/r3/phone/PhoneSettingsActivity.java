@@ -277,7 +277,8 @@ public class PhoneSettingsActivity extends Activity {
         box.addView(T.section(this, com.r3.common.Loc.t("About")));
         LinearLayout ab = T.group(this);
         T.add(this, ab, T.row(this, R.drawable.ic_info, 0xFF0A84FF, com.r3.common.Loc.t("About & developer"), "", () -> startActivity(new Intent(this, AboutActivity.class))));
-        T.add(this, ab, T.row(this, R.drawable.ic_download, 0xFF30D158, com.r3.common.Loc.t("Check for updates"),
+        if (!BuildConfig.STORE_BUILD)   // the store version updates through the store only
+            T.add(this, ab, T.row(this, R.drawable.ic_download, 0xFF30D158, com.r3.common.Loc.t("Check for updates"),
                 "v" + Updater.versionName(this), () -> UpdateUi.check(this, true)));
         box.addView(ab);
     }

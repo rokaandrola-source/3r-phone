@@ -547,6 +547,10 @@ final class ArDict {
         m.put("Auto reply sent", "اتبعت الرد التلقائي");
         m.put("Sorry I can't talk right now, I'll call you back.", "معلش مش قادر أتكلم دلوقتي، هكلمك تاني.");
         m.put("Auto reply", "الرد التلقائي");
+        m.put("The ringer works even when the phone is silent", "الجرس بيشتغل حتى لو الموبايل صامت");
+        m.put("«Ring again» brings the ringer back when the same number calls a second time - even if the phone is on silent or on Do Not Disturb, for up to 45 seconds. It is off unless you turn it on, and you turn it on for each number yourself.", "«رن تاني» بيرجّع الجرس لمكالمة تانية من نفس الرقم، حتى لو الموبايل على صامت أو على عدم الإزعاج، ولحد 45 ثانية. الميزة مقفولة افتراضيًا، وإنت اللي بتفعّلها لكل رقم لوحده.");
+        m.put("I agree, turn it on", "موافق، فعّلها");
+        m.put("Rings even on silent or Do Not Disturb, for up to 45 seconds. Off unless you turn it on.", "بيشتغل حتى لو الموبايل صامت أو على عدم الإزعاج، لحد 45 ثانية. مقفول لحد ما تفتحه إنت.");
         m.put("Ring again if they call twice", "لو رن تاني، الجرس يشتغل");
         m.put("Search recent calls", "ابحث في المكالمات الأخيرة");
         m.put("Incoming call…", "مكالمة جاية…");

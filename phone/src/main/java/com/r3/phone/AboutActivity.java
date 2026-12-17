@@ -246,11 +246,13 @@ public class AboutActivity extends Activity {
 
         // ---- updates ----
         box.addView(T.section(this, com.r3.common.Loc.t("Software")));
-        LinearLayout up = T.group(this);
-        T.add(this, up, T.row(this, R.drawable.ic_download, acc,
-                com.r3.common.Loc.t("Check for updates"),
-                "v" + Updater.versionName(this), () -> UpdateUi.check(this, true)));
-        box.addView(up, new LinearLayout.LayoutParams(-1, -2));
+        if (!BuildConfig.STORE_BUILD) {   // a store build is updated by the store, never by itself
+            LinearLayout up = T.group(this);
+            T.add(this, up, T.row(this, R.drawable.ic_download, acc,
+                    com.r3.common.Loc.t("Check for updates"),
+                    "v" + Updater.versionName(this), () -> UpdateUi.check(this, true)));
+            box.addView(up, new LinearLayout.LayoutParams(-1, -2));
+        }
 
         TextView foot = G.tv(this, com.r3.common.Loc.t("Made with care in Egypt  \u2022  \u00A9 ") + AppInfo.YEAR + " " + AppInfo.DEV_NAME, 12, 0x99FFFFFF);
         foot.setGravity(Gravity.CENTER);

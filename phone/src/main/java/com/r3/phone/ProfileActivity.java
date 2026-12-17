@@ -325,9 +325,19 @@ public class ProfileActivity extends Activity {
         }
         T.add(this, cg, toggle(R.drawable.ic_ring, 0xFFFF9F0A, com.r3.common.Loc.t("Ring again if they call twice"),
                 CallRules.ringAgain(this, in.number), on -> {
-                    CallRules.setRingAgain(this, in.number, on);
-                    if (on && !Silence.allowed(this)) askDnd();
+                    if (!on) { CallRules.setRingAgain(this, in.number, false); return; }
+                    // Nothing is turned on before the person has read what it does.
+                    Consent.askRing(this,
+                            () -> {
+                                CallRules.setRingAgain(this, in.number, true);
+                                if (!Silence.allowed(this)) askDnd();
+                                build();
+                            },
+                            this::build);
                 }));
+        TextView ringNote = G.tv(this, Consent.warningLine(), 12, Consent.muted(this));
+        ringNote.setPadding(dp(58), 0, dp(14), dp(10));
+        T.add(this, cg, ringNote);
         T.add(this, cg, toggle(R.drawable.ic_block, 0xFFFF453A, com.r3.common.Loc.t("Block this number"), in.blocked, on -> setBlocked(on)));
         T.add(this, cg, T.row(this, R.drawable.ic_copy, 0xFF8E8E93, com.r3.common.Loc.t("Copy number"), "", () -> {
             ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))

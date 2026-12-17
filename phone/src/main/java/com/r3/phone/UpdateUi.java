@@ -22,6 +22,8 @@ final class UpdateUi {
     private UpdateUi() {}
 
     static void check(Activity a, boolean manual) {
+        if (BuildConfig.STORE_BUILD) return;   // a store build must not download or install anything
+
         if (Updater.url(a, AppInfo.UPDATE_URL).contains("example.com")) return;   // server not set up yet: stay silent
         String url = Updater.url(a, AppInfo.UPDATE_URL);
         if (manual) Toast.makeText(a, com.r3.common.Loc.t("Checking…"), Toast.LENGTH_SHORT).show();

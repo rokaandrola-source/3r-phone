@@ -11,8 +11,12 @@ android {
         applicationId 'com.r3.phone.direct'
         minSdk 26
         targetSdk 36
-        versionCode 113     // above every build that reached a phone, and above 112
-        versionName '1.1.1'
+        versionCode 114     // above every build that reached a phone
+        versionName '1.1.2'
+
+        // One switch, one codebase: -Pstore=true builds the Galaxy Store APK, which must not
+        // update itself (store rules 1.1.8 and 1.2.8). The handout APK keeps the updater.
+        buildConfigField "boolean", "STORE_BUILD", "${project.hasProperty('store') ? 'true' : 'false'}"
         // Phones only; skipping x86 keeps the ML Kit translation libs small.
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }

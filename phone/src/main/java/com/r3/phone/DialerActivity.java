@@ -259,6 +259,7 @@ public class DialerActivity extends Activity {
         } else startLoads();
 
         if (sp.getBoolean("autoUpdate", true)
+                && !BuildConfig.STORE_BUILD
                 && System.currentTimeMillis() - Updater.lastCheck(this) > 12 * 3600 * 1000L) UpdateUi.check(this, false);
     }
 
@@ -1145,6 +1146,7 @@ public class DialerActivity extends Activity {
 
     /** The admin's announcement, shown once per announcement id. Update notices only when a newer build really exists. */
     private boolean announceStillRelevant(com.r3.common.Config c) {
+        if (BuildConfig.STORE_BUILD) return c.announceId == null || !c.announceId.startsWith("upd");   // a store build never points at an APK
         if (c.announceId != null && c.announceId.startsWith("upd")) return c.hasRealRelease(installedCode());
         return true;
     }
