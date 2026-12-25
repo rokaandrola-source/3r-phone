@@ -456,7 +456,7 @@ public class InCallActivity extends Activity {
                 break;
             }
             default: st = AutoRedial.running(this)
-                    ? String.format(com.r3.common.Loc.t("Attempt %d of %d"), Math.max(1, AutoRedial.attempt(this)), AutoRedial.MAX_ATTEMPTS)
+                    ? String.format(com.r3.common.Loc.t("Attempt %d"), Math.max(1, AutoRedial.attempt(this)))
                     : com.r3.common.Loc.t("Calling\u2026");
         }
         statusT.setTextColor(com.r3.common.G.fg(this, 0xFFFFFFFF));

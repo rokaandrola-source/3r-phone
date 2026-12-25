@@ -169,6 +169,8 @@ public class GlassInCallService extends InCallService {
             CallOverlay.hideIncoming(this);
             Silence.restore(this);
             RingFocus.drop(this);
+            // The other side was busy or hung up on one of our own tries: go again straight away.
+            if (AutoRedial.running(this) && AutoRedial.number(this).equals(num)) AutoRedial.next(this);
         }
         List<Call> rest = live();
         if (rest.isEmpty()) {

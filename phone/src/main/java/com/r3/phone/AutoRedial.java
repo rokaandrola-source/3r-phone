@@ -18,8 +18,8 @@ import com.r3.common.Loc;
  * other side answers or the user dials something else.
  */
 final class AutoRedial {
-    static final int INTERVAL_SEC = 30;      // gap between tries
-    static final int MAX_ATTEMPTS = 5;       // never turns into network spam
+    /** The only pause: long enough for Telecom to let go of the call that just ended. */
+    static final int GAP_MS = 350;
     private static final int NID = 79;
     private static final String TICK = "com.r3.phone.REDIAL_TICK", STOP = "com.r3.phone.REDIAL_STOP";
 
@@ -61,22 +61,31 @@ final class AutoRedial {
         try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(NID); } catch (Exception ignored) {}
     }
 
-    /** The alarm fired: try once, then either queue the next try or give up at the cap. */
+    /** Places one try right now. There is no waiting and no cap: it repeats until it is stopped. */
     static void tick(Context c) {
         String num = number(c);
         if (num.isEmpty()) { stop(c); return; }
         // Never dial on top of a call that is still up: the previous try may still be ringing.
-        if (inCall(c)) { schedule(c); notifyState(c); return; }
+        if (inCall(c)) { notifyState(c); return; }
         int n = attempt(c) + 1;
         T.sp(c).edit().putInt("ar_attempt", n).apply();
         boolean placed = Dial.placeOn(c, num, line(c));
-        if (!placed || n >= MAX_ATTEMPTS) {
+        if (!placed) {                       // no permission, or the line is gone
             stop(c);
             notifyEnded(c, n);
             return;
         }
-        schedule(c);
         notifyState(c);
+    }
+
+    /**
+     * The call that just ended was one of our tries: go again at once. The small gap only exists so
+     * Telecom has released the previous call; anything longer is the waiting Mohamed does not want.
+     */
+    static void next(Context c) {
+        if (!running(c)) return;
+        final Context app = c.getApplicationContext();
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> tick(app), GAP_MS);
     }
 
     private static boolean inCall(Context c) {
@@ -85,15 +94,6 @@ final class AutoRedial {
             if (tm == null) return false;
             return Build.VERSION.SDK_INT >= 31 ? tm.isInCall() : tm.isInManagedCall();
         } catch (Exception e) { return false; }
-    }
-
-    private static void schedule(Context c) {
-        try {
-            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-            if (am == null) return;
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + INTERVAL_SEC * 1000L,
-                    pi(c, 1, TICK));
-        } catch (Exception ignored) {}
     }
 
     private static void cancelAlarm(Context c) {
@@ -117,8 +117,7 @@ final class AutoRedial {
             Notification.Builder b = new Notification.Builder(c, "redial")
                     .setSmallIcon(android.R.drawable.stat_notify_sync)
                     .setContentTitle(Loc.t("Auto redial") + "  " + number(c))
-                    .setContentText(String.format(Loc.t("Attempt %d of %d"), Math.max(1, n), MAX_ATTEMPTS)
-                            + "  \u2022  " + String.format(Loc.t("Next try in %d s"), INTERVAL_SEC))
+                    .setContentText(String.format(Loc.t("Attempt %d"), Math.max(1, n)))
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
                     .addAction(new Notification.Action.Builder(
