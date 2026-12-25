@@ -69,7 +69,24 @@ public class DialerActivity extends Activity {
     }
 
 
-    static class Rec { String number, name, photo, digits, key; long id = -1; int type, count = 1; long date; }
+    static class Rec { String number, name, photo, digits, key, acc; long id = -1; int type, count = 1; long date; }
+    /**
+     * What a recents row says under the name: the number (unless it is hidden and there is a name),
+     * the kind of call, the line it used, why it failed, and how many calls it stands for.
+     */
+    static String rowSubtitle(String shown, String number, boolean hideNumbers, String kind,
+                              String sim, String why, int count) {
+        boolean named = shown != null && number != null && !shown.equals(number) && !shown.isEmpty();
+        boolean hideNumber = hideNumbers && named;
+        String head = (hideNumber || number == null || shown == null || shown.equals(number) || shown.isEmpty())
+                ? kind : number + "  \u2022  " + kind;
+        StringBuilder b = new StringBuilder(head);
+        if (sim != null && !sim.isEmpty()) b.append("  \u2022  ").append(sim);
+        if (why != null && !why.isEmpty()) b.append("  \u2022  ").append(why);
+        if (count > 1) b.append("  \u2022  ").append(count).append(com.r3.common.Loc.t(" calls"));
+        return b.toString();
+    }
+
     static class RowH { AvatarView av; TextView nm, sub, when; ImageView star; View call; View row; SwipeRow sw; }
 
     private SharedPreferences sp;
@@ -872,13 +889,15 @@ public class DialerActivity extends Activity {
                 q.putStringArray(ContentResolver.QUERY_ARG_SORT_COLUMNS, new String[]{CallLog.Calls.DATE});
                 q.putInt(ContentResolver.QUERY_ARG_SORT_DIRECTION, ContentResolver.QUERY_SORT_DIRECTION_DESCENDING);
                 c = getContentResolver().query(CallLog.Calls.CONTENT_URI,
-                        new String[]{CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DATE}, q, null);
+                        new String[]{CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DATE,
+                                CallLog.Calls.PHONE_ACCOUNT_ID}, q, null);
                 while (c != null && c.moveToNext()) {
                     Rec r = new Rec();
                     r.number = c.getString(0) == null ? "" : c.getString(0);
                     r.name = c.getString(1) == null ? "" : c.getString(1);
                     r.type = c.getInt(2);
                     r.date = c.getLong(3);
+                    r.acc = c.getString(4);            // the line this call actually used
                     r.digits = ContactsCache.digits(r.number);   // done here, off the UI thread
                     r.key = G.key(r.number);
                     list.add(r);
@@ -952,7 +971,7 @@ public class DialerActivity extends Activity {
 
         private Rec copy(Rec r) {
             Rec c = new Rec();
-            c.number = r.number; c.name = r.name; c.type = r.type; c.date = r.date; c.count = 1;
+            c.number = r.number; c.name = r.name; c.type = r.type; c.date = r.date; c.count = 1; c.acc = r.acc;
             return c;
         }
 
@@ -1042,9 +1061,8 @@ public class DialerActivity extends Activity {
             h.nm.setTextColor(nameInk(DialerActivity.this, missed));
             String kind = r.type == CallLog.Calls.OUTGOING_TYPE ? com.r3.common.Loc.t("Outgoing") : missed ? com.r3.common.Loc.t("Missed") : com.r3.common.Loc.t("Incoming");
             String why = DisconnectReasons.recall(DialerActivity.this, r.number, r.date);
-            h.sub.setText((shown.equals(r.number) || shown.isEmpty() ? kind : r.number + "  \u2022  " + kind)
-                    + (why != null && !why.isEmpty() ? "  \u2022  " + why : "")
-                    + (r.count > 1 ? "  \u2022  " + r.count + com.r3.common.Loc.t(" calls") : ""));
+            h.sub.setText(rowSubtitle(shown, r.number, sp.getBoolean("hideNumbers", false), kind,
+                    SimLines.label(DialerActivity.this, r.acc), why, r.count));
             h.sub.setTextColor(G.fg(DialerActivity.this, 0xCCFFFFFF));
             h.when.setText(when(r.date));
             h.when.setTextColor(G.fg(DialerActivity.this, 0xB3FFFFFF));

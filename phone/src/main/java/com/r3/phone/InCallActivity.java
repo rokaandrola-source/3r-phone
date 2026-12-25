@@ -378,8 +378,12 @@ public class InCallActivity extends Activity {
 
     private void refreshSub() {
         String s = contactLabel;
-        if (!contactName.isEmpty() && !number.isEmpty()) s = s.isEmpty() ? number : number + "  \u2022  " + s;
+        boolean named = !contactName.isEmpty() && !number.isEmpty() && !contactName.trim().equals(number.trim());
+        boolean hideNumber = named && sp.getBoolean("hideNumbers", false);
+        if (!contactName.isEmpty() && !number.isEmpty())
+            s = s.isEmpty() ? (hideNumber ? "" : number) : (hideNumber ? s : number + "  \u2022  " + s);
         subT.setText(s);
+        subT.setVisibility(s.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private boolean usePhoto() {
