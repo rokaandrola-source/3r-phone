@@ -1,12 +1,20 @@
 name: release
 
-# Tag a release:  git tag v2027.8 && git push --tags
-# Builds both APKs, publishes a GitHub Release, and refreshes the
-# update feeds in docs/ (served by GitHub Pages).
+# Publishes a release by hand: builds both APKs, checks the phone APK against the sha256 of the
+# file that was sent for testing, publishes the GitHub Release, and refreshes the update feeds in
+# docs/ (served by GitHub Pages). Never runs on its own.
 
+# Publishing is a deliberate step: a build reaches the feed only after Mohamed has tried it.
+# Nothing runs on a tag push any more. Start this from Actions -> release -> Run workflow.
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish, e.g. v1.0.8-official'
+        required: true
+      expect_sha256:
+        description: 'sha256 of the APK that was sent for testing (publishing is refused if it differs)'
+        required: true
 
 permissions:
   contents: write
@@ -50,9 +58,23 @@ jobs:
           cp phone/build/outputs/apk/release/phone-release.apk 3R_Phone.apk
           cp contacts/build/outputs/apk/release/contacts-release.apk 3R_Contacts.apk
 
+      - name: Check the build is the one that was sent
+        env:
+          EXPECT: ${{ inputs.expect_sha256 }}
+        run: |
+          PHONE_SHA=$(sha256sum 3R_Phone.apk | cut -d' ' -f1)
+          PHONE_SIZE=$(stat -c %s 3R_Phone.apk)
+          echo "phone apk: $PHONE_SIZE bytes, sha256 $PHONE_SHA"
+          echo "contacts apk: $(stat -c %s 3R_Contacts.apk) bytes, sha256 $(sha256sum 3R_Contacts.apk | cut -d' ' -f1)"
+          echo "versionCode $(grep -oP 'versionCode \K[0-9]+' phone/build.gradle) / versionName $(grep -oP "versionName '\K[^']+" phone/build.gradle)"
+          if [ "$PHONE_SHA" != "$EXPECT" ]; then
+            echo "REFUSING TO PUBLISH: this build is not the file that was tested ($PHONE_SHA != $EXPECT)"
+            exit 1
+          fi
+
       - name: Refresh update feeds
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag }}
           REPO: ${{ github.repository }}
         run: |
           PHONE_SHA=$(sha256sum 3R_Phone.apk | cut -d' ' -f1)
@@ -78,6 +100,7 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag }}
           files: |
             3R_Phone.apk
             3R_Contacts.apk
@@ -87,5 +110,5 @@ jobs:
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           branch: main
-          commit_message: "chore: update feeds for ${{ github.ref_name }}"
+          commit_message: "chore: update feeds for ${{ inputs.tag }}"
           file_pattern: docs/update.json docs/update-contacts.json
