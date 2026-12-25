@@ -1,8 +1,8 @@
 {
   "versionCode": 7,
   "versionName": "1.0.6",
-  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.6-official/3R-Phone-1.0.6.apk",
-  "notes": "The ring now asks for audio focus, so music playing in the car pauses for the call.",
-  "sha256": "c4cdb224444142012ed0b368e4e249573e467a76c497005a72c30352eb26b472",
+  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.7-official/3R_Phone.apk",
+  "notes": "",
+  "sha256": "fc4ff318c2f215f2ee1b681a11794b85c1918e3176ea9810d0636c96a3a9e216",
   "mandatory": false
 }
