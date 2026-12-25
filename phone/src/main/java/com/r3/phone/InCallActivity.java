@@ -795,14 +795,14 @@ public class InCallActivity extends Activity {
             LinearLayout cancel = retryBtn(R.drawable.ic_close, com.r3.common.Loc.t("Cancel (10)"), G.circle(0xFF6B7380), this::finish);
             cancelLabel = (TextView) cancel.findViewWithTag("label");
             LinearLayout redial = retryBtn(R.drawable.ic_call, com.r3.common.Loc.t("Redial"), G.circle(T.accent(this)), () -> {
-                Dial.call(this, number);
-                finish();
+                // leave the screen only after the press has gone through, or the line chooser dies with it
+                Dial.call(this, number, this::finish);
             });
             row.addView(cancel);
             row.addView(redial);
             LinearLayout auto = retryBtn(R.drawable.ic_alarm, com.r3.common.Loc.t("Auto redial"), G.circle(0xFF6B7380), () -> {
-                AutoRedial.start(this, number);
-                finish();
+                // pick the line once, here, while the person is looking; the loop then keeps to it
+                Dial.chooseLine(this, h -> { AutoRedial.start(this, number, h); finish(); });
             });
             row.addView(auto);
             controls.addView(row, new LinearLayout.LayoutParams(-1, -2));

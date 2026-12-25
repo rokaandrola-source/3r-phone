@@ -43,6 +43,13 @@ public class GlassInCallService extends InCallService {
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private final List<Call> everActive = new ArrayList<>();
+    // Notification actions. These are strings an intent is matched on, not words to translate.
+    static final String ACTION_ANSWER = "com.r3.phone.ANSWER";
+    static final String ACTION_DECLINE = "com.r3.phone.DECLINE";
+    static final String ACTION_END = "com.r3.phone.END";
+    static final String ACTION_SPEAKER = "com.r3.phone.SPEAKER";
+    static final String ACTION_CALLBACK = "com.r3.phone.CALLBACK";
+
     /** Calls that came in ringing, and the number each call is on (the details can be gone by the time it ends). */
     private final List<Call> incomingCalls = new ArrayList<>();
     private final java.util.Map<Call, String> numOf = new java.util.HashMap<>();
@@ -328,8 +335,8 @@ public class GlassInCallService extends InCallService {
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
                     .setContentIntent(open)
-                    .addAction(action(com.r3.common.Loc.t("End call"), com.r3.common.Loc.t("com.r3.phone.END"), 11, android.R.drawable.ic_menu_close_clear_cancel))
-                    .addAction(action(audioName, com.r3.common.Loc.t("com.r3.phone.SPEAKER"), 12, android.R.drawable.ic_lock_silent_mode_off))
+                    .addAction(action(com.r3.common.Loc.t("End call"), ACTION_END, 11, android.R.drawable.ic_menu_close_clear_cancel))
+                    .addAction(action(audioName, ACTION_SPEAKER, 12, android.R.drawable.ic_lock_silent_mode_off))
                     .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_menu_view), com.r3.common.Loc.t("Open"), open).build());
             if (chrono) b.setShowWhen(true).setUsesChronometer(true).setWhen(when);
             else b.setShowWhen(false).setUsesChronometer(false);
@@ -436,10 +443,10 @@ public class GlassInCallService extends InCallService {
             String num = numberOf(call);
             String name = G.name(this, num);
             PendingIntent ans = PendingIntent.getBroadcast(this, 1,
-                    new Intent(this, CallActionReceiver.class).setAction(com.r3.common.Loc.t("com.r3.phone.ANSWER")),
+                    new Intent(this, CallActionReceiver.class).setAction(ACTION_ANSWER),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             PendingIntent dec = PendingIntent.getBroadcast(this, 2,
-                    new Intent(this, CallActionReceiver.class).setAction(com.r3.common.Loc.t("com.r3.phone.DECLINE")),
+                    new Intent(this, CallActionReceiver.class).setAction(ACTION_DECLINE),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Notification n = new Notification.Builder(this, "calls")
                     .setSmallIcon(android.R.drawable.sym_action_call)

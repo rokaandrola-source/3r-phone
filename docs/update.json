@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "versionName": "1.0.6",
-  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.6-official/3R-Phone-1.0.6.apk",
-  "notes": "The ring now asks for audio focus, so music playing in the car pauses for the call.",
-  "sha256": "c4cdb224444142012ed0b368e4e249573e467a76c497005a72c30352eb26b472",
+  "versionCode": 8,
+  "versionName": "1.0.7",
+  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.7-official/3R-Phone-1.0.7.apk",
+  "notes": "Redial and auto redial answer at once, and the line is chosen once instead of showing up later.",
+  "sha256": "7fbdb5b7c15590ac85434b31a61ca4cab595a51e96fac41dac759da20e7a70e8",
   "mandatory": false
 }

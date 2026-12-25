@@ -31,15 +31,32 @@ final class AutoRedial {
 
     static int attempt(Context c) { return T.sp(c).getInt("ar_attempt", 0); }
 
-    static void start(Context c, String number) {
+    static void start(Context c, String number) { start(c, number, null); }
+
+    /**
+     * Starts the loop on one line. The line is remembered so no retry ever has to ask again: a
+     * retry that asks is a retry the person cannot see, and the chooser showed up minutes later.
+     */
+    static void start(Context c, String number, android.telecom.PhoneAccountHandle line) {
         if (number == null || number.trim().isEmpty()) return;
-        T.sp(c).edit().putString("ar_number", number).putInt("ar_attempt", 0).apply();
-        schedule(c);
-        notifyState(c);
+        T.sp(c).edit().putString("ar_number", number).putInt("ar_attempt", 0)
+                .putString("ar_account", line == null ? "" : line.getId()).apply();
+        tick(c);                       // the first try is immediate, so the press answers back
+    }
+
+    private static android.telecom.PhoneAccountHandle line(Context c) {
+        String id = T.sp(c).getString("ar_account", "");
+        if (id == null || id.isEmpty()) return null;
+        try {
+            android.telecom.TelecomManager tm = (android.telecom.TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
+            for (android.telecom.PhoneAccountHandle h : tm.getCallCapablePhoneAccounts())
+                if (id.equals(h.getId())) return h;
+        } catch (Exception ignored) {}
+        return null;
     }
 
     static void stop(Context c) {
-        T.sp(c).edit().remove("ar_number").remove("ar_attempt").apply();
+        T.sp(c).edit().remove("ar_number").remove("ar_attempt").remove("ar_account").apply();
         cancelAlarm(c);
         try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(NID); } catch (Exception ignored) {}
     }
@@ -52,7 +69,7 @@ final class AutoRedial {
         if (inCall(c)) { schedule(c); notifyState(c); return; }
         int n = attempt(c) + 1;
         T.sp(c).edit().putInt("ar_attempt", n).apply();
-        boolean placed = Dial.call(c, num);
+        boolean placed = Dial.placeOn(c, num, line(c));
         if (!placed || n >= MAX_ATTEMPTS) {
             stop(c);
             notifyEnded(c, n);

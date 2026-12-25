@@ -74,7 +74,7 @@ public final class MissedCalls extends BroadcastReceiver {
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             PendingIntent back = PendingIntent.getBroadcast(c, 5,
                     new Intent(c, CallActionReceiver.class)
-                            .setAction(com.r3.common.Loc.t("com.r3.phone.CALLBACK"))
+                            .setAction(GlassInCallService.ACTION_CALLBACK)
                             .putExtra("number", number)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
