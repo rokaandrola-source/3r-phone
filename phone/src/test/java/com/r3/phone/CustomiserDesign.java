@@ -84,7 +84,7 @@ public class CustomiserDesign {
         View knob = new View(a);
         knob.setBackground(round(0xFFFFFFFF, 12));
         FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(dp(20), dp(20));
-        kp.gravity = on ? Gravity.END : Gravity.START;
+        kp.gravity = on ? Gravity.LEFT : Gravity.RIGHT;
         kp.setMargins(dp(2), dp(2), dp(2), dp(2));
         f.addView(knob, kp);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(24));
@@ -313,7 +313,7 @@ public class CustomiserDesign {
     @Test public void pageSelected() throws Exception {
         start();
         View p = page("تخصيص شاشة المكالمة",
-                preview(Gravity.END, true, ALL, true),
+                preview(Gravity.START, true, ALL, true),
                 controls(true));
         save(p, "design-2-selected.png");
     }
