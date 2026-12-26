@@ -739,5 +739,6 @@ final class EgDict {
         m.put("Background blur", "ضبابية الخلفية");
         m.put("Show the SIM on every call", "بيّن الشريحة على كل مكالمة");
         m.put("Look beside the time on every row: a small SIM chip carries the number of the line the call used, incoming or outgoing, without opening anything. Tap the row to see the time, the length and the line, then tap the green button to call back. Turn the chip off in Settings under Call.", "بص جنب الوقت في كل صف: شريحة صغيرة عليها رقم الخط اللي المكالمة استخدمته، واردة ولا صادرة، من غير ما تفتح حاجة. ودوس على الصف تشوف الوقت والمدة والخط، وبعدين دوس الزر الأخضر عشان تتصل تاني. واقفل الشريحة من الإعدادات في قسم المكالمة.");
+        m.put("\"Tap Glass, Dark, Black or Calm: the screen changes at once. Glass shows your phone wallpaper behind the cards, Dark covers it with a dark page, and Calm is a quiet off-white page.\"", "دوس «زجاجي» أو «غامق» أو «أسود» أو «هادي»: الشاشة بتتغير في الحال. والزجاجي بيوريك خلفية موبايلك من ورا الكروت، والغامق بيغطيها بصفحة غامقة، والهادي صفحة بيضا هادية.");
     }
 }

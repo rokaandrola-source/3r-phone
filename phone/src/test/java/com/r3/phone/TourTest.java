@@ -148,6 +148,19 @@ public class TourTest {
         shot("tour-3-recents", Robolectric.buildActivity(DialerActivity.class).setup().get());
     }
 
+    /** The three steps the counter has to agree on: the first, the sixth, and the last. */
+    @Test public void renderCounterThree() throws Exception {
+        prefs("ar");
+        at(0);
+        shot("tour-count-1", Robolectric.buildActivity(DialerActivity.class).setup().get());
+        at(5);
+        shot("tour-count-6", Robolectric.buildActivity(DialerActivity.class).setup().get());
+        at(Tour.STEPS.size() - 1);
+        Activity last = Robolectric.buildActivity(TourPicturesActivity.class).setup().get();
+        ((TourPicturesActivity) last).goTo(TourPicturesActivity.CARDS.length - 1);
+        shot("tour-count-51", last);
+    }
+
     /** The new appearance steps: the theme row, the text size, the blur slider. */
     @Test public void renderAppearance() throws Exception {
         prefs("ar");

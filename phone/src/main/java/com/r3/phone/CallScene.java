@@ -104,7 +104,7 @@ final class CallScene extends LinearLayout {
             notice.setGravity(Gravity.CENTER_VERTICAL);
             notice.setPadding(dp(8), dp(6), dp(8), dp(6));
             notice.setBackground(T.card(c, 10));
-            TextView nt = G.tv(c, Loc.t("Auto redial") + "  \u00b7  " + Loc.t("Attempt 2"), Math.round(11 * ui), 0xFFFFFFFF);
+            TextView nt = G.tv(c, Loc.t("Auto redial") + "  \u00b7  " + String.format(Loc.t("Attempt %d"), 2), Math.round(11 * ui), 0xFFFFFFFF);
             nt.setTypeface(Loc.bold());
             notice.addView(nt, new LinearLayout.LayoutParams(0, -2, 1f));
             TextView stop = G.tv(c, Loc.t("Stop"), Math.round(11 * ui), T.accent(c));

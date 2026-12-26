@@ -101,7 +101,7 @@ public final class Tour {
                 "Tap Check for updates to look for a new version now. The app also checks by itself and offers the update with one tap."));
         // ---- the appearance and call-screen switches, one by one ----
         STEPS.add(new Step(SETTINGS, "text:Theme", -1, "Theme",
-                "Tap Glass, Dark, Black or Calm: the screen changes at once. Glass is see-through over your wallpaper, Calm is a quiet off-white page."));
+                "Tap Glass, Dark, Black or Calm: the screen changes at once. Glass shows your phone wallpaper behind the cards, Dark covers it with a dark page, and Calm is a quiet off-white page."));
         STEPS.add(new Step(SETTINGS, "text:Display size", -1, "Display size",
                 "Tap Small, Default or Large to change how big everything is on every screen."));
         STEPS.add(new Step(SETTINGS, "text:Text size", -1, "Text size",

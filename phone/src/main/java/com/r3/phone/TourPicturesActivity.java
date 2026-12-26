@@ -73,6 +73,9 @@ public class TourPicturesActivity extends Activity {
         show();
     }
 
+    /** Opens a card by index. Package-private for the tests, which render the last step too. */
+    void goTo(int i) { index = Math.max(0, Math.min(CARDS.length - 1, i)); show(); }
+
     private void show() {
         host.removeAllViews();
         String[] card = CARDS[index];
