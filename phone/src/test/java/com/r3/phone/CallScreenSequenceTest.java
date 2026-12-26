@@ -50,7 +50,7 @@ public class CallScreenSequenceTest {
                 .edit().putString("lang", "ar").putInt("theme", 3).putInt("accent", 6).putInt("wall", 0)
                 .putString("inCallBtns", ALL).putString("inCallBtnOff", "")
                 .putBoolean("inCallBoxes", true).putBoolean("hideNumbers", false)
-                .putInt("photoGx", 1).putInt("photoGy", 1).apply();
+                .putFloat("photoFx", 0f).putFloat("photoFy", 0f).apply();
     }
 
     /** One full pass of the main thread plus a real draw of the whole tree. */

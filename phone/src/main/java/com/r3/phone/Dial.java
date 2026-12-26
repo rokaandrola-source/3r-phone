@@ -103,6 +103,34 @@ final class Dial {
         }
     }
 
+    /**
+     * Remembers the line a call is running on. The auto redial keeps to the line the call started
+     * from, so it never has to ask again in the middle of a set of tries.
+     */
+    static void remember(Context c, android.telecom.Call call) {
+        try {
+            PhoneAccountHandle h = call.getDetails().getAccountHandle();
+            if (h == null) return;
+            T.sp(c).edit().putString("last_acc_id", h.getId())
+                    .putString("last_acc_comp", h.getComponentName() == null ? "" : h.getComponentName().flattenToString())
+                    .apply();
+        } catch (Exception ignored) {}
+    }
+
+    /** The line the last call used, or null when this phone has never placed one. */
+    static PhoneAccountHandle lastLine(Context c) {
+        String id = T.sp(c).getString("last_acc_id", "");
+        String comp = T.sp(c).getString("last_acc_comp", "");
+        if (id == null || id.isEmpty()) return null;
+        try {
+            android.content.ComponentName cn = comp == null || comp.isEmpty() ? null : android.content.ComponentName.unflattenFromString(comp);
+            TelecomManager tm = (TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
+            for (PhoneAccountHandle h : tm.getCallCapablePhoneAccounts())
+                if (id.equals(h.getId()) && (cn == null || cn.equals(h.getComponentName()))) return h;
+        } catch (Exception ignored) {}
+        return null;
+    }
+
     /** Places a call on a specific line, from a context that is not a screen (the retry timer). */
     static boolean placeOn(Context c, String number, PhoneAccountHandle h) {
         if (number == null || number.trim().isEmpty()) return false;

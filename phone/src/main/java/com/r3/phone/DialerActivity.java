@@ -169,6 +169,7 @@ public class DialerActivity extends Activity {
         // A failure while building the first screen must show itself, not close the app: the
         // person sees what went wrong and the stack goes to a file we can ask for.
         try {
+            AutoRedial.sweep(this);      // a redial that already ended leaves nothing in the shade
             buildUi(b);
         } catch (Throwable t) {
             showStartupError(t);

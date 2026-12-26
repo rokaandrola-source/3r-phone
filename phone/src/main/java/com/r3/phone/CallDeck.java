@@ -76,10 +76,22 @@ public final class CallDeck {
 
     public static boolean boxes(SharedPreferences sp) { return sp.getBoolean(KEY_BOXES, true); }
 
-    /** Where the photo sits: 0 start, 1 centre, 2 end across, and 0 top, 1 middle, 2 bottom down. */
-    public static int gx(SharedPreferences sp) { return grid(sp.getInt("photoGx", 1)); }
-    public static int gy(SharedPreferences sp) { return grid(sp.getInt("photoGy", 1)); }
-    public static int grid(int v) { return v < 0 ? 0 : (v > 2 ? 2 : v); }
+    /**
+     * Where the photo sits, as a fraction of how far it can travel from the centre: -1 is one edge,
+     * 0 the middle, +1 the other. Free, not a grid, so it can be put anywhere inside its area.
+     * The old three-position setting is read as -1 / 0 / +1 so an upgrade keeps the picture where it was.
+     */
+    public static float photoFx(SharedPreferences sp) {
+        if (sp.contains("photoFx")) return frac(sp.getFloat("photoFx", 0f));
+        return sp.getInt("photoGx", 1) - 1;
+    }
+
+    public static float photoFy(SharedPreferences sp) {
+        if (sp.contains("photoFy")) return frac(sp.getFloat("photoFy", 0f));
+        return sp.getInt("photoGy", 1) - 1;
+    }
+
+    public static float frac(float v) { return v < -1f ? -1f : (v > 1f ? 1f : v); }
 
     /** The panel the buttons sit on. */
     public static LinearLayout panel(Context c, float ui) {

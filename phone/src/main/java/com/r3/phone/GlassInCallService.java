@@ -121,6 +121,7 @@ public class GlassInCallService extends InCallService {
         super.onCreate();
         inst = this;
         Silence.restore(this);            // a lifted Do Not Disturb must never outlive the process that lifted it
+        AutoRedial.sweep(this);           // a redial notification from a loop that already ended must not come back
         missedRx = new MissedCalls();
         try { registerReceiver(missedRx, new android.content.IntentFilter(TelecomManager.ACTION_SHOW_MISSED_CALLS_NOTIFICATION)); }
         catch (Exception ignored) {}
@@ -131,6 +132,7 @@ public class GlassInCallService extends InCallService {
         inst = this;
         synchronized (calls) { if (!calls.contains(call)) calls.add(call); }
         numOf.put(call, numberOf(call));
+        Dial.remember(this, call);        // the line this call runs on, for the auto redial to keep to
         current = call;
         incoming = call.getState() == Call.STATE_RINGING;
         // A new call to a different number ends any auto-redial that was running.

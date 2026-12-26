@@ -39,6 +39,8 @@ final class AutoRedial {
      */
     static void start(Context c, String number, android.telecom.PhoneAccountHandle line) {
         if (number == null || number.trim().isEmpty()) return;
+        // The line the call started from: the tries all continue on it, with no chooser in between.
+        if (line == null) line = Dial.lastLine(c);
         T.sp(c).edit().putString("ar_number", number).putInt("ar_attempt", 0)
                 .putString("ar_account", line == null ? "" : line.getId()).apply();
         tick(c);                       // the first try is immediate, so the press answers back
@@ -46,13 +48,22 @@ final class AutoRedial {
 
     private static android.telecom.PhoneAccountHandle line(Context c) {
         String id = T.sp(c).getString("ar_account", "");
-        if (id == null || id.isEmpty()) return null;
+        if (id == null || id.isEmpty()) return Dial.lastLine(c);
         try {
             android.telecom.TelecomManager tm = (android.telecom.TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
             for (android.telecom.PhoneAccountHandle h : tm.getCallCapablePhoneAccounts())
                 if (id.equals(h.getId())) return h;
         } catch (Exception ignored) {}
         return null;
+    }
+
+    /**
+     * Nothing of a finished redial may stay in the shade: called when the app comes back up and when a
+     * call ends, so a notification from a loop that is no longer running is cleared at once.
+     */
+    static void sweep(Context c) {
+        if (running(c)) return;
+        try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(NID); } catch (Exception ignored) {}
     }
 
     static void stop(Context c) {

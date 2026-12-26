@@ -177,13 +177,16 @@ public class InCallActivity extends Activity {
         int avSize = Math.round(128 * ui);
         avatar = new AvatarView(this, avSize);
         stage.addView(avatar, new FrameLayout.LayoutParams(dp(avSize), dp(avSize), Gravity.CENTER));
-        // The photo can be moved from Settings; the grid it snaps to lives in CallDeck.
+        // The photo can be put anywhere in its area from Settings, and the pulse rings go with it:
+        // one group, one offset, so they never drift apart on the call screen.
         final int avPx = dp(avSize);
         stage.addOnLayoutChangeListener((v, l, t, r, bo, ol, ot, or, ob) -> {
             float maxX = Math.max(0, (r - l - avPx) / 2f), maxY = Math.max(0, (bo - t - avPx) / 2f);
-            int dir = getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -1 : 1;
-            avatar.setTranslationX((CallDeck.gx(sp) - 1) * maxX * dir);
-            avatar.setTranslationY((CallDeck.gy(sp) - 1) * maxY);
+            float dx = CallDeck.photoFx(sp) * maxX, dy = CallDeck.photoFy(sp) * maxY;
+            avatar.setTranslationX(dx);
+            avatar.setTranslationY(dy);
+            pulse.setTranslationX(dx);
+            pulse.setTranslationY(dy);
         });
         col.addView(stage, new LinearLayout.LayoutParams(dp(Math.round(300 * ui)), dp(Math.round(280 * ui))));
 
@@ -739,7 +742,12 @@ public class InCallActivity extends Activity {
             row.addView(cancel);
             row.addView(redial);
             LinearLayout auto = retryBtn(R.drawable.ic_alarm, com.r3.common.Loc.t("Auto redial"), G.circle(0xFF6B7380), () -> {
-                // pick the line once, here, while the person is looking; the loop then keeps to it
+                // The line this call was on: every try continues on it, with no chooser in between.
+                // Only a phone that has never placed a call has to ask.
+                android.telecom.PhoneAccountHandle own = null;
+                try { own = call.getDetails().getAccountHandle(); } catch (Exception ignored) {}
+                if (own == null) own = Dial.lastLine(this);
+                if (own != null) { AutoRedial.start(this, number, own); finish(); return; }
                 Dial.chooseLine(this, h -> { AutoRedial.start(this, number, h); finish(); });
             });
             row.addView(auto);
