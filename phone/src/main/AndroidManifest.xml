@@ -79,6 +79,7 @@
         <activity android:name=".ProfileActivity" android:exported="false" android:screenOrientation="portrait" />
 
         <activity android:name=".PhoneSettingsActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".CallScreenActivity" android:exported="false" android:screenOrientation="portrait" />
 
         <receiver android:name=".CallActionReceiver" android:exported="false" />
         <receiver android:name=".MissedCalls" android:exported="true">

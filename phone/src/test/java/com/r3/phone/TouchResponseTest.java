@@ -61,7 +61,7 @@ public class TouchResponseTest {
                 View child = g.getChildAt(i);
                 if (child instanceof TextView && text.equals(((TextView) child).getText().toString())) {
                     View p = child;
-                    while (p != null && !InCallActivity.TAP_DOWN.equals(p.getTag())) p = (p.getParent() instanceof View) ? (View) p.getParent() : null;
+                    while (p != null && !CallDeck.TAP_DOWN.equals(p.getTag())) p = (p.getParent() instanceof View) ? (View) p.getParent() : null;
                     return p;
                 }
                 View found = buttonWith(child, text);

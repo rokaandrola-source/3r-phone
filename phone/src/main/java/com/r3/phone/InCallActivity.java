@@ -82,8 +82,6 @@ public class InCallActivity extends Activity {
     /** The keypad hides the screen-off sensor while it is open; the call service reads this. */
     static volatile boolean keypadVisible = false;
     private final StringBuilder dtmf = new StringBuilder();
-    private static final String[] BTN_IDS = {"mute", "speaker", "keypad", "hold", "merge", "addcall", "notes", "bt"};
-    private static final String BTN_DEFAULT = "mute,speaker,keypad,hold,merge,addcall,notes,bt";
 
     private final Call.Callback cb = new Call.Callback() {
         @Override public void onStateChanged(Call c, int s) { render(); }
@@ -179,6 +177,14 @@ public class InCallActivity extends Activity {
         int avSize = Math.round(128 * ui);
         avatar = new AvatarView(this, avSize);
         stage.addView(avatar, new FrameLayout.LayoutParams(dp(avSize), dp(avSize), Gravity.CENTER));
+        // The photo can be moved from Settings; the grid it snaps to lives in CallDeck.
+        final int avPx = dp(avSize);
+        stage.addOnLayoutChangeListener((v, l, t, r, bo, ol, ot, or, ob) -> {
+            float maxX = Math.max(0, (r - l - avPx) / 2f), maxY = Math.max(0, (bo - t - avPx) / 2f);
+            int dir = getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -1 : 1;
+            avatar.setTranslationX((CallDeck.gx(sp) - 1) * maxX * dir);
+            avatar.setTranslationY((CallDeck.gy(sp) - 1) * maxY);
+        });
         col.addView(stage, new LinearLayout.LayoutParams(dp(Math.round(300 * ui)), dp(Math.round(280 * ui))));
 
         nameT = G.tv(this, "", Math.round(36 * ui), 0xFFFFFFFF);
@@ -478,7 +484,7 @@ public class InCallActivity extends Activity {
         String label = btOn ? com.r3.common.Loc.t("Bluetooth")
                 : spk ? com.r3.common.Loc.t("Speaker") : com.r3.common.Loc.t("Earpiece");
         LinearLayout b = deckBtn(icon, label, spk || btOn, () -> {});
-        fireOnDown(b, () -> {
+        CallDeck.tap(b, () -> {
             int target = nextAudioRoute();
             showAudioTarget(b, target);              // the button answers the finger before Telecom moves
             AudioRoute.switchTo(this, target);
@@ -503,69 +509,16 @@ public class InCallActivity extends Activity {
         if (l != null) l.setText(name);
     }
 
+    /** One deck button. The look lives in CallDeck so the settings preview cannot drift from it. */
     private LinearLayout deckBtn(int icon, String label, boolean on, Runnable r) {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setGravity(Gravity.CENTER_HORIZONTAL);
-        Drawable bgd = on ? T.accentBg(this, 30) : G.round(this, 30, 0x22FFFFFF);
-        c.addView(T.badge(this, icon, Math.round(58 * ui), Math.round(26 * ui), bgd, 0xFFFFFFFF));
-        TextView l = G.tv(this, label, Math.round(11 * ui), 0xFFFFFFFF);
-        l.setGravity(Gravity.CENTER);
-        l.setSingleLine(true);
-        l.setPadding(0, dp(5), 0, 0);
-        l.setTag("label");
-        c.addView(l, new LinearLayout.LayoutParams(-1, -2));
-        fireOnDown(c, r);
-        c.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        return c;
+        return CallDeck.cell(this, icon, label, on, CallDeck.boxes(sp), ui, r);
     }
 
-
-    /**
-     * Runs the action on touch down, not on release: the finger has already said what it wants, so the
-     * work starts at once and the pressed state and the redraw are the feedback that follows it.
-     * Consumes the gesture so the same button cannot also fire its click listener.
-     */
-    static final String TAP_DOWN = "tap-down";
-
-    private static void fireOnDown(View v, Runnable action) {
-        v.setTag(TAP_DOWN);                  // marks the controls that act on the way down
-        v.setOnTouchListener((view, e) -> {
-            switch (e.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
-                    view.setPressed(true);
-                    view.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK);
-                    action.run();
-                    return true;
-                case android.view.MotionEvent.ACTION_UP:
-                case android.view.MotionEvent.ACTION_CANCEL:
-                    view.setPressed(false);
-                    return true;
-                default:
-                    return true;
-            }
-        });
-    }
-
-    private LinearLayout deckRow(LinearLayout... vs) {
-        LinearLayout r = new LinearLayout(this);
-        r.setPadding(0, dp(6 * ui), 0, dp(6 * ui));
-        for (LinearLayout v : vs) r.addView(v);
-        return r;
-    }
-
-    private LinearLayout deck() {
-        LinearLayout d = new LinearLayout(this);
-        d.setOrientation(LinearLayout.VERTICAL);
-        d.setPadding(dp(8), dp(10 * ui), dp(8), dp(10 * ui));
-        d.setBackground(T.mode(this) == 3 ? T.card(this, 34) : G.grad(this, 34, new int[]{0x40FFFFFF, 0x18FFFFFF}, 0x55FFFFFF));
-        return d;
-    }
 
     private View endButton() {
         FrameLayout end = T.badge(this, R.drawable.ic_call_end, Math.round(76 * ui), Math.round(34 * ui), G.red(this, 38), 0xFFFFFFFF);
         ((LinearLayout.LayoutParams) end.getLayoutParams()).topMargin = dp(12 * ui);
-        fireOnDown(end, () -> call.disconnect());
+        CallDeck.tap(end, () -> call.disconnect());
         return end;
     }
 
@@ -578,7 +531,7 @@ public class InCallActivity extends Activity {
         TextView t = G.tv(this, label, 14, 0xFFFFFFFF);
         t.setPadding(dp(8), 0, 0, 0);
         p.addView(t);
-        fireOnDown(p, r);
+        CallDeck.tap(p, r);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.setMargins(dp(5), 0, dp(5), 0);
         p.setLayoutParams(lp);
@@ -636,37 +589,15 @@ public class InCallActivity extends Activity {
         boolean holding = s == Call.STATE_HOLDING;
 
 
-        LinearLayout deck = deck();
-        List<LinearLayout> items = new ArrayList<>();
-        for (String id : btnOrder()) {
+        LinearLayout deck = CallDeck.panel(this, ui);
+        List<View> items = new ArrayList<>();
+        for (String id : CallDeck.shown(sp)) {
             LinearLayout b = deckBtnFor(id, muted, spk, btAvail, btOn, holding, svc);
             if (b != null) items.add(b);
         }
-        for (int i = 0; i < items.size(); i += 4) {
-            LinearLayout[] r = new LinearLayout[4];
-            for (int k = 0; k < 4; k++) {
-                if (i + k < items.size()) r[k] = items.get(i + k);
-                else { r[k] = new LinearLayout(this); r[k].setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f)); }
-            }
-            deck.addView(deckRow(r));
-        }
+        CallDeck.rows(this, deck, items, ui);
         controls.addView(deck, new LinearLayout.LayoutParams(-1, -2));
         controls.addView(endButton());
-    }
-
-    /** Saved button order; hidden ids are left out. */
-    private String[] btnOrder() {
-        String saved = sp.getString("inCallBtns", BTN_DEFAULT);
-        String hidden = "," + sp.getString("inCallBtnOff", "") + ",";
-        List<String> out = new ArrayList<>();
-        for (String id : saved.split(",")) {
-            id = id.trim();
-            boolean known = false;
-            for (String k : BTN_IDS) if (k.equals(id)) { known = true; break; }
-            if (!known || out.contains(id) || hidden.contains("," + id + ",")) continue;
-            out.add(id);
-        }
-        return out.toArray(new String[0]);
     }
 
     private LinearLayout deckBtnFor(String id, boolean muted, boolean spk, boolean btAvail, boolean btOn, boolean holding, GlassInCallService svc) {
@@ -726,7 +657,7 @@ public class InCallActivity extends Activity {
                 TextView t = G.tv(this, k, 24, 0xFFFFFFFF);
                 t.setGravity(Gravity.CENTER);
                 t.setBackground(G.round(this, 34, T.mode(this) == 3 ? 0x14000000 : 0x22FFFFFF));
-                fireOnDown(t, () -> {
+                CallDeck.tap(t, () -> {
                     char ch = k.charAt(0);
                     call.playDtmfTone(ch);
                     h.postDelayed(() -> { if (call != null) call.stopDtmfTone(); }, 130);
@@ -742,7 +673,7 @@ public class InCallActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER);
         FrameLayout hide = T.badge(this, R.drawable.ic_back, 56, 26, G.round(this, 28, 0x22FFFFFF), 0xFFFFFFFF);
-        fireOnDown(hide, this::closeKeypad);
+        CallDeck.tap(hide, this::closeKeypad);
         bar.addView(hide);
         FrameLayout end = T.badge(this, R.drawable.ic_call_end, 66, 30, G.red(this, 33), 0xFFFFFFFF);
         ((LinearLayout.LayoutParams) end.getLayoutParams()).leftMargin = dp(24);
@@ -854,7 +785,7 @@ public class InCallActivity extends Activity {
         el.gravity = Gravity.CENTER_HORIZONTAL;
         end.setOnClickListener(v -> endCall(c));
         card.addView(end, el);
-        fireOnDown(card, () -> switchTo(c));
+        CallDeck.tap(card, () -> switchTo(c));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.rightMargin = dp(8);
         card.setLayoutParams(lp);
@@ -919,7 +850,7 @@ public class InCallActivity extends Activity {
         l.setPadding(0, dp(6), 0, 0);
         l.setTag("label");
         c.addView(l, new LinearLayout.LayoutParams(-1, -2));
-        fireOnDown(c, r);
+        CallDeck.tap(c, r);
         c.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         return c;
     }

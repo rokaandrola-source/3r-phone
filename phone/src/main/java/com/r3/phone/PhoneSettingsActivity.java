@@ -230,6 +230,16 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, dl, T.row(this, R.drawable.ic_dialpad, 0xFF8E8E93, com.r3.common.Loc.t("Speed dial (hold keys 1-9)"), speedCount() + com.r3.common.Loc.t(" set"), this::speedDialMenu));
         box.addView(dl);
 
+
+        // ---- Call screen ----
+        // Everything the call screen shows: the buttons and their order, the frame, the photo and
+        // the number. The page carries its own live preview, so what you set is what you see.
+        box.addView(T.section(this, com.r3.common.Loc.t("Call")));
+        LinearLayout cg = T.group(this);
+        T.add(this, cg, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Call screen"),
+                com.r3.common.Loc.t("Buttons, order and the photo"), () -> startActivity(new Intent(this, CallScreenActivity.class))));
+        T.add(this, cg, T.switchRow(this, R.drawable.ic_sim, 0xFF8E8E93, com.r3.common.Loc.t("Hide phone numbers"), "hideNumbers", false));
+        box.addView(cg);
         // ---- App ----
         box.addView(T.section(this, com.r3.common.Loc.t("App")));
         LinearLayout ag = T.group(this);
@@ -237,8 +247,6 @@ public class PhoneSettingsActivity extends Activity {
         Runnable ask = def ? null : new Runnable() { @Override public void run() { askDefault(); } };
         T.add(this, ag, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Default Phone app"), def ? com.r3.common.Loc.t("Yes") : com.r3.common.Loc.t("Set now"), ask));
         T.add(this, ag, T.switchRow(this, R.drawable.ic_info, 0xFF8E8E93, com.r3.common.Loc.t("Send anonymous usage count"), "usageCount", true));
-        // For a phone on a car mount: the name and photo stay, the number goes.
-        T.add(this, ag, T.switchRow(this, R.drawable.ic_sim, 0xFF8E8E93, com.r3.common.Loc.t("Hide phone numbers"), "hideNumbers", false));
         // The feedback form had no way in from Settings: the screen existed but nothing opened it.
         T.add(this, ag, T.row(this, R.drawable.ic_mail, 0xFFFF9500, com.r3.common.Loc.t("Suggestion or complaint"),
                 com.r3.common.Loc.t("Tell us what you think"), () -> startActivity(new Intent(this, FeedbackActivity.class))));
@@ -365,86 +373,6 @@ public class PhoneSettingsActivity extends Activity {
                     e.apply();
                     build();
                 }).show();
-    }
-
-    // ---- in-call buttons editor ----
-    private static final String[] BTN_IDS = {"mute", "speaker", "keypad", "hold", "merge", "addcall", "notes", "bt"};
-    private static final String[] BTN_LABELS = {"Mute", "Speaker", "Keypad", "Hold", "Merge", "Add call", "Notes", "Bluetooth / Message"};
-    private static final String BTN_DEFAULT = "mute,speaker,keypad,hold,merge,addcall,notes,bt";
-
-    private void editInCallButtons() {
-        java.util.List<String> order = new java.util.ArrayList<>();
-        for (String id : sp.getString("inCallBtns", BTN_DEFAULT).split(",")) {
-            id = id.trim();
-            if (labelFor(id) != null && !order.contains(id)) order.add(id);
-        }
-        java.util.Set<String> off = new java.util.HashSet<>(java.util.Arrays.asList(sp.getString("inCallBtnOff", "").split(",")));
-
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(dp(16), dp(8), dp(16), 0);
-        AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle(com.r3.common.Loc.t("In-call buttons"))
-                .setView(list)
-                .setPositiveButton(com.r3.common.Loc.t("Done"), null)
-                .setNeutralButton(com.r3.common.Loc.t("Reset"), (d, w) -> {
-                    sp.edit().putString("inCallBtns", BTN_DEFAULT).putString("inCallBtnOff", "").apply();
-                })
-                .create();
-
-        Runnable[] refresh = new Runnable[1];
-        refresh[0] = () -> {
-            list.removeAllViews();
-            for (int i = 0; i < order.size(); i++) {
-                final String id = order.get(i);
-                LinearLayout r = new LinearLayout(this);
-                r.setGravity(Gravity.CENTER_VERTICAL);
-                r.setPadding(0, dp(4), 0, dp(4));
-                android.widget.CheckBox cb = new android.widget.CheckBox(this);
-                cb.setText(com.r3.common.Loc.t(labelFor(id)));
-                cb.setTextColor(G.fg(this, 0xFFFFFFFF));
-                cb.setChecked(!off.contains(id));
-                cb.setOnCheckedChangeListener((b, on) -> {
-                    if (on) off.remove(id); else off.add(id);
-                    saveBtnOrder(order, off);
-                });
-                r.addView(cb, new LinearLayout.LayoutParams(0, -2, 1f));
-                TextView up = G.tv(this, "\u25B2", 18, 0xFFFFFFFF);
-                up.setPadding(dp(12), dp(6), dp(12), dp(6));
-                TextView dn = G.tv(this, "\u25BC", 18, 0xFFFFFFFF);
-                dn.setPadding(dp(12), dp(6), dp(12), dp(6));
-                final int idx = i;
-                up.setOnClickListener(v -> {
-                    if (idx <= 0) return;
-                    order.add(idx - 1, order.remove(idx));
-                    saveBtnOrder(order, off);
-                    refresh[0].run();
-                });
-                dn.setOnClickListener(v -> {
-                    if (idx >= order.size() - 1) return;
-                    order.add(idx + 1, order.remove(idx));
-                    saveBtnOrder(order, off);
-                    refresh[0].run();
-                });
-                r.addView(up);
-                r.addView(dn);
-                list.addView(r);
-            }
-        };
-        refresh[0].run();
-        dlg.show();
-    }
-
-    private void saveBtnOrder(java.util.List<String> order, java.util.Set<String> off) {
-        StringBuilder sb = new StringBuilder(), so = new StringBuilder();
-        for (String id : order) { if (sb.length() > 0) sb.append(','); sb.append(id); }
-        for (String id : off) { if (id.isEmpty()) continue; if (so.length() > 0) so.append(','); so.append(id); }
-        sp.edit().putString("inCallBtns", sb.toString()).putString("inCallBtnOff", so.toString()).apply();
-    }
-
-    private String labelFor(String id) {
-        for (int i = 0; i < BTN_IDS.length; i++) if (BTN_IDS[i].equals(id)) return BTN_LABELS[i];
-        return null;
     }
 
     private boolean isDefault() {
