@@ -152,6 +152,7 @@ final class EgDict {
         m.put("Contact saved", "\u062a\u0645 \u062d\u0641\u0638 \u062c\u0647\u0629 \u0627\u0644\u0627\u062a\u0635\u0627\u0644");
         m.put("Contacts", "\u062c\u0647\u0627\u062a \u0627\u0644\u0627\u062a\u0635\u0627\u0644");
         m.put("Contacts are not allowed: names will not show. Tap to allow.", "\u062c\u0647\u0627\u062a \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0645\u0634 \u0645\u0633\u0645\u0648\u062d \u0628\u064a\u0647\u0627: \u0627\u0644\u0623\u0633\u0645\u0627\u0621 \u0645\u0634 \u0647\u062a\u0638\u0647\u0631. \u062f\u0648\u0633 \u0639\u0634\u0627\u0646 \u062a\u0633\u0645\u062d.");
+        m.put("Contacts are not allowed: names will not show. Tap to open Settings.", "جهات الاتصال مش مسموح بيها: الأسامي مش هتظهر. دوس عشان تفتح الإعدادات.");
         m.put("Continue to the switch", "\u0643\u0645\u0651\u0644 \u0644\u0644\u0645\u0641\u062a\u0627\u062d");
         m.put("Continuing the download\u2026", "\u0628\u064a\u0643\u0645\u0651\u0644 \u0627\u0644\u062a\u062d\u0645\u064a\u0644\u2026");
         m.put("Controls", "\u0627\u0644\u062a\u062d\u0643\u0645");
@@ -743,6 +744,7 @@ final class EgDict {
         m.put("Tap Next to walk the app group by group, and Skip to leave at any time.", "دوس «التالي» عشان تلف التطبيق مجموعة مجموعة، و«تخطي» عشان تخرج في أي وقت.");
         m.put("Start the tour again from Settings whenever you want.", "وترجّع اللفة من الإعدادات وقت ما تحب.");
         m.put("Keypad: type letters to find a name, tap Paste, hold 1-9 for a favourite.", "لوحة الأرقام: اكتب حروف عشان تلاقي اسم، ودوس «لصق»، ودوس مطوّل على 1-9 لمفضل.");
+        m.put("Names show only once you allow contacts: the yellow bar at the top of the phone screen asks for it.", "الأسامي مش هتظهر غير لما تسمح بجهات الاتصال: الشريط الأصفر فوق في شاشة الهاتف هو اللي بيطلب السماح ده.");
         m.put("Recents: filter, pick a day, search, one line per day.", "السجل: رشّح، واختار يوم، وابحث، وسطر واحد لكل يوم.");
         m.put("Contacts: swipe to call or message, tap for the profile.", "جهات الاتصال: اسحب للاتصال أو الرسالة، ودوس للبروفايل.");
         m.put("Tap a filter or a day to narrow the list, and type in the box to search.", "دوس فلتر أو يوم عشان تضيّق القائمة، واكتب في المربع عشان تبحث.");

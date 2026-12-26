@@ -95,7 +95,7 @@ public class DialerActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText display;
     private EditText recSearch;
-    private TextView banner, recEmpty, contEmpty, pasteTxt;
+    private TextView banner, contactsBanner, recEmpty, contEmpty, pasteTxt;
     private LinearLayout pasteBar;
     private String pasteNum = "";
     /** Set when the call log could not be read, so an empty list is never shown as "no calls". */
@@ -157,6 +157,37 @@ public class DialerActivity extends Activity {
     private void openAppPermissions() {
         try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
         catch (Exception ignored) {}
+    }
+
+    /** The bar offers the system's own dialog while it can still be shown, and the settings after that. */
+    private String contactsBarText() {
+        return canAskContacts()
+                ? "Contacts are not allowed: names will not show. Tap to allow."
+                : "Contacts are not allowed: names will not show. Tap to open Settings.";
+    }
+
+    /** True while Android will still put its permission dialog on screen for this permission. */
+    private boolean canAskContacts() {
+        if (has(Manifest.permission.READ_CONTACTS)) return false;
+        if (!sp.getBoolean("askedContacts", false)) return true;
+        return shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS);
+    }
+
+    /** One tap asks for the permission; settings is only the way back once Android stops asking. */
+    private void askContacts() {
+        if (has(Manifest.permission.READ_CONTACTS)) { hideContactsBar(); return; }
+        if (canAskContacts()) {
+            sp.edit().putBoolean("askedContacts", true).apply();
+            requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, 7);
+        } else openAppPermissions();
+    }
+
+    /** The bar describes a state that has just ended, so it goes at once, without a restart. */
+    private void hideContactsBar() {
+        if (contactsBanner == null) return;
+        ViewGroup parent = contactsBanner.getParent() instanceof ViewGroup ? (ViewGroup) contactsBanner.getParent() : null;
+        if (parent != null) parent.removeView(contactsBanner);
+        contactsBanner = null;
     }
 
     private boolean isDefault() {
@@ -243,14 +274,15 @@ public class DialerActivity extends Activity {
 
         // Contacts off is a visible state, not a silent one: the names would quietly disappear.
         if (!has(Manifest.permission.READ_CONTACTS)) {
-            TextView cn = G.tv(this, com.r3.common.Loc.t("Contacts are not allowed: names will not show. Tap to allow."), 13, 0xFF7A4E00);
-            cn.setGravity(Gravity.CENTER);
-            cn.setPadding(dp(14), dp(10), dp(14), dp(10));
-            cn.setBackground(G.round(this, 18, 0xFFFFF3D6));
-            cn.setOnClickListener(v -> openAppPermissions());
+            contactsBanner = G.tv(this, com.r3.common.Loc.t(contactsBarText()), 13, 0xFF7A4E00);
+            contactsBanner.setGravity(Gravity.CENTER);
+            contactsBanner.setPadding(dp(14), dp(10), dp(14), dp(10));
+            contactsBanner.setBackground(G.round(this, 18, 0xFFFFF3D6));
+            contactsBanner.setTag("contacts:banner");
+            contactsBanner.setOnClickListener(v -> askContacts());
             LinearLayout.LayoutParams cnl = new LinearLayout.LayoutParams(-1, -2);
             cnl.setMargins(dp(16), dp(2), dp(16), dp(4));
-            col.addView(cn, cnl);
+            col.addView(contactsBanner, cnl);
         }
 
         pasteBar = new LinearLayout(this);
@@ -333,6 +365,7 @@ public class DialerActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 31 && !has(android.Manifest.permission.BLUETOOTH_CONNECT))
             req.add(android.Manifest.permission.BLUETOOTH_CONNECT);
         if (!req.isEmpty()) {
+            sp.edit().putBoolean("askedContacts", true).apply();
             requestPermissions(req.toArray(new String[0]), 1);
         } else startLoads();
 
@@ -422,12 +455,14 @@ public class DialerActivity extends Activity {
         Tour.startIfNew(this);
         Tour.attach(this, Tour.HOME);
         banner.setVisibility(isDefault() ? View.GONE : View.VISIBLE);
+        if (has(Manifest.permission.READ_CONTACTS)) hideContactsBar();
         if (has(Manifest.permission.READ_CALL_LOG)) loadRecents();
         if (csearch != null) ca.filter(csearch.getText().toString());
     }
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) {
         if (blockedMode) return;
+        if (has(Manifest.permission.READ_CONTACTS)) hideContactsBar();
         startLoads();
         loadRecents();
     }

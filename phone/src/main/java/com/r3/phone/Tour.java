@@ -64,7 +64,7 @@ public final class Tour {
         STEPS.add(new Step(HOME, "", -1, "Welcome to 3R Phone",
                 "Tap Next to walk the app group by group, and Skip to leave at any time.", "Start the tour again from Settings whenever you want."));
         STEPS.add(new Step(HOME, "tag:tour:tabs", 0, "The three tabs",
-                "Keypad: type letters to find a name, tap Paste, hold 1-9 for a favourite.", "Recents: filter, pick a day, search, one line per day.", "Contacts: swipe to call or message, tap for the profile."));
+                "Keypad: type letters to find a name, tap Paste, hold 1-9 for a favourite.", "Recents: filter, pick a day, search, one line per day.", "Contacts: swipe to call or message, tap for the profile.", "Names show only once you allow contacts: the yellow bar at the top of the phone screen asks for it."));
         STEPS.add(new Step(HOME, "tag:tour:body", 1, "Recents, in one place",
                 "Tap a filter or a day to narrow the list, and type in the box to search.", "Swipe a row right to call, left to message; a short swipe springs back.", "Read the small SIM chip beside the time: 1 or 2, incoming or outgoing.", "Tap a row to see the time, the length and the line, then call back."));
         STEPS.add(new Step(HOME, "tag:tour:gear", -1, "Settings",

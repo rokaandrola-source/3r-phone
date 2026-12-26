@@ -152,6 +152,7 @@ final class ArDict {
         m.put("Contact saved", "\u062d\u064f\u0641\u0638\u062a \u062c\u0647\u0629 \u0627\u0644\u0627\u062a\u0635\u0627\u0644");
         m.put("Contacts", "\u062c\u0647\u0627\u062a \u0627\u0644\u0627\u062a\u0635\u0627\u0644");
         m.put("Contacts are not allowed: names will not show. Tap to allow.", "\u062c\u0647\u0627\u062a \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u063a\u064a\u0631 \u0645\u0633\u0645\u0648\u062d \u0628\u0647\u0627: \u0627\u0644\u0623\u0633\u0645\u0627\u0621 \u0644\u0646 \u062a\u0638\u0647\u0631. \u0627\u0636\u063a\u0637 \u0644\u0644\u0633\u0645\u0627\u062d.");
+        m.put("Contacts are not allowed: names will not show. Tap to open Settings.", "جهات الاتصال غير مسموح بها: الأسماء لن تظهر. اضغط لتفتح الإعدادات.");
         m.put("Continue to the switch", "\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0625\u0644\u0649 \u0627\u0644\u0645\u0641\u062a\u0627\u062d");
         m.put("Continuing the download\u2026", "\u0627\u0633\u062a\u0626\u0646\u0627\u0641 \u0627\u0644\u062a\u0646\u0632\u064a\u0644\u2026");
         m.put("Controls", "\u0627\u0644\u062a\u062d\u0643\u0645");
@@ -743,6 +744,7 @@ final class ArDict {
         m.put("Tap Next to walk the app group by group, and Skip to leave at any time.", "اضغط «التالي» لتتنقل في التطبيق مجموعة مجموعة، و«تخطي» للخروج في أي وقت.");
         m.put("Start the tour again from Settings whenever you want.", "وترجّع الجولة من الإعدادات وقت ما تحب.");
         m.put("Keypad: type letters to find a name, tap Paste, hold 1-9 for a favourite.", "لوحة الأرقام: اكتب حروفًا لتجد اسمًا، واضغط «لصق»، واضغط مطولًا على 1-9 لمفضل.");
+        m.put("Names show only once you allow contacts: the yellow bar at the top of the phone screen asks for it.", "الأسماء لا تظهر إلا بعد السماح بجهات الاتصال: الشريط الأصفر أعلى شاشة الهاتف هو الذي يطلب هذا السماح.");
         m.put("Recents: filter, pick a day, search, one line per day.", "السجل: رشّح، واختر يومًا، وابحث، وسطر واحد لكل يوم.");
         m.put("Contacts: swipe to call or message, tap for the profile.", "جهات الاتصال: اسحب للاتصال أو الرسالة، واضغط للملف.");
         m.put("Tap a filter or a day to narrow the list, and type in the box to search.", "اضغط مرشحًا أو يومًا لتضييق القائمة، واكتب في المربع للبحث.");

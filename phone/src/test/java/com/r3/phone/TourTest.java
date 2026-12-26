@@ -141,7 +141,7 @@ public class TourTest {
 
     @Test public void renderKeypad() throws Exception {
         prefs("ar");
-        at(indexOf("Type a name, not just a number"));
+        at(indexOf("The three tabs"));
         shot("tour-2-keypad", Robolectric.buildActivity(DialerActivity.class).setup().get());
     }
 
@@ -270,12 +270,12 @@ public class TourTest {
         prefs("ar");
         at(indexOf("The call screen, your way"));
         shot("tour-6-call-screen", Robolectric.buildActivity(CallScreenActivity.class).setup().get());
-        at(indexOf("Suggestion or complaint, step by step"));
+        at(indexOf("Suggestion or complaint"));
         shot("tour-7-feedback", Robolectric.buildActivity(FeedbackActivity.class).setup().get());
         at(indexOf("What a real call adds"));
         shot("tour-8-pictures", Robolectric.buildActivity(TourPicturesActivity.class).setup().get());
         prefs("en");
-        at(indexOf("Type a name, not just a number"));
+        at(indexOf("The three tabs"));
         shot("tour-en-keypad", Robolectric.buildActivity(DialerActivity.class).setup().get());
     }
 
