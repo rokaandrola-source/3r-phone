@@ -53,6 +53,11 @@ public final class Tour {
 
     static final List<Step> STEPS = new ArrayList<>();
 
+    /** The picture cards that end the tour. The counter runs 1..(steps + pictures) with one total. */
+    static final int PICTURE_COUNT = 6;
+
+    static int total() { return STEPS.size() + PICTURE_COUNT; }
+
     static {
         // ---- the home screen: tabs, keypad, recents, contacts, settings ----
         STEPS.add(new Step(HOME, "", -1, "Welcome to 3R Phone",
@@ -422,7 +427,7 @@ public final class Tour {
 
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView n = G.tv(a, Loc.t("Step") + " " + (index + 1) + " " + Loc.t("of") + " " + STEPS.size(), 12, T.accent(a));
+        TextView n = G.tv(a, Loc.t("Step") + " " + (index + 1) + " " + Loc.t("of") + " " + total(), 12, T.accent(a));
         n.setTypeface(Loc.bold());
         top.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout dots = new LinearLayout(a);

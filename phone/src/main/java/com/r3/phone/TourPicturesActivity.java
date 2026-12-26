@@ -25,7 +25,7 @@ import com.r3.common.Loc;
 public class TourPicturesActivity extends Activity {
 
     /** The six call-only features, in order. */
-    private static final String[][] CARDS = {
+    static final String[][] CARDS = {
             {"merge", "Merging two calls",
                     "With a call running, tap Add call and dial the second person, then Merge. The two become one call and everyone hears everyone."},
             {"swap", "Moving between two calls",
@@ -82,7 +82,7 @@ public class TourPicturesActivity extends Activity {
         skip.setOnClickListener(v -> finish());
         head.addView(skip);
         TextView n = G.tv(this, Loc.t("Step") + " " + (Tour.STEPS.size() + index + 1) + " " + Loc.t("of") + " "
-                + (Tour.STEPS.size() + CARDS.length), 12, 0x99000000);
+                + Tour.total(), 12, 0x99000000);
         n.setGravity(Gravity.CENTER);
         head.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
         head.addView(new View(this), new LinearLayout.LayoutParams(dp(40), dp(1)));

@@ -73,6 +73,12 @@ public class TourTest {
         }
     }
 
+    /** One total for the whole tour: the screens and the pictures are counted together. */
+    @Test public void theCounterHasOneTotal() {
+        assertEquals(Tour.total(), Tour.STEPS.size() + TourPicturesActivity.CARDS.length);
+        assertEquals(6, Tour.PICTURE_COUNT);
+    }
+
     // ---------------- behaviour ----------------
 
     @Test public void nextWalksTheStepsAndDoneEndsIt() {
