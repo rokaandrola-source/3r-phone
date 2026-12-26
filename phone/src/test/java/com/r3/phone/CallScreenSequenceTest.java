@@ -58,9 +58,17 @@ public class CallScreenSequenceTest {
         ShadowLooper.idleMainLooper();
         View decor = a.getWindow().getDecorView();
         int w = a.getResources().getDisplayMetrics().widthPixels;
-        decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        decor.layout(0, 0, w, Math.max(decor.getMeasuredHeight(), G.dp(a, 400)));
+        int h = a.getResources().getDisplayMetrics().heightPixels;
+        if (a instanceof InCallActivity) {
+            // the call screen fills the window; measuring it open would lay it out at nothing
+            decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            decor.layout(0, 0, w, h);
+        } else {
+            decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            decor.layout(0, 0, w, Math.max(decor.getMeasuredHeight(), G.dp(a, 400)));
+        }
         Bitmap b = Bitmap.createBitmap(w, decor.getHeight(), Bitmap.Config.ARGB_8888);
         decor.draw(new Canvas(b));
         // a second draw on the same tree: this is where a broken child list shows up

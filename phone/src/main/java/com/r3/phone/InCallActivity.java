@@ -595,8 +595,11 @@ public class InCallActivity extends Activity {
             LinearLayout b = deckBtnFor(id, muted, spk, btAvail, btOn, holding, svc);
             if (b != null) items.add(b);
         }
-        CallDeck.rows(this, deck, items, ui);
-        controls.addView(deck, new LinearLayout.LayoutParams(-1, -2));
+        // With every button switched off the deck is a blank bar, so it is left out.
+        if (!items.isEmpty()) {
+            CallDeck.rows(this, deck, items, ui);
+            controls.addView(deck, new LinearLayout.LayoutParams(-1, -2));
+        }
         controls.addView(endButton());
     }
 

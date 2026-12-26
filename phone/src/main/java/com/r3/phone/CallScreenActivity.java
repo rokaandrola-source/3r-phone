@@ -193,10 +193,13 @@ public class CallScreenActivity extends Activity {
             if (off.contains(id)) continue;
             cells.add(CallDeck.cell(this, CallDeck.icon(id), CallDeck.label(id), false, boxes, 1f, null));
         }
-        CallDeck.rows(this, deck, cells, 1f);
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, -2);
-        dl.topMargin = dp(12);
-        screen.addView(deck, dl);
+        // Every button can be switched off; an empty deck is a blank bar, so it is not drawn at all.
+        if (!cells.isEmpty()) {
+            CallDeck.rows(this, deck, cells, 1f);
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, -2);
+            dl.topMargin = dp(12);
+            screen.addView(deck, dl);
+        }
 
         View end = T.badge(this, R.drawable.ic_call_end, 66, 30, G.red(this, 33), 0xFFFFFFFF);
         LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(dp(66), dp(66));
