@@ -99,7 +99,9 @@ public final class Tour {
 
         // The call-screen, supporters and feedback pages keep their button at the foot of a long
         // page, so those three are scrolled down to it: what the card says to tap is on screen.
-        for (int i : new int[]{12, 13, 14}) STEPS.get(i).bottom = true;
+        // The call screen and the two picture screens name a button that lives at the foot of the
+        // page, so those pages are taken to their foot. Relations does not: its Save opens in a window.
+        for (int i : new int[]{13, 14, 15}) STEPS.get(i).bottom = true;
     }
 
     private Tour() {}
@@ -193,6 +195,30 @@ public final class Tour {
         int max = Math.max(0, sv.getChildAt(0).getHeight() - sv.getHeight());
         want = Math.min(want, max);
         if (Math.abs(sv.getScrollY() - want) > G.dp(a, 4)) sv.scrollTo(0, want);
+    }
+
+    /**
+     * The page's scroll view. A step that lights the whole screen has no scroll view above it, so the
+     * page's own one is used: the card still needs the foot of the page above it.
+     */
+    private static ScrollView pageScroll(Activity a, View v) {
+        ScrollView sv = scrollParent(v);
+        if (sv != null) return sv;
+        // The screen itself is the target of some steps, and a decor view carries the theme's context,
+        // not the activity, so the activity is handed in rather than read off the view.
+        return a == null ? null : firstScroll(a.getWindow().getDecorView());
+    }
+
+    private static ScrollView firstScroll(View v) {
+        if (v instanceof ScrollView) return (ScrollView) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                ScrollView r = firstScroll(g.getChildAt(i));
+                if (r != null) return r;
+            }
+        }
+        return null;
     }
 
     /** The scroll view a view lives in, or null when the page does not scroll. */
@@ -342,7 +368,27 @@ public final class Tour {
             int at = parent.indexOfChild(t);
             if (at + 1 < parent.getChildCount()) r.union(rectIn(parent.getChildAt(at + 1), origin));
         }
-        return new Rect(r.left - pad, r.top - pad, r.right + pad, r.bottom + pad);
+        Rect lit = new Rect(r.left - pad, r.top - pad, r.right + pad, r.bottom + pad);
+        // A block taller than the page is scrolled partly out of view; the light stops at the page's
+        // own edge instead of spilling over the header above it.
+        ScrollView sv = scrollParent(t);
+        if (sv != null) {
+            Rect port = screenRect(sv, origin);
+            if (Rect.intersects(lit, port)) lit.intersect(port);
+        }
+        return lit;
+    }
+
+    /**
+     * Where a view sits inside another one on screen, its own scroll left alone. rectIn follows the
+     * content, which is what the scroll wants; the visible page edge is what the light must not pass.
+     */
+    static Rect screenRect(View v, View origin) {
+        int[] p = new int[2], o = new int[2];
+        v.getLocationInWindow(p);
+        origin.getLocationInWindow(o);
+        int l = p[0] - o[0], t = p[1] - o[1];
+        return new Rect(l, t, l + v.getWidth(), t + v.getHeight());
     }
 
     static Rect rectIn(View v, View root) {
@@ -434,7 +480,7 @@ public final class Tour {
          */
         private void padPage(Activity a, View t) {
             if (padded) return;
-            ScrollView sv = scrollParent(t);
+            ScrollView sv = pageScroll(a, t);
             if (sv == null || sv.getChildCount() == 0) return;
             int cardH = card.getHeight() > 0 ? card.getHeight() : card.getMeasuredHeight();
             if (cardH <= 0) return;
@@ -442,15 +488,32 @@ public final class Tour {
             View page = sv.getChildAt(0);
             page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(),
                     page.getPaddingBottom() + cardH + G.dp(a, 30));
+            // Giving the page that room lays it out again, and the page scrolls itself once more
+            // after that (its own first build puts the scroll back), so the placement is redone over
+            // the next few frames, once the page's size and scroll have settled.
+            settle(a);
+        }
+
+        /** Re-places the page for the next three frames: a page that scrolls itself cannot undo it. */
+        private void settle(Activity a) {
+            post(() -> { replace(a); post(() -> { replace(a); post(() -> replace(a)); }); });
+        }
+
+        private void replace(Activity a) {
+            if (!isAttachedToWindow()) return;
+            int idx = step(a);
+            if (idx < 0 || idx >= STEPS.size()) return;
+            View t = target(a, STEPS.get(idx));
+            if (t != null && t.getWidth() > 0) placeSection(a, t, idx);
         }
 
         /** Nudges the page up until the bottom of the lit element clears the card. */
         private void placeSection(Activity a, View t, int index) {
-            ScrollView sv = scrollParent(t);
+            ScrollView sv = pageScroll(a, t);
             if (sv == null || sv.getHeight() <= 0 || sv.getChildCount() == 0) return;
             Rect rc = litRect(a, index, t, sv);          // in the page's own coordinates
             int margin = G.dp(a, 8);
-            int svTop = rectIn(sv, this).top;
+            int svTop = screenRect(sv, this).top;
             // The card sits at the foot of the screen with a fixed margin, so where it ends can be
             // known before it has been laid out: the placement must not depend on the layout order.
             int cardH = card.getHeight() > 0 ? card.getHeight() : card.getMeasuredHeight();
