@@ -67,14 +67,17 @@ public class TourTest {
     // ---------------- translations ----------------
 
     @Test public void everyStepSpeaksAllThreeLanguages() {
-        String[] titles = new String[Tour.STEPS.size()];
-        String[] bodies = new String[Tour.STEPS.size()];
-        for (int i = 0; i < Tour.STEPS.size(); i++) { titles[i] = Tour.STEPS.get(i).title; bodies[i] = Tour.STEPS.get(i).body; }
+        java.util.List<String> titles = new java.util.ArrayList<>();
+        java.util.List<String> bodies = new java.util.ArrayList<>();
+        for (Tour.Step st : Tour.STEPS) {
+            titles.add(st.title);
+            for (String pt : st.points) bodies.add(pt);
+        }
         for (String lang : new String[]{"ar", "arz"}) {
             prefs(lang);
             Loc.setMode(RuntimeEnvironment.getApplication(), lang);
             for (String s : titles) assertFalse("missing " + lang + " title: " + s, Loc.t(s).equals(s));
-            for (String s : bodies) assertFalse("missing " + lang + " body: " + s, Loc.t(s).equals(s));
+            for (String s : bodies) assertFalse("missing " + lang + " point: " + s, Loc.t(s).equals(s));
             for (String s : new String[]{"Skip", "Next", "Back", "Done", "Step", "of",
                     "Merging two calls", "Moving between two calls", "Hold", "A new call during a call",
                     "Notes and a message during a call", "Auto redial"})
@@ -154,7 +157,7 @@ public class TourTest {
         at(0);
         shot("tour-count-1", Robolectric.buildActivity(DialerActivity.class).setup().get());
         at(5);
-        shot("tour-count-6", Robolectric.buildActivity(DialerActivity.class).setup().get());
+        shot("tour-count-6", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
         at(Tour.STEPS.size() - 1);
         Activity last = Robolectric.buildActivity(TourPicturesActivity.class).setup().get();
         ((TourPicturesActivity) last).goTo(TourPicturesActivity.CARDS.length - 1);
