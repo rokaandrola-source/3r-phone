@@ -52,6 +52,40 @@ public class DebugTourTest {
         return null;
     }
 
+    @Test public void diagCallScreen() throws Exception {
+        Application app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("phone", 0).edit().putString("lang", "ar").putInt("theme", 3)
+                .putInt("accent", 6).putInt("wall", 0).putBoolean(Tour.KEY_DONE, false).putInt(Tour.KEY_STEP, 12).apply();
+        Loc.setMode(app, "ar");
+        Activity a = Robolectric.buildActivity(CallScreenActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        View decor = a.getWindow().getDecorView();
+        int w = a.getResources().getDisplayMetrics().widthPixels;
+        int h = a.getResources().getDisplayMetrics().heightPixels;
+        StringBuilder sb = new StringBuilder();
+        for (int pass = 0; pass < 4; pass++) {
+            decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            decor.layout(0, 0, w, h);
+            ShadowLooper.idleMainLooper();
+            View ov = decor.findViewWithTag("tour:overlay");
+            ScrollView sv = (ScrollView) findType(decor, ScrollView.class);
+            View page = sv == null ? null : sv.getChildAt(0);
+            View card = ov == null ? null : ((ViewGroup) ov).getChildAt(1);
+            sb.append("pass ").append(pass)
+              .append(" sv=").append(sv == null ? "null" : sv.getHeight() + " sy=" + sv.getScrollY())
+              .append(" pageH=").append(page == null ? -1 : page.getHeight())
+              .append(" padB=").append(page == null ? -1 : page.getPaddingBottom())
+              .append(" card=").append(card == null ? "null" : (card.getTop() + " h=" + card.getHeight() + " mh=" + card.getMeasuredHeight()))
+              .append('\n');
+        }
+        File out = new File("/tmp/tour/debug13.txt");
+        out.getParentFile().mkdirs();
+        FileOutputStream fos = new FileOutputStream(out);
+        fos.write(sb.toString().getBytes("UTF-8"));
+        fos.close();
+    }
+
     @Test public void diag() throws Exception {
         Application app = RuntimeEnvironment.getApplication();
         app.getSharedPreferences("phone", 0).edit().putString("lang", "ar").putInt("theme", 3)

@@ -45,6 +45,7 @@ public final class Tour {
         final String screen, target, title;
         final String[] points;   // English; Loc translates each one
         final int tab;           // which tab to open on the home screen first, -1 leaves it alone
+        boolean bottom;          // scroll the page to its foot: the button the card names is there
 
         Step(String screen, String target, int tab, String title, String... points) {
             this.screen = screen; this.target = target; this.tab = tab;
@@ -83,7 +84,7 @@ public final class Tour {
         STEPS.add(new Step(SETTINGS, "span:tour:sec:App", -1, "The app and support",
                 "Tap Default Phone app to make 3R Phone the phone app of your device.", "Turn Send anonymous usage count off to stop the anonymous count.", "Tap Tour the app again whenever you want this walk-through back.", "Tap Suggestion or complaint to write to the developer."));
         STEPS.add(new Step(RELATIONS, "firstcard", -1, "Relations and effects",
-                "Pick a relation, tap a colour, an effect and a frame, then tap Save.", "Set who is who from the person's profile: open it and tap Relation."));
+                "Pick a relation from the list, set its colour, an effect and a frame, then tap «Save» in the box that opens.", "Set who is who from the person's profile: open it and tap Relation."));
         STEPS.add(new Step(CALLSCREEN, "first", -1, "The call screen, your way",
                 "Look at the picture: it is exactly what a call will look like.", "Turn buttons on or off, and drag a row by its handle to reorder.", "Choose one row or two; more than four buttons makes two rows.", "Turn the frame off for a flat deck, and the red end button stays where it is.", "Tap Save and the next call uses it."));
         STEPS.add(new Step(SUPPORTERS, "screen", -1, "Supporting the app",
@@ -95,6 +96,10 @@ public final class Tour {
                 "Tap Call, WhatsApp, Copy or Share to reach the developer or pass the app on.", "Tap Check for updates to get the newest version."));
         STEPS.add(new Step(PICTURES, "", -1, "What a real call adds",
                 "Tap Next for six things you do inside a real call: merge, two calls, hold, a new call, notes, and auto redial."));
+
+        // The call-screen, supporters and feedback pages keep their button at the foot of a long
+        // page, so those three are scrolled down to it: what the card says to tap is on screen.
+        for (int i : new int[]{12, 13, 14}) STEPS.get(i).bottom = true;
     }
 
     private Tour() {}
@@ -399,6 +404,7 @@ public final class Tour {
             // again on every pass until it lands: a scroll taken before the page has a height is
             // clamped back to the top, and a one-shot attempt would leave the element off-screen.
             if (targetView != null && targetView.getWidth() > 0) {
+                padPage(a, targetView);
                 placeSection(a, targetView, i);
                 post(this::invalidate);
             }
@@ -418,6 +424,26 @@ public final class Tour {
             spot.invalidate();
         }
 
+        /** True once the page was given room at its foot for the card. */
+        private boolean padded;
+
+        /**
+         * The card sits on the foot of the page, so the page's own last row could never be scrolled
+         * above it. While the card is up the page keeps a strip of empty space at its foot, the
+         * height of the card, and the last row scrolls clear of it.
+         */
+        private void padPage(Activity a, View t) {
+            if (padded) return;
+            ScrollView sv = scrollParent(t);
+            if (sv == null || sv.getChildCount() == 0) return;
+            int cardH = card.getHeight() > 0 ? card.getHeight() : card.getMeasuredHeight();
+            if (cardH <= 0) return;
+            padded = true;
+            View page = sv.getChildAt(0);
+            page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(),
+                    page.getPaddingBottom() + cardH + G.dp(a, 30));
+        }
+
         /** Nudges the page up until the bottom of the lit element clears the card. */
         private void placeSection(Activity a, View t, int index) {
             ScrollView sv = scrollParent(t);
@@ -425,13 +451,24 @@ public final class Tour {
             Rect rc = litRect(a, index, t, sv);          // in the page's own coordinates
             int margin = G.dp(a, 8);
             int svTop = rectIn(sv, this).top;
-            int cardTop = card.getHeight() == 0 ? getHeight() : card.getTop() - G.dp(a, 10);
-            int want = Math.max(0, rc.top - margin);
-            int bottomAt = svTop + margin + rc.height();
-            // A block that fits above the card is lifted until its last row clears the card. A block
-            // taller than that space keeps its top on the page: the rows the card covers are read
-            // after the tour, never the heading.
-            if (rc.height() <= cardTop - svTop && bottomAt > cardTop) want += bottomAt - cardTop;
+            // The card sits at the foot of the screen with a fixed margin, so where it ends can be
+            // known before it has been laid out: the placement must not depend on the layout order.
+            int cardH = card.getHeight() > 0 ? card.getHeight() : card.getMeasuredHeight();
+            if (cardH <= 0) return;
+            int cardTop = getHeight() - cardH - G.dp(a, 20);
+            int want;
+            if (STEPS.get(index).bottom) {
+                // The button this step names is the last thing on the page: the page is taken to
+                // its foot, and the foot is kept above the card.
+                want = Math.max(0, sv.getChildAt(0).getHeight() + margin - (cardTop - svTop));
+            } else {
+                want = Math.max(0, rc.top - margin);
+                int bottomAt = svTop + margin + rc.height();
+                // A block that fits above the card is lifted until its last row clears the card. A
+                // block taller than that space keeps its top on the page: the rows the card covers
+                // are read after the tour, never the heading.
+                if (rc.height() <= cardTop - svTop && bottomAt > cardTop) want += bottomAt - cardTop;
+            }
             int max = Math.max(0, sv.getChildAt(0).getHeight() - sv.getHeight());
             want = Math.min(want, max);
             if (Math.abs(sv.getScrollY() - want) > G.dp(a, 4)) sv.scrollTo(0, want);

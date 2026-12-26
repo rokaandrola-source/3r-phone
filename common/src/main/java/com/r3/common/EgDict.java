@@ -780,7 +780,7 @@ final class EgDict {
         m.put("Tap Suggestion or complaint to write to the developer.", "دوس «اقتراح أو شكوى» عشان تكتب للمطور.");
         m.put("Tap Top Supporters to see who backs the app, and Copy to take the number.", "دوس «أفضل الداعمين» عشان تشوف مين بيدعم التطبيق، و«نسخ» عشان تاخد الرقم.");
         m.put("Tap Check for updates to look for a new version now.", "دوس «التحقق من التحديثات» عشان تدوّر على نسخة جديدة دلوقتي.");
-        m.put("Pick a relation, tap a colour, an effect and a frame, then tap Save.", "اختار صلة، ودوس لون ومؤثر وإطار، وبعدين دوس «حفظ».");
+        m.put("Pick a relation from the list, set its colour, an effect and a frame, then tap «Save» in the box that opens.", "اختار صلة من القايمة، وظبط لونها ومؤثرها وإطارها، وبعدين دوس «حفظ» في النافذة اللي هتفتح.");
         m.put("Set who is who from the person's profile: open it and tap Relation.", "حدد مين مين من بروفايل الشخص: افتحه ودوس «صلة القرابة».");
         m.put("Look at the picture: it is exactly what a call will look like.", "بص على الصورة: دي شكل المكالمة بالظبط.");
         m.put("Turn buttons on or off, and drag a row by its handle to reorder.", "شغّل الأزرار أو اقفلها، واسحب أي صف من مقبضه عشان ترتّب.");

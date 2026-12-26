@@ -288,10 +288,13 @@ public class TourTest {
                 .setInsets(WindowInsets.Type.systemBars(), android.graphics.Insets.of(0, G.dp(a, 24), 0, G.dp(a, 48)))
                 .build();
         decor.dispatchApplyWindowInsets(ins);
-        decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
-        decor.layout(0, 0, w, h);
-        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        // Real frames: the tour pads the page and scrolls on one pass and settles on the next.
+        for (int pass = 0; pass < 4; pass++) {
+            decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            decor.layout(0, 0, w, h);
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        }
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         // A stand-in phone wallpaper: the glass theme is translucent over it, the other themes cover it.

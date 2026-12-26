@@ -780,7 +780,7 @@ final class ArDict {
         m.put("Tap Suggestion or complaint to write to the developer.", "اضغط «اقتراح أو شكوى» لتكتب إلى المطور.");
         m.put("Tap Top Supporters to see who backs the app, and Copy to take the number.", "اضغط «أفضل الداعمين» لترى من يدعم التطبيق، و«نسخ» لأخذ الرقم.");
         m.put("Tap Check for updates to look for a new version now.", "اضغط «التحقق من التحديثات» للبحث عن نسخة جديدة الآن.");
-        m.put("Pick a relation, tap a colour, an effect and a frame, then tap Save.", "اختر صلة، واضغط لونًا ومؤثرًا وإطارًا، ثم اضغط «حفظ».");
+        m.put("Pick a relation from the list, set its colour, an effect and a frame, then tap «Save» in the box that opens.", "اختر صلة من القائمة، واضبط لونها ومؤثرها وإطارها، ثم اضغط «حفظ» في النافذة التي تفتح.");
         m.put("Set who is who from the person's profile: open it and tap Relation.", "حدد من هو من من ملف الشخص: افتحه واضغط «صلة القرابة».");
         m.put("Look at the picture: it is exactly what a call will look like.", "انظر إلى الصورة: هي شكل المكالمة بالضبط.");
         m.put("Turn buttons on or off, and drag a row by its handle to reorder.", "شغّل الأزرار أو أوقفها، واسحب أي صف من مقبضه لإعادة الترتيب.");
