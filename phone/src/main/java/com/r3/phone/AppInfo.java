@@ -9,7 +9,7 @@ final class AppInfo {
     // TODO(dev details): confirm with Mohamed before publishing — keep or replace.
     static final String DEV_PHONE = "01025796968";
     static final String DEV_PHONE_INTL = "201025796968";     // for WhatsApp (country code, no +)
-    static final int YEAR = 2027;
+    static final int YEAR = 2026;
     static final String FB_URL = "https://www.facebook.com/abu.rakan.official.page/";
 
     /** https address of update.json (GitHub Pages of the release repo). */
