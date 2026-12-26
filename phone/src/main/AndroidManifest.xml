@@ -89,6 +89,7 @@
         </receiver>
         <receiver android:name=".AutoRedialReceiver" android:exported="false" />
 
+        <activity android:name=".TourPicturesActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".RelationsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".AboutActivity" android:exported="false" android:screenOrientation="portrait" />
 

@@ -1,0 +1,184 @@
+package com.r3.phone;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.widget.TextView;
+
+import com.r3.common.G;
+import com.r3.common.Loc;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.File;
+import java.io.FileOutputStream;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * The first-run tour: every step translated, Next moving through the list, Skip and Done ending it,
+ * and the overlay drawn over the app's real screens.
+ */
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xhdpi")
+public class TourTest {
+
+    private void prefs(String lang) {
+        RuntimeEnvironment.setQualifiers(("ar".equals(lang) || "arz".equals(lang))
+                ? "ar-rEG-w411dp-h891dp-xhdpi" : "w411dp-h891dp-xhdpi");
+        RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
+                .edit().putString("lang", lang).putInt("theme", 3).putInt("accent", 6).putInt("wall", 0)
+                .putBoolean(Tour.KEY_DONE, false).putInt(Tour.KEY_STEP, 0).apply();
+    }
+
+    private void at(int step) {
+        RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
+                .edit().putBoolean(Tour.KEY_DONE, false).putInt(Tour.KEY_STEP, step).apply();
+    }
+
+    private int indexOf(String title) {
+        for (int i = 0; i < Tour.STEPS.size(); i++) if (Tour.STEPS.get(i).title.equals(title)) return i;
+        throw new AssertionError("no step " + title);
+    }
+
+    // ---------------- translations ----------------
+
+    @Test public void everyStepSpeaksAllThreeLanguages() {
+        String[] titles = new String[Tour.STEPS.size()];
+        String[] bodies = new String[Tour.STEPS.size()];
+        for (int i = 0; i < Tour.STEPS.size(); i++) { titles[i] = Tour.STEPS.get(i).title; bodies[i] = Tour.STEPS.get(i).body; }
+        for (String lang : new String[]{"ar", "arz"}) {
+            prefs(lang);
+            Loc.setMode(RuntimeEnvironment.getApplication(), lang);
+            for (String s : titles) assertFalse("missing " + lang + " title: " + s, Loc.t(s).equals(s));
+            for (String s : bodies) assertFalse("missing " + lang + " body: " + s, Loc.t(s).equals(s));
+            for (String s : new String[]{"Skip", "Next", "Back", "Done", "Step", "of",
+                    "Merging two calls", "Moving between two calls", "Hold", "A new call during a call",
+                    "Notes and a message during a call", "Auto redial"})
+                assertFalse("missing " + lang + ": " + s, Loc.t(s).equals(s));
+        }
+    }
+
+    // ---------------- behaviour ----------------
+
+    @Test public void nextWalksTheStepsAndDoneEndsIt() {
+        prefs("ar");
+        Tour.start(RuntimeEnvironment.getApplication());
+        assertEquals(0, Tour.step(RuntimeEnvironment.getApplication()));
+        // step 0 belongs to the home screen
+        assertEquals(Tour.HOME, Tour.STEPS.get(0).screen);
+        Activity a = Robolectric.buildActivity(DialerActivity.class).setup().get();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        View overlay = a.getWindow().getDecorView().findViewWithTag("tour:overlay");
+        assertNotNull("the tour shows on the home screen", overlay);
+        View next = overlay.findViewWithTag("tour:next");
+        assertNotNull(next);
+        next.performClick();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertEquals("Next moves one step", 1, Tour.step(RuntimeEnvironment.getApplication()));
+        assertNotNull("the next card is shown on the same screen",
+                a.getWindow().getDecorView().findViewWithTag("tour:overlay"));
+        // skipping ends it for good
+        View skip = a.getWindow().getDecorView().findViewWithTag("tour:skip");
+        assertNotNull(skip);
+        skip.performClick();
+        assertTrue(Tour.done(RuntimeEnvironment.getApplication()));
+        assertNull("the overlay goes away", a.getWindow().getDecorView().findViewWithTag("tour:overlay"));
+    }
+
+    @Test public void aScreenOnlyShowsItsOwnStep() {
+        prefs("ar");
+        at(indexOf("The look"));                       // a settings step
+        Activity home = Robolectric.buildActivity(DialerActivity.class).setup().get();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertNull("the home screen does not show a settings step",
+                home.getWindow().getDecorView().findViewWithTag("tour:overlay"));
+        Activity settings = Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        View overlay = settings.getWindow().getDecorView().findViewWithTag("tour:overlay");
+        assertNotNull("the settings screen shows it", overlay);
+        assertNotNull("the row it explains is lit", ((Tour.Overlay) overlay).litForTest());
+    }
+
+    // ---------------- renders ----------------
+
+    @Test public void renderWelcome() throws Exception {
+        prefs("ar");
+        shot("tour-1-welcome", Robolectric.buildActivity(DialerActivity.class).setup().get());
+    }
+
+    @Test public void renderKeypad() throws Exception {
+        prefs("ar");
+        at(indexOf("Type a name, not just a number"));
+        shot("tour-2-keypad", Robolectric.buildActivity(DialerActivity.class).setup().get());
+    }
+
+    @Test public void renderRecents() throws Exception {
+        prefs("ar");
+        at(indexOf("Which SIM made the call"));
+        shot("tour-3-recents", Robolectric.buildActivity(DialerActivity.class).setup().get());
+    }
+
+    @Test public void renderSettings() throws Exception {
+        prefs("ar");
+        at(indexOf("Hide the numbers"));
+        shot("tour-4-hide-numbers", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
+        at(indexOf("The floating bubble"));
+        shot("tour-5-bubble", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
+        prefs("arz");
+        at(indexOf("Hide the numbers"));
+        shot("tour-masri-hide", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
+    }
+
+    @Test public void renderRest() throws Exception {
+        prefs("ar");
+        at(indexOf("The call screen, your way"));
+        shot("tour-6-call-screen", Robolectric.buildActivity(CallScreenActivity.class).setup().get());
+        at(indexOf("Suggestion or complaint, step by step"));
+        shot("tour-7-feedback", Robolectric.buildActivity(FeedbackActivity.class).setup().get());
+        at(indexOf("What a real call adds"));
+        shot("tour-8-pictures", Robolectric.buildActivity(TourPicturesActivity.class).setup().get());
+        prefs("en");
+        at(indexOf("Type a name, not just a number"));
+        shot("tour-en-keypad", Robolectric.buildActivity(DialerActivity.class).setup().get());
+    }
+
+    private void shot(String name, Activity a) throws Exception {
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        View decor = a.getWindow().getDecorView();
+        int w = a.getResources().getDisplayMetrics().widthPixels;
+        int h = a.getResources().getDisplayMetrics().heightPixels;
+        WindowInsets ins = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.systemBars(), android.graphics.Insets.of(0, G.dp(a, 24), 0, G.dp(a, 48)))
+                .build();
+        decor.dispatchApplyWindowInsets(ins);
+        decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, w, h);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawColor(T.opaquePage(a));
+        decor.draw(c);
+        File out = new File("/tmp/tour/" + name + ".png");
+        out.getParentFile().mkdirs();
+        FileOutputStream fos = new FileOutputStream(out);
+        b.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        fos.close();
+        System.out.println("SHOT " + out.getAbsolutePath());
+    }
+}

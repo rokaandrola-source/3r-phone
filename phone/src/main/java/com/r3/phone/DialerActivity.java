@@ -226,6 +226,7 @@ public class DialerActivity extends Activity {
         sup.setOnClickListener(v -> startActivity(new Intent(this, SupportersActivity.class)));
         head.addView(sup);
         View gear = T.badge(this, R.drawable.ic_gear, 44, 22, T.card(this, 22), 0xFFFFFFFF);
+        gear.setTag("tour:gear");
         ((LinearLayout.LayoutParams) gear.getLayoutParams()).leftMargin = dp(10);
         gear.setOnClickListener(v -> startActivity(new Intent(this, PhoneSettingsActivity.class)));
         head.addView(gear);
@@ -276,13 +277,16 @@ public class DialerActivity extends Activity {
         col.addView(pasteBar, pbl);
 
         body = new FrameLayout(this);
+        body.setTag("tour:body");
         col.addView(body, new LinearLayout.LayoutParams(-1, 0, 1f));
         // Only the keypad is built at start: the recents and contacts pages are built the first time they are opened.
         pageKeys = buildKeypad();
+        pageKeys.setTag("tour:keypad");
         body.addView(pageKeys);
 
         // bottom tab bar (icon above its label)
         LinearLayout bar = new LinearLayout(this);
+        bar.setTag("tour:tabs");
         bar.setPadding(dp(6), dp(6), dp(6), dp(6));
         bar.setBackground(T.card(this, 28));
         int[] icons = {R.drawable.ic_dialpad, R.drawable.ic_history, R.drawable.ic_people};
@@ -415,6 +419,8 @@ public class DialerActivity extends Activity {
         super.onResume();
         if (blockedMode) return;
         if (!sig.equals(T.sig(this))) { recreate(); return; }
+        Tour.startIfNew(this);
+        Tour.attach(this, Tour.HOME);
         banner.setVisibility(isDefault() ? View.GONE : View.VISIBLE);
         if (has(Manifest.permission.READ_CALL_LOG)) loadRecents();
         if (csearch != null) ca.filter(csearch.getText().toString());
@@ -425,6 +431,11 @@ public class DialerActivity extends Activity {
         startLoads();
         loadRecents();
     }
+
+    @Override protected void onPause() { Tour.detach(this); super.onPause(); }
+
+    /** The tour walks the tabs in order, so it can open one before it points at it. */
+    void tourTab(int i) { showTab(i); }
 
     @Override protected void onDestroy() {
         if (tone != null) tone.release();

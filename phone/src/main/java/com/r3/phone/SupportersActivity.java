@@ -77,6 +77,7 @@ public class SupportersActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Tour.attach(this, Tour.SUPPORTERS);
         G.style(this);
         FrameLayout root = new FrameLayout(this);
         T.root(this, root);
@@ -378,4 +379,6 @@ public class SupportersActivity extends Activity {
         iv.setLayoutParams(new LinearLayout.LayoutParams(dp(33), dp(26)));
         return iv;
     }
+
+    @Override protected void onPause() { Tour.detach(this); super.onPause(); }
 }

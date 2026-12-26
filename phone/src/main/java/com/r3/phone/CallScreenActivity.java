@@ -54,6 +54,7 @@ public class CallScreenActivity extends Activity {
 
     @Override protected void onCreate(android.os.Bundle b) {
         super.onCreate(b);
+        Tour.attach(this, Tour.CALLSCREEN);
         G.style(this);
         sp = T.sp(this);
         load();
@@ -484,4 +485,6 @@ public class CallScreenActivity extends Activity {
     }
 
     @Override public void onBackPressed() { leave(); }
+
+    @Override protected void onPause() { Tour.detach(this); super.onPause(); }
 }

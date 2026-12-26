@@ -75,7 +75,9 @@ public class PhoneSettingsActivity extends Activity {
         build();
     }
 
-    @Override protected void onResume() { super.onResume(); build(); }
+    @Override protected void onResume() { super.onResume(); build(); Tour.attach(this, Tour.SETTINGS); }
+
+    @Override protected void onPause() { Tour.detach(this); super.onPause(); }
 
     private void build() {
         box.removeAllViews();
@@ -248,6 +250,13 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, ag, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Default Phone app"), def ? com.r3.common.Loc.t("Yes") : com.r3.common.Loc.t("Set now"), ask));
         T.add(this, ag, T.switchRow(this, R.drawable.ic_info, 0xFF8E8E93, com.r3.common.Loc.t("Send anonymous usage count"), "usageCount", true));
         // The feedback form had no way in from Settings: the screen existed but nothing opened it.
+        T.add(this, ag, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Tour the app again"),
+                com.r3.common.Loc.t("Every screen, step by step"), () -> {
+                    Tour.start(this);
+                    Intent ti = new Intent(this, DialerActivity.class);
+                    ti.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    startActivity(ti);
+                }));
         T.add(this, ag, T.row(this, R.drawable.ic_mail, 0xFFFF9500, com.r3.common.Loc.t("Suggestion or complaint"),
                 com.r3.common.Loc.t("Tell us what you think"), () -> startActivity(new Intent(this, FeedbackActivity.class))));
         box.addView(ag);

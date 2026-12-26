@@ -53,6 +53,7 @@ public class AboutActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Tour.attach(this, Tour.ABOUT);
         G.style(this);
         FrameLayout root = new FrameLayout(this);
         T.root(this, root);
@@ -69,7 +70,7 @@ public class AboutActivity extends Activity {
     }
 
     @Override protected void onResume() { super.onResume(); }
-    @Override protected void onPause() { h.removeCallbacksAndMessages(null); super.onPause(); }
+    @Override protected void onPause() { h.removeCallbacksAndMessages(null); Tour.detach(this); super.onPause(); }
 
     private void build(LinearLayout box) {
         int acc = T.accent(this);

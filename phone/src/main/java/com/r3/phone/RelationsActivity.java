@@ -28,6 +28,7 @@ public class RelationsActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Tour.attach(this, Tour.RELATIONS);
         G.style(this);
         FrameLayout root = new FrameLayout(this);
         T.root(this, root);
@@ -174,4 +175,6 @@ public class RelationsActivity extends Activity {
         l.bottomMargin = dp(6);
         return l;
     }
+
+    @Override protected void onPause() { Tour.detach(this); super.onPause(); }
 }

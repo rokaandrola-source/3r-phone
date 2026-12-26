@@ -56,6 +56,7 @@ public class FeedbackActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Tour.attach(this, Tour.FEEDBACK);
         G.style(this);
         FrameLayout root = new FrameLayout(this);
         T.root(this, root);
@@ -295,4 +296,6 @@ public class FeedbackActivity extends Activity {
         box.addView(head, new LinearLayout.LayoutParams(-1, -2));
         return box;
     }
+
+    @Override protected void onPause() { Tour.detach(this); super.onPause(); }
 }
