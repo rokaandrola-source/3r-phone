@@ -46,8 +46,9 @@ final class CallScene extends LinearLayout {
             strip.setOrientation(HORIZONTAL);
             strip.setGravity(Gravity.CENTER);
             strip.setPadding(dp(6), dp(2), dp(6), dp(2));
-            strip.addView(card(c, Loc.t("Call in progress"), false, SWAP.equals(kind)));
-            if (two) strip.addView(card(c, Loc.t("Hold"), true, false));
+            strip.addView(card(c, Loc.t("Mohamed Gamil"), Loc.t("Call in progress"), false, SWAP.equals(kind)));
+            // The second call is an unsaved number: no invented name, and no second "Mohamed".
+            if (two) strip.addView(card(c, "0100 000 0001", Loc.t("Hold"), true, false));
             addView(strip, new LinearLayout.LayoutParams(-1, -2));
         }
 
@@ -122,19 +123,20 @@ final class CallScene extends LinearLayout {
     }
 
     /** One call card of the strip, drawn the way the call screen draws them when two calls are up. */
-    private View card(Context c, String word, boolean holding, boolean front) {
+    private View card(Context c, String who, String word, boolean holding, boolean front) {
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(dp(10), dp(6), dp(10), dp(6));
+        card.setPadding(dp(8), dp(5), dp(8), dp(5));
         card.setBackground(front ? T.accentBg(c, 14) : T.card(c, 14));
-        TextView nm = G.tv(c, Loc.t("Mohamed Gamil"), 11, 0xFFFFFFFF);
+        TextView nm = G.tv(c, who, 10, 0xFFFFFFFF);
         nm.setTypeface(Loc.bold());
         nm.setSingleLine(true);
-        nm.setMaxWidth(dp(140));
+        nm.setMaxWidth(dp(160));
         nm.setGravity(Gravity.CENTER);
         card.addView(nm);
-        TextView state = G.tv(c, word, 10, holding ? 0xFFFFB300 : 0xFF30D158);
+        TextView state = G.tv(c, word, 9, holding ? 0xFFFFB300 : 0xFF30D158);
+        state.setSingleLine(true);
         state.setGravity(Gravity.CENTER);
         card.addView(state);
         View end = T.badge(c, R.drawable.ic_call_end, 30, 15, G.circle(0xFFFF3B30), 0xFFFFFFFF);

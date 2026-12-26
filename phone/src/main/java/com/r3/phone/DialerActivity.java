@@ -87,7 +87,7 @@ public class DialerActivity extends Activity {
         return b.toString();
     }
 
-    static class RowH { AvatarView av; TextView nm, sub, when; ImageView star; View call; View row; SwipeRow sw; }
+    static class RowH { AvatarView av; TextView nm, sub, when, sim; ImageView star; View call; View row; SwipeRow sw; }
 
     private SharedPreferences sp;
     private String sig;
@@ -954,6 +954,14 @@ public class DialerActivity extends Activity {
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(dp(16), dp(16));
         sl.rightMargin = dp(8);
         row.addView(h.star, sl);
+        h.sim = G.tv(this, "", 10, 0xB3FFFFFF);
+        h.sim.setTypeface(com.r3.common.Loc.bold());
+        h.sim.setGravity(Gravity.CENTER);
+        h.sim.setPadding(dp(5), dp(2), dp(5), dp(2));
+        h.sim.setVisibility(View.GONE);
+        LinearLayout.LayoutParams siml = new LinearLayout.LayoutParams(-2, -2);
+        siml.rightMargin = dp(6);
+        row.addView(h.sim, siml);
         h.when = G.tv(this, "", 11, 0xB3FFFFFF);
         h.when.setPadding(0, 0, dp(8), 0);
         if (withTime) row.addView(h.when);
@@ -1078,6 +1086,17 @@ public class DialerActivity extends Activity {
             h.sub.setTextColor(G.fg(DialerActivity.this, 0xCCFFFFFF));
             h.when.setText(when(r.date));
             h.when.setTextColor(G.fg(DialerActivity.this, 0xB3FFFFFF));
+            // Which line the call used, right beside the time: "1" or "2" on a small SIM chip.
+            int slot = sp.getBoolean("simBadge", true) ? SimLines.slot(DialerActivity.this, r.acc) : 0;
+            if (slot > 0) {
+                boolean two = SimInfo.activeLines(DialerActivity.this) > 1;
+                h.sim.setText(String.valueOf(slot));
+                h.sim.setTextColor(two ? 0xFFFFFFFF : G.fg(DialerActivity.this, 0x99FFFFFF));
+                h.sim.setBackground(G.round(DialerActivity.this, 7, two ? T.accent(DialerActivity.this) : (T.mode(DialerActivity.this) == 3 ? 0x14000000 : 0x1FFFFFFF)));
+                h.sim.setVisibility(View.VISIBLE);
+            } else {
+                h.sim.setVisibility(View.GONE);
+            }
             h.star.setVisibility(View.GONE);
             configSwipe(h, r.number);
             return cv;

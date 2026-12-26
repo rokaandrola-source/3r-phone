@@ -59,65 +59,97 @@ public final class Tour {
     static int total() { return STEPS.size() + PICTURE_COUNT; }
 
     static {
-        // ---- the home screen: tabs, keypad, recents, contacts, settings ----
         STEPS.add(new Step(HOME, "", -1, "Welcome to 3R Phone",
-                "A tour of everything in the app, one step at a time. Leave any time with Skip, and run it again from Settings."));
+                "Tap Next to walk the app screen by screen, and Skip to leave at any time. Start it again from Settings whenever you want."));
         STEPS.add(new Step(HOME, "tag:tour:tabs", 0, "Three tabs",
-                "Keypad to dial, Recents for your history, Contacts for people. The app opens on the tab you pick in Settings."));
+                "Tap the tab you need at the bottom: Keypad to dial, Recents for your calls, Contacts for people. Choose in Settings which tab the app opens on."));
         STEPS.add(new Step(HOME, "tag:tour:keypad", 0, "Type a name, not just a number",
-                "Letters find people while you type, so 5-2-6 reaches J-A-M. Paste takes a number from anywhere. Hold a key from 1 to 9 to call a favourite you assigned."));
+                "Type on the keypad to find a name by its letters, not only the number. Tap Paste to drop in a number you copied. Hold a key from 1 to 9 to call the favourite you assigned to it."));
         STEPS.add(new Step(HOME, "tag:tour:body", 1, "Recents, one line per day",
-                "Repeated calls with the same person on the same day fold into one line with a count. The filters pick missed, incoming or outgoing, and a day or a date; the box at the top searches every call."));
+                "Tap a filter to see missed, incoming or outgoing, and tap a day or a date to narrow the list. Type in the search box to find any call. Repeated calls to the same person on the same day sit on one line with a count."));
         STEPS.add(new Step(HOME, "tag:tour:body", 1, "Which SIM made the call",
-                "With two SIMs every row says which line the call came through, in or out. Tap a row for the time, the length and the line, and to call back."));
+                "Look beside the time on every row: a small SIM chip carries the number of the line the call used, incoming or outgoing, without opening anything. Tap the row to see the time, the length and the line, then tap the green button to call back. Turn the chip off in Settings under Call."));
         STEPS.add(new Step(HOME, "firstrow", 1, "Swipe a call in the list",
-                "Swipe a row to the right to call the number back, and to the left to send it a message. A short swipe springs back, so nothing happens by accident, and the two directions can be swapped in Settings under Dialing."));
+                "Swipe a row to the right to call the number, and to the left to send it a message. A short swipe springs back. To swap the two directions, open Settings then Dialing."));
         STEPS.add(new Step(HOME, "tag:tour:body", 2, "Swipe, or tap for the profile",
-                "Swipe a name right to call it or to message it. Tap it for the profile: notes, ringtone, block, favourite, and the relation to you."));
+                "Swipe a name to call it or to message it, and tap it to open the profile. Use the search box at the top to jump straight to a person."));
         STEPS.add(new Step(HOME, "tag:tour:gear", -1, "Settings",
-                "The gear holds the look, the language, the call screen, the numbers and the extras. The gold star opens Top Supporters."));
-
-        // ---- settings: the look, the language, the calls ----
+                "Tap the gear to open the settings, and the gold star to see Top Supporters."));
         STEPS.add(new Step(SETTINGS, "text:Appearance", -1, "The look",
-                "Four themes: Glass, Dark, Black and Calm. Four backgrounds or your own photo, a blur slider, and the accent colour. Display size and text size make every screen bigger without changing anything else."));
+                "Pick a theme, then a background or your own photo, and drag the blur slider to soften it. Tap a colour to change the accent, and use Display size and Text size to make every screen bigger."));
         STEPS.add(new Step(SETTINGS, "text:Language", -1, "Three languages",
-                "English, فصحى or مصري. The app changes at once, right to left for Arabic, with the Arabic font. This tour speaks the same language."));
+                "Tap English, فصحى or مصري: the app switches at once, right to left for Arabic. Pick the one you read best, and this tour follows it."));
         STEPS.add(new Step(SETTINGS, "text:Hide phone numbers", -1, "Hide the numbers",
-                "On: the number is gone from the call screen and from the history, name and photo only. A number that is not saved still shows, so you know who is calling. Off: everything comes back."));
+                "Turn this on to hide numbers from the call screen and from the history: you see the name and the photo only. Turn it off to bring the numbers back. A number that is not saved still shows, so you know who is calling."));
         STEPS.add(new Step(SETTINGS, "text:Incoming call style", -1, "How a call arrives",
-                "Auto follows the phone: a pop-up while you are using it, the full screen when it is idle. Pop-up or Full screen pins one style."));
+                "Choose Auto to let the phone decide, Pop-up to always get the small card, or Full screen to always get the whole screen."));
         STEPS.add(new Step(SETTINGS, "text:Floating answer buttons (hold to move them)", -1, "Answer with one finger",
-                "Green and red sit where your thumb is. Hold the side you pick and drag it anywhere on the screen; it stays there for the next call."));
-        STEPS.add(new Step(SETTINGS, "text:Floating call bubble (tap to return)", -1, "The floating bubble",
-                "A call in progress becomes a small circle you can drag anywhere and tap to come back to. Off, and the call stays a normal notification."));
+                "Choose Right or Left to put the green and red buttons under your thumb. Hold the side you picked and drag it anywhere on the screen; it stays there for the next call."));
+        STEPS.add(new Step(SETTINGS, "text:Floating call bubble (tap to return)", -1, "The floating circle",
+                "Turn this on, then while you are in a call drag the small circle anywhere on the screen and tap it to come back to the call. Turn it off to keep the call as a normal notification."));
         STEPS.add(new Step(SETTINGS, "text:Let the ringer work when someone calls twice", -1, "The second ring",
-                "On a silent phone, a second call from the same person rings out loud, so an emergency is not missed. It needs the Do Not Disturb access on this page."));
+                "Allow the Do Not Disturb access on this page, then leave this on: when someone calls twice on a silent phone, the second call rings out loud so you do not miss it."));
         STEPS.add(new Step(SETTINGS, "text:Relations & effects", -1, "Relations and effects",
-                "Say who is who once: brother, mother, friend. Each relation has a colour, a shape for the photo and an effect that floats on the call screen."));
+                "Open Relations and effects, pick a relation, and give it a colour, an effect and a photo frame. Then set who is who from each person's profile."));
         STEPS.add(new Step(SETTINGS, "text:Call screen", -1, "The call screen",
-                "The next screen chooses which buttons appear during a call, in what order, and the layout."));
+                "Tap Call screen to choose the buttons that appear during a call, their order, and the layout."));
         STEPS.add(new Step(SETTINGS, "text:Top Supporters", -1, "Top Supporters",
-                "The people keeping the app free: first name and amount. Copy the InstaPay or Vodafone Cash number and the support goes straight to the developer."));
+                "Tap Top Supporters to see who backs the app. Tap Copy next to InstaPay or Vodafone Cash to take the number."));
         STEPS.add(new Step(SETTINGS, "text:Suggestion or complaint", -1, "Suggestion or complaint",
-                "A suggestion, a complaint or a question, with a picture if it helps. It goes straight to the developer."));
+                "Tap Suggestion or complaint, pick the kind, write your message, add your number if you want an answer, and add a picture if it helps."));
         STEPS.add(new Step(SETTINGS, "text:Check for updates", -1, "Updates",
-                "The app checks by itself and offers a new version with one tap. This row checks now."));
-
-        // ---- relations, the call screen, supporters, feedback, about ----
+                "Tap Check for updates to look for a new version now. The app also checks by itself and offers the update with one tap."));
+        // ---- the appearance and call-screen switches, one by one ----
+        STEPS.add(new Step(SETTINGS, "text:Theme", -1, "Theme",
+                "Tap Glass, Dark, Black or Calm: the screen changes at once. Glass is see-through over your wallpaper, Calm is a quiet off-white page."));
+        STEPS.add(new Step(SETTINGS, "text:Display size", -1, "Display size",
+                "Tap Small, Default or Large to change how big everything is on every screen."));
+        STEPS.add(new Step(SETTINGS, "text:Text size", -1, "Text size",
+                "Tap Small, Default, Large or Extra large to change the size of the words only, and the buttons stay as they are."));
+        STEPS.add(new Step(SETTINGS, "text:Background", -1, "Background",
+                "Tap one of the four backgrounds, or My photo, and the call screen changes behind you."));
+        STEPS.add(new Step(SETTINGS, "text:Choose my own background photo", -1, "Choose my own background photo",
+                "Tap here, pick a picture from your phone, and it becomes the background of the call screen."));
+        STEPS.add(new Step(SETTINGS, "textstart:Background blur", -1, "Background blur",
+                "Drag the slider until your picture is soft enough behind the buttons, so the names and the numbers stay easy to read."));
+        STEPS.add(new Step(SETTINGS, "text:Accent colour", -1, "Accent colour",
+                "Tap a colour to change the accent everywhere: the buttons, the switches and the highlights."));
+        STEPS.add(new Step(SETTINGS, "text:Contact photo on incoming calls", -1, "Contact photo on incoming calls",
+                "Turn this off if you do not want the photo to appear when someone calls you."));
+        STEPS.add(new Step(SETTINGS, "text:Blur the photo", -1, "Blur the photo",
+                "Turn this on to soften the photo behind the name during a call."));
+        STEPS.add(new Step(SETTINGS, "text:Vibrate when the call connects", -1, "Vibrate when the call connects",
+                "Leave this on and the phone gives one short vibration the moment the other side answers."));
+        STEPS.add(new Step(SETTINGS, "text:Turn screen off at your ear", -1, "Turn screen off at your ear",
+                "Leave this on and the screen goes dark when you hold the phone to your ear during a call."));
+        STEPS.add(new Step(SETTINGS, "text:Open the app on", -1, "Open the app on",
+                "Choose the tab the app opens on: Recents, Keypad or Contacts."));
+        STEPS.add(new Step(SETTINGS, "text:Tapping a person", -1, "Tapping a person",
+                "Choose whether tapping a name opens the profile or calls straight away."));
+        STEPS.add(new Step(SETTINGS, "text:Swipe a name to the right", -1, "Swipe a name to the right",
+                "Choose what a right swipe does: call the person, or open a message to them."));
+        STEPS.add(new Step(SETTINGS, "text:Merge repeated numbers (per day)", -1, "Merge repeated numbers (per day)",
+                "Leave this on to fold repeated calls with the same person into one line for each day."));
+        STEPS.add(new Step(SETTINGS, "text:Ask which SIM for every call", -1, "Ask which SIM for every call",
+                "Turn this on and the phone asks which SIM before each new call. Leave it off and the last used SIM is used."));
+        STEPS.add(new Step(SETTINGS, "text:Default Phone app", -1, "Default Phone app",
+                "Tap here to make 3R Phone the phone app of your device, so calls open in it."));
+        STEPS.add(new Step(SETTINGS, "text:Send anonymous usage count", -1, "Send anonymous usage count",
+                "Turn this off to stop the anonymous count of how often the app is opened."));
         STEPS.add(new Step(RELATIONS, "", -1, "A relation, in detail",
-                "Pick a relation, then its colour, the effect that floats around the photo during the call, and the photo frame. Reset puts it back to how it shipped. The relation itself is set from the person's profile."));
+                "Pick a relation, tap a colour, an effect and a frame to see the result, then tap Save. To set a person's relation, open their profile and tap Relation."));
         STEPS.add(new Step(CALLSCREEN, "first", -1, "The call screen, your way",
-                "The picture is exactly what a call will look like. Below it: which buttons appear, their order, one row or two, the frame, and the numbers. The red end button is fixed and is not in the list."));
+                "Look at the picture: it is exactly what a call will look like. Turn buttons on or off below it, drag a row by its handle to reorder, and choose one row or two."));
         STEPS.add(new Step(CALLSCREEN, "text:Edit buttons", -1, "Choosing the buttons",
-                "Every button can be on or off: mute, speaker, keypad, hold, merge, add call, notes, message. Drag the handle to reorder. More than four buttons makes two rows, and the last row is centred."));
+                "Switch off any button you never use, and drag the handle to put the ones you use first. With more than four buttons the deck becomes two rows."));
         STEPS.add(new Step(SUPPORTERS, "", -1, "Supporting the app",
-                "Names and amounts, and one tap to copy the number. Nothing is charged inside the app."));
+                "Tap Copy to take the number, then send the support from your own bank app. Nothing is charged inside the app."));
         STEPS.add(new Step(FEEDBACK, "", -1, "Suggestion or complaint, step by step",
-                "Pick what it is, write up to 1000 characters, add your number only if you want an answer, and add a picture from the phone's own picker. Send, and the confirmation says what happens next."));
+                "Pick Suggestion, Complaint or Question, write up to 1000 characters, add your number only if you want a reply, then tap Add a picture to choose one from the phone. Tap Send, and the confirmation says what happens next."));
         STEPS.add(new Step(ABOUT, "", -1, "About and the developer",
-                "The version, what the app does, one tap to call, WhatsApp, copy or share it, and Check for updates."));
+                "Tap Call, WhatsApp, Copy or Share to reach the developer or pass the app on, and tap Check for updates to get the newest version."));
         STEPS.add(new Step(PICTURES, "", -1, "What a real call adds",
-                "Six things that only happen inside a call: merge, two calls, hold, a new call, notes and a message, and auto redial. The next screens show each one."));
+                "Tap Next to see six things you do inside a real call: merge, two calls, hold, a new call, notes and a message, and auto redial."));
     }
 
     private Tour() {}

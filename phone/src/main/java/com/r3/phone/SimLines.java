@@ -41,6 +41,21 @@ final class SimLines {
         return com.r3.common.Loc.t("SIM ") + (slotIndex + 1) + (carrier.isEmpty() ? "" : "  \u2022  " + carrier);
     }
 
+    /** The 1-based slot the call used, or 0 when it cannot be told. Shown on every row of the log. */
+    static int slot(Context c, String accountId) {
+        if (accountId == null || accountId.trim().isEmpty()) return 0;
+        try {
+            if (c.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return 0;
+            SubscriptionManager sm = (SubscriptionManager) c.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE);
+            List<SubscriptionInfo> list = sm == null ? null : sm.getActiveSubscriptionInfoList();
+            if (list == null) return 0;
+            for (SubscriptionInfo si : list) {
+                if (matches(accountId, si.getSubscriptionId(), si.getIccId())) return si.getSimSlotIndex() + 1;
+            }
+        } catch (Exception ignored) {}
+        return 0;
+    }
+
     /** "SIM 1", or "SIM 1 • Vodafone" when the operator name is short enough to fit. */
     static String label(Context c, String accountId) {
         if (accountId == null || accountId.trim().isEmpty()) return "";

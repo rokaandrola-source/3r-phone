@@ -148,6 +148,15 @@ public class TourTest {
         shot("tour-3-recents", Robolectric.buildActivity(DialerActivity.class).setup().get());
     }
 
+    /** The new appearance steps: the theme row, the text size, the blur slider. */
+    @Test public void renderAppearance() throws Exception {
+        prefs("ar");
+        at(indexOf("Theme"));
+        shot("tour-theme", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
+        at(indexOf("Background blur"));
+        shot("tour-blur", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
+    }
+
     @Test public void renderSettings() throws Exception {
         prefs("ar");
         at(indexOf("Hide the numbers"));
@@ -214,7 +223,11 @@ public class TourTest {
         org.robolectric.shadows.ShadowLooper.idleMainLooper();
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
-        c.drawColor(T.opaquePage(a));
+        // A stand-in phone wallpaper: the glass theme is translucent over it, the other themes cover it.
+        android.graphics.Paint wp = new android.graphics.Paint();
+        wp.setShader(new android.graphics.LinearGradient(0, 0, w, h,
+                new int[]{0xFF2B4C7E, 0xFF7EA69B, 0xFFD9AE4A}, null, android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h, wp);
         decor.draw(c);
         File out = new File("/tmp/tour/" + name + ".png");
         out.getParentFile().mkdirs();

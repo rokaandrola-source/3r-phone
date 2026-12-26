@@ -27,17 +27,17 @@ public class TourPicturesActivity extends Activity {
     /** The six call-only features, in order. */
     static final String[][] CARDS = {
             {"merge", "Merging two calls",
-                    "With a call running, tap Add call and dial the second person, then Merge. The two become one call and everyone hears everyone."},
+                    "While a call is running, tap Add call, dial the second person, then tap Merge: the two become one call and everyone hears everyone."},
             {"swap", "Moving between two calls",
-                    "When two calls are up, the strip at the bottom shows one card per call. Tap a card to move to that call; the other one waits on hold."},
+                    "With two calls up, tap a card in the strip to move to that call, and the other one goes on hold. Tap its card to come back."},
             {"hold", "Hold",
-                    "Hold pauses the call: the other side hears nothing until you tap it again. The card shows a hold badge, so you never wonder whether they can hear you."},
+                    "Tap Hold to pause the call so the other side hears nothing, and tap it again to carry on. The card shows a hold badge while it is on."},
             {"addcall", "A new call during a call",
-                    "Add call starts a second call without dropping the first. The first stays on hold until you merge the two or switch back to it."},
+                    "Tap Add call to start a second call without dropping the first. The first waits on hold until you merge them or tap back to it."},
             {"notes", "Notes and a message during a call",
-                    "Notes opens a pad you can write on while the call runs. Message sends an SMS to the person you are talking to, without leaving the call."},
+                    "Tap Notes during a call to write on the pad, and Message to send an SMS to the person you are talking to, without leaving the call."},
             {"redial", "Auto redial",
-                    "After a call that did not connect, Auto redial keeps trying on the same SIM, with a notice you can stop from the shade. It clears itself when the call is answered or the tries end."},
+                    "After a call that did not connect, tap Auto redial: it keeps trying on the same SIM. Tap Stop in the notice to end it, and it clears itself when the call is answered."},
     };
 
     private int index = 0;
