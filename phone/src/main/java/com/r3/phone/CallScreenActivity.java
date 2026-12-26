@@ -42,6 +42,8 @@ public class CallScreenActivity extends Activity {
     private boolean boxes = true, hideNumbers = false, expanded = false, selected = false, dirty = false;
     private int gx = 1, gy = 1;
     private String dragging;
+    private int dragTarget = -1;
+    private boolean queued;
 
     private View ring, hint;
     private LinearLayout btnCard;
@@ -102,7 +104,25 @@ public class CallScreenActivity extends Activity {
         gy = CallDeck.gy(sp);
     }
 
+    /**
+     * Rebuilds on the next turn of the main thread, never inside the touch, drag or layout pass that
+     * asked for it. Tearing views out of a ViewGroup while it is dispatching or drawing is what puts
+     * a null in its child list, and the framework then crashes on it while drawing (hasChildWithZ).
+     */
+    private void refresh() {
+        if (queued) return;
+        queued = true;
+        View anchor = box == null ? null : box;
+        Runnable r = () -> {
+            queued = false;
+            if (isFinishing() || isDestroyed()) return;
+            build();
+        };
+        if (anchor != null) anchor.post(r); else new android.os.Handler(getMainLooper()).post(r);
+    }
+
     private void build() {
+        if (isFinishing() || isDestroyed()) return;
         int keep = sv == null ? 0 : sv.getScrollY();
         box.removeAllViews();
         box.addView(previewCard());
@@ -244,7 +264,9 @@ public class CallScreenActivity extends Activity {
                         float x = v.getTranslationX() / (maxX * dir), y = v.getTranslationY() / maxY;
                         int nx = CallDeck.grid(Math.round(x + 1)), ny = CallDeck.grid(Math.round(y + 1));
                         if (nx != gx || ny != gy) { gx = nx; gy = ny; dirty = true; }
-                        build();
+                        // Snapped in place: the photo is only moved, the tree is left alone.
+                        v.setTranslationX((gx - 1) * maxX * dir);
+                        v.setTranslationY((gy - 1) * maxY);
                         return true;
                     }
                 }
@@ -280,7 +302,8 @@ public class CallScreenActivity extends Activity {
             TextView v = G.tv(this, countLabel(), 14, 0x99FFFFFF);
             entry.addView(v);
             entry.addView(T.icon(this, R.drawable.ic_chevron, 20, 0x99FFFFFF));
-            entry.setOnClickListener(x -> { expanded = true; build(); });
+            entry.setTag("edit-buttons");
+            entry.setOnClickListener(x -> { expanded = true; refresh(); });
             card.addView(entry);
         } else {
             for (String id : order) T.add(this, card, buttonRow(id));
@@ -310,7 +333,7 @@ public class CallScreenActivity extends Activity {
         r.addView(pill(!off.contains(id), on -> {
             if (on) off.remove(id); else off.add(id);
             dirty = true;
-            build();
+            refresh();
         }));
         grip.setOnTouchListener((v, e) -> {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
@@ -323,28 +346,37 @@ public class CallScreenActivity extends Activity {
         return r;
     }
 
-    /** Reorders while a row is dragged over the others. */
+    /**
+     * Reordering happens when the finger lifts, not while it moves: pulling a row out of the tree
+     * mid-drag detaches the very view the drag is running on, which is what confuses the framework.
+     * The target is only remembered here.
+     */
     private boolean onDrag(View v, DragEvent e) {
         switch (e.getAction()) {
             case DragEvent.ACTION_DRAG_STARTED:
+                dragTarget = -1;
                 return true;
             case DragEvent.ACTION_DRAG_LOCATION: {
-                String id = dragging;
-                if (id == null) return true;
+                if (dragging == null) return true;
                 LinearLayout card = (LinearLayout) v;
-                int target = -1;
                 for (int i = 0; i < card.getChildCount(); i++) {
                     View c = card.getChildAt(i);
                     Object tag = c.getTag();
                     if (tag == null || !String.valueOf(tag).startsWith("btn:")) continue;
-                    if (e.getY() < c.getBottom()) { target = order.indexOf(String.valueOf(tag).substring(4)); break; }
+                    if (e.getY() < c.getBottom()) { dragTarget = order.indexOf(String.valueOf(tag).substring(4)); break; }
                 }
-                if (target >= 0) move(id, target);
                 return true;
             }
-            case DragEvent.ACTION_DRAG_ENDED:
-                dragging = null;
+            case DragEvent.ACTION_DROP:
                 return true;
+            case DragEvent.ACTION_DRAG_ENDED: {
+                String id = dragging;
+                int to = dragTarget;
+                dragging = null;
+                dragTarget = -1;
+                if (id != null && to >= 0) move(id, to);
+                return true;
+            }
         }
         return true;
     }
@@ -355,7 +387,7 @@ public class CallScreenActivity extends Activity {
         if (from < 0 || to < 0 || to >= order.size() || to == from) return;
         order.add(to, order.remove(from));
         dirty = true;
-        if (btnCard != null) fillButtons(btnCard);
+        refresh();
     }
 
     private View doneRow() {
@@ -366,7 +398,8 @@ public class CallScreenActivity extends Activity {
         t.setTypeface(Loc.bold());
         t.setPadding(dp(8), dp(6), dp(8), dp(6));
         r.addView(t);
-        r.setOnClickListener(v -> { expanded = false; build(); });
+        r.setTag("done");
+        r.setOnClickListener(v -> { expanded = false; refresh(); });
         return r;
     }
 
@@ -406,19 +439,20 @@ public class CallScreenActivity extends Activity {
 
     private View lookCard() {
         LinearLayout card = T.group(this);
-        card.addView(settingRow("Frame around the buttons", boxes, on -> { boxes = on; dirty = true; build(); }));
+        card.addView(settingRow("Frame around the buttons", boxes, on -> { boxes = on; dirty = true; refresh(); }));
         return card;
     }
 
     private View numbersCard() {
         LinearLayout card = T.group(this);
-        card.addView(settingRow("Hide numbers", hideNumbers, on -> { hideNumbers = on; dirty = true; build(); }));
+        card.addView(settingRow("Hide numbers", hideNumbers, on -> { hideNumbers = on; dirty = true; refresh(); }));
         card.addView(note("The name and the photo stay, only the number goes."));
         return card;
     }
 
     private View settingRow(String label, boolean on, Bool onOff) {
         LinearLayout r = new LinearLayout(this);
+        r.setTag("set:" + label);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(dp(14), dp(10), dp(14), dp(10));
         TextView t = G.tv(this, label, 16, 0xFFFFFFFF);
@@ -457,8 +491,10 @@ public class CallScreenActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setPadding(0, dp(18), 0, 0);
         TextView save = button("Save", true);
+        save.setTag("save");
         save.setOnClickListener(v -> save());
         TextView reset = button("Back to default", false);
+        reset.setTag("reset");
         reset.setOnClickListener(v -> reset());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
         lp.setMarginEnd(dp(8));
@@ -505,7 +541,7 @@ public class CallScreenActivity extends Activity {
         hideNumbers = false;
         gx = gy = 1;
         dirty = true;
-        build();
+        refresh();
     }
 
     private void leave() {
