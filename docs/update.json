@@ -1,9 +1,9 @@
 {
-  "versionCode": 21,
-  "versionName": "1.0.13",
-  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.13-official/3R_Phone.apk",
-  "size": 6633530,
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.0-official/3R_Phone.apk",
+  "size": 6633514,
   "notes": "First official release: the call-screen customiser (which buttons show, their order, one or two rows, the frame, hide the numbers), one SIM for the whole auto redial, and a cleaner call screen.",
-  "sha256": "342d341be3a2e367692cc3a70ec0b6a0c057463e20d5490a52b478ff507dfb66",
+  "sha256": "024eccc911cf74a1a131f525ba9fcf92f969f3509303f1cdb9f088feae803f2d",
   "mandatory": false
 }
