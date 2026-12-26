@@ -212,6 +212,35 @@ public class ScreenShots {
         composite(a, decor, (View) overlayField("thumb"), -1, -1, "16-incoming-thumb-right", false);
     }
 
+    /** The same ringing call, from a number saved as Mohamed Gamil with his picture. */
+    @Test public void incomingThumbRightNamed() throws Exception {
+        RuntimeEnvironment.setQualifiers(Q); arabic();
+        org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication())
+                .grantPermissions(android.Manifest.permission.READ_CONTACTS);
+        FakeContacts.FIRST = new String[]{"Mohamed Gamil", "01015599581",
+                "content://com.android.contacts/photo/1?path=/tmp/tour/mohamed.jpg"};
+        Robolectric.buildContentProvider(FakeContacts.class).create(android.provider.ContactsContract.AUTHORITY).get();
+        Call call = mock(Call.class);
+        Call.Details d = mock(Call.Details.class);
+        when(call.getState()).thenReturn(Call.STATE_RINGING);
+        when(call.getDetails()).thenReturn(d);
+        when(d.getHandle()).thenReturn(Uri.fromParts("tel", "01015599581", null));
+        when(d.getCallDirection()).thenReturn(Call.Details.DIRECTION_INCOMING);
+        GlassInCallService.current = call;
+        GlassInCallService.calls.clear();
+        GlassInCallService.calls.add(call);
+        ActivityController<InCallActivity> c = Robolectric.buildActivity(InCallActivity.class).setup();
+        InCallActivity a = c.get();
+        View decor = a.getWindow().getDecorView();
+        lay(a, decor);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        lay(a, decor);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        a.getSharedPreferences("phone", 0).edit().putInt("thumb", 1).apply();
+        CallOverlay.showThumb(a, call);
+        composite(a, decor, (View) overlayField("thumb"), -1, -1, "17-incoming-named", false);
+    }
+
     /** The floating UI that shows over other apps: the incoming pop-up card and the floating buttons. */
     private void overlay() {
         try { RuntimeEnvironment.setQualifiers(Q); arabic();

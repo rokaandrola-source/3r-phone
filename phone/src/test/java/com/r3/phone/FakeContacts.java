@@ -10,6 +10,9 @@ import android.provider.ContactsContract;
 /** A tiny stand-in for the phone's contacts provider, so a render can show a real-looking list. */
 public class FakeContacts extends ContentProvider {
 
+    /** A row a single render wants on top of the usual four: name, number, and a photo URI. */
+    static String[] FIRST = null;
+
     static final String[][] ROWS = {
             {"تجربة واحدة", "01000000000"},
             {"تجربة اثنين", "01111111111"},
@@ -28,8 +31,16 @@ public class FakeContacts extends ContentProvider {
                 ContactsContract.CommonDataKinds.Phone.LOOKUP_KEY,
                 ContactsContract.Contacts.STARRED});
         long id = 1;
+        if (FIRST != null) c.addRow(new Object[]{FIRST[0], FIRST[1], FIRST.length > 2 ? FIRST[2] : null, id++, "lookup" + id, 0});
         for (String[] r : ROWS) c.addRow(new Object[]{r[0], r[1], null, id++, "lookup" + id, 0});
         return c;
+    }
+
+    /** A picture for the row above: any URI under this authority reads the file it names. */
+    @Override public android.os.ParcelFileDescriptor openFile(Uri uri, String mode) throws java.io.FileNotFoundException {
+        String path = uri.getQueryParameter("path");
+        if (path == null) throw new java.io.FileNotFoundException(String.valueOf(uri));
+        return android.os.ParcelFileDescriptor.open(new java.io.File(path), android.os.ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
     @Override public String getType(Uri uri) { return null; }
