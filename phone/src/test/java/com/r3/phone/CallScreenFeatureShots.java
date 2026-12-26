@@ -45,14 +45,14 @@ public class CallScreenFeatureShots {
     private static final String TWO = "mute,hold";
     private static final String NUMBER = "01000000000";
 
-    private void prefs(String lang, String order, String off, boolean boxes, boolean hide, float fx, float fy) {
+    private void prefs(String lang, String order, String off, boolean boxes, boolean hide) {
         RuntimeEnvironment.setQualifiers(("ar".equals(lang) || "arz".equals(lang))
                 ? "ar-rEG-w411dp-h891dp-xhdpi" : "w411dp-h891dp-xhdpi");
         RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
                 .edit().putString("lang", lang).putInt("theme", 3).putInt("accent", 6).putInt("wall", 0)
                 .putString("inCallBtns", order).putString("inCallBtnOff", off)
                 .putBoolean("inCallBoxes", boxes).putBoolean("hideNumbers", hide)
-                .putFloat("photoFx", fx).putFloat("photoFy", fy).apply();
+                .apply();
     }
 
     private void contacts() {
@@ -63,7 +63,7 @@ public class CallScreenFeatureShots {
 
     // ---------------- the real call screen ----------------
 
-    private void call(String name, boolean waitForContacts) throws Exception {
+    private ActivityController<InCallActivity> call(String name, boolean waitForContacts) throws Exception {
         Call call = mock(Call.class);
         Call.Details det = mock(Call.Details.class);
         when(call.getState()).thenReturn(Call.STATE_ACTIVE);
@@ -92,33 +92,61 @@ public class CallScreenFeatureShots {
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         decor.layout(0, 0, w, h);
         save(decor, name, w, h, T.opaquePage(a));
+        return ctl;
     }
 
-    @Test public void callTwo() throws Exception { prefs("ar", ALL, "keypad,merge,addcall,notes,bt,speaker", true, false, 0f, 0f); call("call-2-buttons", false); }
-    @Test public void callFour() throws Exception { prefs("ar", ALL, "merge,addcall,notes,bt", true, false, 0f, 0f); call("call-4-buttons", false); }
-    @Test public void callSix() throws Exception { prefs("ar", SIX, "", true, false, 0f, 0f); call("call-6-buttons", false); }
-    @Test public void callEight() throws Exception { prefs("ar", ALL, "", true, false, 0f, 0f); call("call-8-buttons", false); }
-    @Test public void callNoFrame() throws Exception { prefs("ar", ALL, "", false, false, 0f, 0f); call("call-no-frame", false); }
-    @Test public void callNumberHidden() throws Exception { prefs("ar", ALL, "", true, true, 0f, 0f); contacts(); call("call-number-hidden", true); }
-    @Test public void callNumberShown() throws Exception { prefs("ar", ALL, "", true, false, 0f, 0f); contacts(); call("call-number-shown", true); }
-    @Test public void callPhotoTopStart() throws Exception { prefs("ar", ALL, "", true, false, 1f, -1f); contacts(); call("call-photo-top-end", true); }
-    @Test public void callPhotoMidStart() throws Exception { prefs("ar", ALL, "", true, false, -1f, 0f); contacts(); call("call-photo-mid-start", true); }
-    @Test public void callPhotoBottomStart() throws Exception { prefs("ar", ALL, "", true, false, -1f, 1f); contacts(); call("call-photo-bottom-start", true); }
-    @Test public void callPhotoOffCentre() throws Exception { prefs("ar", ALL, "", true, false, 0.45f, -0.6f); contacts(); call("call-photo-off-centre", true); }
+    /** The call screen's photo, by type: the one thing that must stay in the middle. */
+    private static View findAvatar(View v) {
+        if (v instanceof AvatarView) return v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = findAvatar(g.getChildAt(i));
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    @Test public void callTwo() throws Exception { prefs("ar", ALL, "keypad,merge,addcall,notes,bt,speaker", true, false); call("call-2-buttons", false); }
+    @Test public void callFour() throws Exception { prefs("ar", ALL, "merge,addcall,notes,bt", true, false); call("call-4-buttons", false); }
+    @Test public void callSix() throws Exception { prefs("ar", SIX, "", true, false); call("call-6-buttons", false); }
+    @Test public void callEight() throws Exception { prefs("ar", ALL, "", true, false); call("call-8-buttons", false); }
+    @Test public void callNoFrame() throws Exception { prefs("ar", ALL, "", false, false); call("call-no-frame", false); }
+    @Test public void callNumberHidden() throws Exception { prefs("ar", ALL, "", true, true); contacts(); call("call-number-hidden", true); }
+    @Test public void callNumberShown() throws Exception { prefs("ar", ALL, "", true, false); contacts(); call("call-number-shown", true); }
+    /**
+     * The picture is centred, full stop. A placement an older build left in the preferences is
+     * ignored on the call screen and wiped, so nothing can pull the photo off centre again.
+     */
+    @Test public void callPhotoCentred() throws Exception {
+        prefs("ar", ALL, "", true, false);
+        RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
+                .edit().putFloat("photoFx", 1f).putFloat("photoFy", 1f).apply();
+        contacts();
+        ActivityController<InCallActivity> ctl = call("call-photo-centred", true);
+        android.view.View av = findAvatar(ctl.get().getWindow().getDecorView());
+        assertTrue("the call screen has the photo", av != null);
+        assertEquals("photo sits in the middle, x", 0f, av.getTranslationX(), 0.001f);
+        assertEquals("photo sits in the middle, y", 0f, av.getTranslationY(), 0.001f);
+        android.content.SharedPreferences sp = RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0);
+        assertFalse("an old placement is erased", sp.contains("photoFx"));
+        assertFalse("an old placement is erased", sp.contains("photoFy"));
+    }
 
     // ---------------- the page ----------------
 
-    @Test public void pageDefault() throws Exception { prefs("ar", ALL, "", true, false, 0f, 0f); page("page-ar-default", false, false); }
-    @Test public void pageExpanded() throws Exception { prefs("ar", ALL, "", true, false, 0f, 0f); page("page-ar-expanded", true, true); }
-    @Test public void pageEnglish() throws Exception { prefs("en", ALL, "", true, false, 0f, 0f); page("page-en", true, true); }
-    @Test public void pageFusha() throws Exception { prefs("ar", ALL, "", true, false, 0f, 0f); page("page-fusha", false, true); }
-    @Test public void pageMasri() throws Exception { prefs("arz", ALL, "", true, false, 0f, 0f); page("page-masri", false, true); }
-    @Test public void pageNumbersHidden() throws Exception { prefs("ar", SIX, "merge,addcall", true, true, 0f, 0f); page("page-ar-numbers-hidden", false, true); }
-    @Test public void pageNoFrame() throws Exception { prefs("ar", FOUR, "", false, false, 0f, 0f); page("page-ar-no-frame", false, true); }
+    @Test public void pageDefault() throws Exception { prefs("ar", ALL, "", true, false); page("page-ar-default", false, false); }
+    @Test public void pageExpanded() throws Exception { prefs("ar", ALL, "", true, false); page("page-ar-expanded", true, true); }
+    @Test public void pageEnglish() throws Exception { prefs("en", ALL, "", true, false); page("page-en", true, true); }
+    @Test public void pageFusha() throws Exception { prefs("ar", ALL, "", true, false); page("page-fusha", false, true); }
+    @Test public void pageMasri() throws Exception { prefs("arz", ALL, "", true, false); page("page-masri", false, true); }
+    @Test public void pageNumbersHidden() throws Exception { prefs("ar", SIX, "merge,addcall", true, true); page("page-ar-numbers-hidden", false, true); }
+    @Test public void pageNoFrame() throws Exception { prefs("ar", FOUR, "", false, false); page("page-ar-no-frame", false, true); }
 
     /** Tapping the row is what a person does; this proves the tap opens the list. */
     @Test public void tappingEditButtonsOpensTheList() throws Exception {
-        prefs("ar", ALL, "", true, false, 0f, 0f);
+        prefs("ar", ALL, "", true, false);
         ActivityController<CallScreenActivity> ctl = Robolectric.buildActivity(CallScreenActivity.class).setup();
         CallScreenActivity a = ctl.get();
         View decor = a.getWindow().getDecorView();
@@ -161,7 +189,7 @@ public class CallScreenFeatureShots {
 
     /** The whole page, not only the part that fits: the scroll is measured open so nothing is cut. */
     @Test public void pageFullHeight() throws Exception {
-        prefs("ar", ALL, "", true, false, 0f, 0f);
+        prefs("ar", ALL, "", true, false);
         ActivityController<CallScreenActivity> ctl = Robolectric.buildActivity(CallScreenActivity.class).setup();
         Activity a = ctl.get();
         View decor = a.getWindow().getDecorView();
@@ -176,7 +204,7 @@ public class CallScreenFeatureShots {
     // ---------------- the order really moves ----------------
 
     @Test public void reorderMovesTheButton() throws Exception {
-        prefs("ar", ALL, "", true, false, 0f, 0f);
+        prefs("ar", ALL, "", true, false);
         CallScreenActivity a = Robolectric.buildActivity(CallScreenActivity.class).setup().get();
         assertEquals(ALL, a.orderCsv());
         a.move("notes", 0);
@@ -196,7 +224,7 @@ public class CallScreenFeatureShots {
 
     /** Every setting on the page reaches the preferences the call screen reads, on Save. */
     @Test public void saveWritesEverySetting() throws Exception {
-        prefs("ar", ALL, "", true, false, 0f, 0f);
+        prefs("ar", ALL, "", true, false);
         ActivityController<CallScreenActivity> ctl = Robolectric.buildActivity(CallScreenActivity.class).setup();
         CallScreenActivity a = ctl.get();
         a.expand();
@@ -224,8 +252,8 @@ public class CallScreenFeatureShots {
         assertEquals("merge", sp.getString("inCallBtnOff", ""));
         assertTrue(sp.getBoolean("inCallBoxes", false));
         assertFalse(sp.getBoolean("hideNumbers", true));
-        assertEquals(0f, sp.getFloat("photoFx", 9f), 0.001f);
-        assertEquals(0f, sp.getFloat("photoFy", 9f), 0.001f);
+        assertFalse("no placement is written any more", sp.contains("photoFx"));
+        assertFalse("no placement is written any more", sp.contains("photoFy"));
     }
 
     private static View byTag(View v, String tag) {

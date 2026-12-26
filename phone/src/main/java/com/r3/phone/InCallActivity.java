@@ -177,17 +177,9 @@ public class InCallActivity extends Activity {
         int avSize = Math.round(128 * ui);
         avatar = new AvatarView(this, avSize);
         stage.addView(avatar, new FrameLayout.LayoutParams(dp(avSize), dp(avSize), Gravity.CENTER));
-        // The photo can be put anywhere in its area from Settings, and the pulse rings go with it:
-        // one group, one offset, so they never drift apart on the call screen.
-        final int avPx = dp(avSize);
-        stage.addOnLayoutChangeListener((v, l, t, r, bo, ol, ot, or, ob) -> {
-            float maxX = Math.max(0, (r - l - avPx) / 2f), maxY = Math.max(0, (bo - t - avPx) / 2f);
-            float dx = CallDeck.photoFx(sp) * maxX, dy = CallDeck.photoFy(sp) * maxY;
-            avatar.setTranslationX(dx);
-            avatar.setTranslationY(dy);
-            pulse.setTranslationX(dx);
-            pulse.setTranslationY(dy);
-        });
+        // The photo and its pulse rings sit in the middle of the stage, always: there is no placement
+        // setting. The rings are laid out over the whole stage, so they stay centred on the picture.
+        CallDeck.clearPhotoPos(sp);   // drop a placement an older build stored
         col.addView(stage, new LinearLayout.LayoutParams(dp(Math.round(300 * ui)), dp(Math.round(280 * ui))));
 
         nameT = G.tv(this, "", Math.round(36 * ui), 0xFFFFFFFF);

@@ -39,16 +39,11 @@ public class CallScreenActivity extends Activity {
 
     private final List<String> order = new ArrayList<>();
     private final Set<String> off = new HashSet<>();
-    private boolean boxes = true, hideNumbers = false, expanded = false, selected = false, dirty = false;
-    private float fx = 0f, fy = 0f;
-    /** The photo, its selection ring and its pulse rings: one group, one offset. */
-    private final List<View> photoGroup = new ArrayList<>();
-    private float groupMaxX = 1f, groupMaxY = 1f;
+    private boolean boxes = true, hideNumbers = false, expanded = false, dirty = false;
     private String dragging;
     private int dragTarget = -1;
     private boolean queued;
 
-    private View ring, hint;
     private LinearLayout btnCard;
 
     private int dp(float v) { return G.dp(this, v); }
@@ -103,8 +98,7 @@ public class CallScreenActivity extends Activity {
         }
         boxes = CallDeck.boxes(sp);
         hideNumbers = sp.getBoolean("hideNumbers", false);
-        fx = CallDeck.photoFx(sp);
-        fy = CallDeck.photoFy(sp);
+        CallDeck.clearPhotoPos(sp);   // the picture is centred now, so an old placement setting goes
     }
 
     /**
@@ -153,9 +147,8 @@ public class CallScreenActivity extends Activity {
         FrameLayout area = new FrameLayout(this);
         screen.addView(area, new LinearLayout.LayoutParams(-1, dp(176)));
 
-        photoGroup.clear();
-        // The two rings are the call screen's pulse, drawn still here so the preview shows the whole
-        // group moving: photo, selection box and rings travel together.
+        // The two rings are the call screen's pulse, drawn still around the picture, which sits in
+        // the middle: there is no placement setting any more.
         for (int i = 0; i < 2; i++) {
             int size = i == 0 ? dp(118) : outer;
             View r = new View(this);
@@ -165,7 +158,6 @@ public class CallScreenActivity extends Activity {
             g.setStroke(dp(2), i == 0 ? 0x2E5E8574 : 0x1F5E8574);
             r.setBackground(g);
             area.addView(r, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
-            photoGroup.add(r);
         }
 
         final TextView photo = G.tv(this, initials(Loc.t(CONTACT)), 22, 0xFFFFFFFF);
@@ -174,19 +166,6 @@ public class CallScreenActivity extends Activity {
         photo.setBackground(G.round(this, 38, T.accent(this)));
         photo.setTextColor(0xFFFFFFFF);
         area.addView(photo, new FrameLayout.LayoutParams(av, av, Gravity.CENTER));
-        photoGroup.add(photo);
-
-        ring = selectionRing();
-        area.addView(ring, new FrameLayout.LayoutParams(dp(92), dp(92), Gravity.CENTER));
-        ring.setVisibility(selected ? View.VISIBLE : View.GONE);
-        photoGroup.add(ring);
-
-        area.addOnLayoutChangeListener((v, l, t, r, bo, ol, ot, or, ob) -> {
-            groupMaxX = Math.max(0, (r - l - outer) / 2f);
-            groupMaxY = Math.max(0, (bo - t - outer) / 2f);
-            movePhoto(fx * groupMaxX, fy * groupMaxY);
-        });
-        dragPhoto(area, photo);
 
         TextView name = G.tv(this, Loc.t(CONTACT), 21, 0xFFFFFFFF);
         name.setTypeface(Loc.bold());
@@ -225,85 +204,7 @@ public class CallScreenActivity extends Activity {
         el.gravity = Gravity.CENTER_HORIZONTAL;
         screen.addView(end, el);
 
-        hint = G.tv(this, "Tap the photo to select it, then drag it anywhere. It snaps to the nearest spot.", 12, T.accent(this));
-        hint.setPadding(dp(4), dp(10), dp(4), 0);
-        hint.setVisibility(selected ? View.VISIBLE : View.GONE);
-        screen.addView(hint);
         return screen;
-    }
-
-    /** The dashed box and four corner handles that say the photo can be moved. */
-    private View selectionRing() {
-        FrameLayout sel = new FrameLayout(this);
-        GradientDrawable dash = new GradientDrawable();
-        dash.setColor(0x00000000);
-        dash.setStroke(dp(2), T.accent(this), dp(5), dp(4));
-        dash.setCornerRadius(dp(42));
-        sel.setBackground(dash);
-        for (int i = 0; i < 4; i++) {
-            View h = new View(this);
-            h.setBackground(G.round(this, 3, T.accent(this)));
-            FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(dp(9), dp(9));
-            hp.gravity = (i < 2 ? Gravity.TOP : Gravity.BOTTOM) | ((i % 2 == 0) ? Gravity.START : Gravity.END);
-            hp.setMargins(dp(-2), dp(-2), dp(-2), dp(-2));
-            sel.addView(h, hp);
-        }
-        return sel;
-    }
-
-    /** Moves the whole group by one offset, so the rings can never drift away from the photo. */
-    private void movePhoto(float dx, float dy) {
-        for (View v : photoGroup) {
-            v.setTranslationX(dx);
-            v.setTranslationY(dy);
-        }
-    }
-
-    /**
-     * Free drag inside the photo's area: no grid, no snapping. The offset is kept as a fraction of
-     * how far the group can travel, which is what the call screen reads, so wherever it is dropped
-     * is where it sits on a real call.
-     */
-    private void dragPhoto(FrameLayout area, TextView photo) {
-        photo.setOnTouchListener(new View.OnTouchListener() {
-            float downX, downY, startX, startY;
-            public boolean onTouch(View v, MotionEvent e) {
-                switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        downX = e.getRawX();
-                        downY = e.getRawY();
-                        startX = fx * groupMaxX;
-                        startY = fy * groupMaxY;
-                        if (!selected) {
-                            selected = true;
-                            ring.setVisibility(View.VISIBLE);
-                            hint.setVisibility(View.VISIBLE);
-                        }
-                        v.setPressed(true);
-                        return true;
-                    case MotionEvent.ACTION_MOVE: {
-                        float x = startX + (e.getRawX() - downX);
-                        float y = startY + (e.getRawY() - downY);
-                        x = Math.max(-groupMaxX, Math.min(groupMaxX, x));
-                        y = Math.max(-groupMaxY, Math.min(groupMaxY, y));
-                        movePhoto(x, y);
-                        return true;
-                    }
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL: {
-                        v.setPressed(false);
-                        float x = Math.max(-groupMaxX, Math.min(groupMaxX, startX + (e.getRawX() - downX)));
-                        float y = Math.max(-groupMaxY, Math.min(groupMaxY, startY + (e.getRawY() - downY)));
-                        fx = CallDeck.frac(x / groupMaxX);
-                        fy = CallDeck.frac(y / groupMaxY);
-                        dirty = true;
-                        movePhoto(fx * groupMaxX, fy * groupMaxY);
-                        return true;
-                    }
-                }
-                return false;
-            }
-        });
     }
 
     private String initials(String name) {
@@ -556,9 +457,8 @@ public class CallScreenActivity extends Activity {
                 .putString(CallDeck.KEY_OFF, CallDeck.join(new ArrayList<>(off)))
                 .putBoolean(CallDeck.KEY_BOXES, boxes)
                 .putBoolean("hideNumbers", hideNumbers)
-                .putFloat("photoFx", fx)
-                .putFloat("photoFy", fy)
                 .apply();
+        CallDeck.clearPhotoPos(sp);
         dirty = false;
         Toast.makeText(this, Loc.t("Saved"), Toast.LENGTH_SHORT).show();
         finish();
@@ -570,7 +470,6 @@ public class CallScreenActivity extends Activity {
         off.clear();
         boxes = true;
         hideNumbers = false;
-        fx = fy = 0f;
         dirty = true;
         refresh();
     }

@@ -77,21 +77,14 @@ public final class CallDeck {
     public static boolean boxes(SharedPreferences sp) { return sp.getBoolean(KEY_BOXES, true); }
 
     /**
-     * Where the photo sits, as a fraction of how far it can travel from the centre: -1 is one edge,
-     * 0 the middle, +1 the other. Free, not a grid, so it can be put anywhere inside its area.
-     * The old three-position setting is read as -1 / 0 / +1 so an upgrade keeps the picture where it was.
+     * The photo stays in the middle of the call screen, so the placement setting is gone. Anything an
+     * older build stored for it is erased here instead of being left behind to be read again later.
      */
-    public static float photoFx(SharedPreferences sp) {
-        if (sp.contains("photoFx")) return frac(sp.getFloat("photoFx", 0f));
-        return sp.getInt("photoGx", 1) - 1;
+    public static void clearPhotoPos(SharedPreferences sp) {
+        if (!sp.contains("photoFx") && !sp.contains("photoFy")
+                && !sp.contains("photoGx") && !sp.contains("photoGy")) return;
+        sp.edit().remove("photoFx").remove("photoFy").remove("photoGx").remove("photoGy").apply();
     }
-
-    public static float photoFy(SharedPreferences sp) {
-        if (sp.contains("photoFy")) return frac(sp.getFloat("photoFy", 0f));
-        return sp.getInt("photoGy", 1) - 1;
-    }
-
-    public static float frac(float v) { return v < -1f ? -1f : (v > 1f ? 1f : v); }
 
     /** The panel the buttons sit on. */
     public static LinearLayout panel(Context c, float ui) {
