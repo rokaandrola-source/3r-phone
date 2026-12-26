@@ -68,20 +68,20 @@ public final class Tour {
                 "Tap a filter or a day to narrow the list, and type in the box to search.", "Swipe a row right to call, left to message; a short swipe springs back.", "Read the small SIM chip beside the time: 1 or 2, incoming or outgoing.", "Tap a row to see the time, the length and the line, then call back."));
         STEPS.add(new Step(HOME, "tag:tour:gear", -1, "Settings",
                 "Tap the gear to open everything: the look, the language, the call screen and the extras.", "Tap the gold star for Top Supporters."));
-        STEPS.add(new Step(SETTINGS, "text:Appearance", -1, "The look",
+        STEPS.add(new Step(SETTINGS, "span:tour:sec:Appearance", -1, "The look",
                 "Pick the theme: Glass shows your wallpaper behind the cards, Dark covers it, Black and Calm are flat pages.", "Tap Display size and Text size to make everything bigger or smaller.", "Tap English, فصحى or مصري, and the app changes at once."));
         STEPS.add(new Step(SETTINGS, "text:Background", -1, "Background and accent",
                 "Pick one of the four backgrounds, or My photo, to change the call screen behind you.", "Tap Choose my own background photo and pick a picture from your phone.", "Drag the blur slider until the picture is soft behind the buttons.", "Tap a colour to change the accent everywhere."));
-        STEPS.add(new Step(SETTINGS, "text:Incoming calls & capsule", -1, "The call screen switches",
-                "Turn the contact photo on or off for incoming and outgoing calls.", "Turn Blur the photo on to soften the picture behind the name.", "Leave Vibrate when the call connects on for one short buzz at the answer.", "Leave Turn screen off at your ear on, and the screen sleeps during a call."));
-        STEPS.add(new Step(SETTINGS, "text:Incoming calls & capsule", -1, "When a call arrives",
-                "Choose Auto, Pop-up or Full screen for how the call appears.", "Pick Right or Left to put the floating answer buttons under your thumb, and hold to drag them.", "Turn the floating circle on: drag it anywhere in a call and tap it to come back.", "Allow the Do Not Disturb access so a second call rings out loud on a silent phone."));
-        STEPS.add(new Step(SETTINGS, "text:Dialing", -1, "Dialing",
-                "Choose the tab the app opens on, and what tapping a person does.", "Choose what a right swipe does: call or message.", "Leave Merge repeated numbers on to fold a day's calls into one line.", "Turn Ask which SIM on to pick the line before each new call.", "Assign a favourite: hold a key from 1 to 9 on the keypad."));
-        STEPS.add(new Step(SETTINGS, "text:Call", -1, "The call itself",
-                "Tap Call screen to choose the buttons, their order and the layout.", "Turn Hide phone numbers on to keep the number off the call screen and the log.", "Turn Show the SIM on every call off if you do not want the chip in the log."));
-        STEPS.add(new Step(SETTINGS, "text:App", -1, "The app and support",
-                "Tap Default Phone app to make 3R Phone the phone app of your device.", "Turn Send anonymous usage count off to stop the anonymous count.", "Tap Tour the app again whenever you want this walk-through back.", "Tap Suggestion or complaint to write to the developer.", "Tap Top Supporters to see who backs the app, and Copy to take the number.", "Tap Check for updates to look for a new version now."));
+        STEPS.add(new Step(SETTINGS, "span:tour:sec:Call screen", -1, "The call screen switches",
+                "Turn «Contact photo on incoming calls» or the outgoing photo on or off.", "Turn «Blur the photo» on to soften the picture behind the name.", "Leave «Vibrate when the call connects» on for one short buzz at the answer.", "Leave «Turn screen off at your ear» on, and the screen sleeps during a call."));
+        STEPS.add(new Step(SETTINGS, "span:tour:sec:Incoming calls & capsule", -1, "When a call arrives",
+                "Choose «Auto», «Pop-up» or «Full screen» in «Incoming call style».", "Pick «Right» or «Left» in «Floating answer buttons» to put them under your thumb, and hold to drag them.", "Turn «Floating call bubble» on: drag it anywhere in a call and tap it to come back.", "Turn on «Let the ringer work when someone calls twice» so a second call rings out loud on a silent phone."));
+        STEPS.add(new Step(SETTINGS, "span:tour:sec:Dialing", -1, "Dialing",
+                "Choose the tab the app opens on, and what tapping a person does.", "Choose what a right swipe does: call or message.", "Leave Merge repeated numbers on to fold a day's calls into one line.", "Turn Ask which SIM on to pick the line before each new call."));
+        STEPS.add(new Step(SETTINGS, "span:tour:sec:Call", -1, "The call itself",
+                "Tap «Call screen customisation» to choose the buttons, their order and the layout.", "Turn Hide phone numbers on to keep the number off the call screen and the log.", "Turn Show the SIM on every call off if you do not want the chip in the log."));
+        STEPS.add(new Step(SETTINGS, "span:tour:sec:App", -1, "The app and support",
+                "Tap Default Phone app to make 3R Phone the phone app of your device.", "Turn Send anonymous usage count off to stop the anonymous count.", "Tap Tour the app again whenever you want this walk-through back.", "Tap Suggestion or complaint to write to the developer."));
         STEPS.add(new Step(RELATIONS, "firstcard", -1, "Relations and effects",
                 "Pick a relation, tap a colour, an effect and a frame, then tap Save.", "Set who is who from the person's profile: open it and tap Relation."));
         STEPS.add(new Step(CALLSCREEN, "first", -1, "The call screen, your way",
@@ -89,8 +89,8 @@ public final class Tour {
         STEPS.add(new Step(SUPPORTERS, "screen", -1, "Supporting the app",
                 "Your support puts your name in front of everyone who has the app.",
                 "See who backs the app: first name and amount.", "Tap Copy next to InstaPay or Vodafone Cash, then send from your bank app."));
-        STEPS.add(new Step(FEEDBACK, "firstcard", -1, "Suggestion or complaint",
-                "Pick Suggestion, Complaint or Question, and write up to 1000 characters.", "Add your number only if you want a reply.", "Tap Add a picture to pick one from your phone, then tap Send.", "Read the confirmation: it says what happens next."));
+        STEPS.add(new Step(FEEDBACK, "screen", -1, "Suggestion or complaint",
+                "Pick Suggestion, Complaint or Question, and write up to 1000 characters.", "Add your number only if you want a reply.", "Tap «Add a picture» to pick one from your phone, then tap Send.", "Read the confirmation: it says what happens next."));
         STEPS.add(new Step(ABOUT, "screen", -1, "About and updates",
                 "Tap Call, WhatsApp, Copy or Share to reach the developer or pass the app on.", "Tap Check for updates to get the newest version."));
         STEPS.add(new Step(PICTURES, "", -1, "What a real call adds",
@@ -178,16 +178,26 @@ public final class Tour {
 
     /** Brings the element into view on a long page before it is lit up. */
     private static void scrollIntoView(Activity a, View v) {
-        View cur = v;
-        while (cur != null && !(cur instanceof ScrollView)) cur = cur.getParent() instanceof View ? (View) cur.getParent() : null;
-        if (cur == null) return;
-        ScrollView sv = (ScrollView) cur;
+        ScrollView sv = scrollParent(v);
+        if (sv == null || sv.getHeight() <= 0 || sv.getChildCount() == 0) return;
         Rect r = rectIn(v, sv);
-        // A section taller than half the page is brought to the top, so the card below it cannot
-        // cover the very rows the step is talking about.
-        int third = Math.max(G.dp(a, 56), (int) (sv.getHeight() * 0.16f));
-        int want = Math.max(0, r.top - third);
-        if (Math.abs(sv.getScrollY() - want) > G.dp(a, 6)) sv.scrollTo(0, want);
+        // The element is brought to the top of the page, a little below the edge, so the card at the
+        // bottom never sits on the rows the step is talking about.
+        int top = Math.max(G.dp(a, 56), (int) (sv.getHeight() * 0.10f));
+        int want = Math.max(0, r.top - top);
+        int max = Math.max(0, sv.getChildAt(0).getHeight() - sv.getHeight());
+        want = Math.min(want, max);
+        if (Math.abs(sv.getScrollY() - want) > G.dp(a, 4)) sv.scrollTo(0, want);
+    }
+
+    /** The scroll view a view lives in, or null when the page does not scroll. */
+    private static ScrollView scrollParent(View v) {
+        View cur = v;
+        while (cur != null) {
+            if (cur instanceof ScrollView) return (ScrollView) cur;
+            cur = cur.getParent() instanceof View ? (View) cur.getParent() : null;
+        }
+        return null;
     }
 
     private static void next(Activity a, int i) {
@@ -235,6 +245,7 @@ public final class Tour {
     static View target(Activity a, Step s) {
         if (s.target == null || s.target.isEmpty()) return null;
         View decor = a.getWindow().getDecorView();
+        if (s.target.startsWith("span:")) return byTag(decor, s.target.substring(5));
         if (s.target.startsWith("tag:")) return byTag(decor, s.target.substring(4));
         if ("first".equals(s.target)) return firstPreview(a);
         if ("firstrow".equals(s.target)) return byType(decor, SwipeRow.class);
@@ -310,14 +321,33 @@ public final class Tour {
         return null;
     }
 
+    /**
+     * The block a step lights up: the element, the section card under a heading when the step is a
+     * whole section, and a little air around it. One definition, so the scroll, the card placement
+     * and the hole in the dim all agree on where the thing is.
+     */
+    static Rect litRect(Activity a, int index, View t, View origin) {
+        int pad = G.dp(a, 6);
+        if (t == a.getWindow().getDecorView() || t.getClass().getSimpleName().equals("DecorView")) {
+            return new Rect(G.dp(a, 12), G.dp(a, 12), origin.getWidth() - G.dp(a, 12), origin.getHeight() - G.dp(a, 12));
+        }
+        Rect r = rectIn(t, origin);
+        if (STEPS.get(index).target.startsWith("span:") && t.getParent() instanceof ViewGroup) {
+            ViewGroup parent = (ViewGroup) t.getParent();
+            int at = parent.indexOfChild(t);
+            if (at + 1 < parent.getChildCount()) r.union(rectIn(parent.getChildAt(at + 1), origin));
+        }
+        return new Rect(r.left - pad, r.top - pad, r.right + pad, r.bottom + pad);
+    }
+
     static Rect rectIn(View v, View root) {
         int x = 0, y = 0;
         View cur = v;
-        while (cur != null) {
+        // The root's own offset is not part of the answer: the rect is relative to the root's corner.
+        while (cur != null && cur != root) {
             x += cur.getLeft() - cur.getScrollX();
             y += cur.getTop() - cur.getScrollY();
-            if (cur == root || !(cur.getParent() instanceof View)) break;
-            cur = (View) cur.getParent();
+            cur = cur.getParent() instanceof View ? (View) cur.getParent() : null;
         }
         return new Rect(x, y, x + v.getWidth(), y + v.getHeight());
     }
@@ -330,7 +360,6 @@ public final class Tour {
         private final View card;
         private final Rect target = new Rect();
         private boolean hasTarget;
-        private boolean scrolled;
         private int tries;
         private View lit;
 
@@ -343,19 +372,13 @@ public final class Tour {
             spot.setSource(() -> {
                 View t = target((Activity) getContext(), STEPS.get(stepIndex));
                 if (t == null || t.getWidth() == 0) return null;
-                int pad = G.dp(getContext(), 6);
-                if (t == this.getRootView() || t.getClass().getSimpleName().equals("DecorView") || t instanceof android.widget.FrameLayout && t.getParent() == null) {
-                    return new Rect(G.dp(getContext(), 12), G.dp(getContext(), 12),
-                            getWidth() - G.dp(getContext(), 12), getHeight() - G.dp(getContext(), 12));
-                }
-                Rect r = rectIn(t, this);
-                return new Rect(r.left - pad, r.top - pad, r.right + pad, r.bottom + pad);
+                return litRect((Activity) getContext(), stepIndex, t, this);
             });
             addView(spot, new LayoutParams(-1, -1));
             card = card(a, index, s, next, skip);
             LayoutParams clp = new LayoutParams(-1, -2);
             clp.gravity = Gravity.BOTTOM;
-            clp.setMargins(G.dp(a, 16), 0, G.dp(a, 16), G.dp(a, 26));
+            clp.setMargins(G.dp(a, 16), 0, G.dp(a, 16), G.dp(a, 20));
             addView(card, clp);
         }
 
@@ -372,15 +395,16 @@ public final class Tour {
                 tries++;
                 postDelayed(this::requestLayout, 60);
             }
-            if (targetView != null && targetView.getWidth() > 0 && !scrolled) {
-                scrolled = true;
-                scrollIntoView(a, targetView);
+            // The page may still be laying itself out on the first pass, so the scroll is tried
+            // again on every pass until it lands: a scroll taken before the page has a height is
+            // clamped back to the top, and a one-shot attempt would leave the element off-screen.
+            if (targetView != null && targetView.getWidth() > 0) {
+                placeSection(a, targetView, i);
                 post(this::invalidate);
             }
             hasTarget = false;
             if (targetView != null && targetView.getWidth() > 0) {
-                Rect rr = rectIn(targetView, this);
-                target.set(rr.left - G.dp(a, 6), rr.top - G.dp(a, 6), rr.right + G.dp(a, 6), rr.bottom + G.dp(a, 6));
+                target.set(litRect(a, i, targetView, this));
                 hasTarget = true;
                 // A card that would cover the lit element goes above it instead.
                 boolean tallTarget = target.height() > getHeight() * 0.45f;
@@ -392,6 +416,25 @@ public final class Tour {
                 }
             }
             spot.invalidate();
+        }
+
+        /** Nudges the page up until the bottom of the lit element clears the card. */
+        private void placeSection(Activity a, View t, int index) {
+            ScrollView sv = scrollParent(t);
+            if (sv == null || sv.getHeight() <= 0 || sv.getChildCount() == 0) return;
+            Rect rc = litRect(a, index, t, sv);          // in the page's own coordinates
+            int margin = G.dp(a, 8);
+            int svTop = rectIn(sv, this).top;
+            int cardTop = card.getHeight() == 0 ? getHeight() : card.getTop() - G.dp(a, 10);
+            int want = Math.max(0, rc.top - margin);
+            int bottomAt = svTop + margin + rc.height();
+            // A block that fits above the card is lifted until its last row clears the card. A block
+            // taller than that space keeps its top on the page: the rows the card covers are read
+            // after the tour, never the heading.
+            if (rc.height() <= cardTop - svTop && bottomAt > cardTop) want += bottomAt - cardTop;
+            int max = Math.max(0, sv.getChildAt(0).getHeight() - sv.getHeight());
+            want = Math.min(want, max);
+            if (Math.abs(sv.getScrollY() - want) > G.dp(a, 4)) sv.scrollTo(0, want);
         }
 
         /** The element the card is pointing at, for the tests. */
@@ -464,7 +507,7 @@ public final class Tour {
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(G.round(a, 26, 0xFFFFFFFF));
-        card.setPadding(20 * dp, 18 * dp, 20 * dp, 16 * dp);
+        card.setPadding(20 * dp, 14 * dp, 20 * dp, 12 * dp);
 
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -485,7 +528,7 @@ public final class Tour {
         // Arabic first, then the English under it: he reads both, and the app he uses is in English.
         TextView t = G.tv(a, Loc.isAr() ? Loc.t(s.title) : Loc.ar(s.title), 19, 0xFF11150F);
         t.setTypeface(Loc.bold());
-        t.setPadding(0, 8 * dp, 0, 0);
+        t.setPadding(0, 6 * dp, 0, 0);
         card.addView(t);
         if (!Loc.isAr()) {
             TextView te = G.tv(a, s.title, 14, 0x66000000);
@@ -498,7 +541,7 @@ public final class Tour {
         for (int i = 0; i < s.points.length; i++) {
             LinearLayout line = new LinearLayout(a);
             line.setGravity(Gravity.TOP);
-            line.setPadding(0, 7 * dp, 0, 0);
+            line.setPadding(0, 5 * dp, 0, 0);
 
             TextView num = G.tv(a, String.valueOf(i + 1), 11, 0xFFFFFFFF);
             num.setTypeface(Loc.bold());
@@ -511,7 +554,7 @@ public final class Tour {
             texts.setPadding(8 * dp, 0, 0, 0);
             TextView p = G.tv(a, Loc.isAr() ? Loc.t(s.points[i]) : Loc.ar(s.points[i]), 13, 0x99000000);
             p.setTypeface(Loc.regular());
-            p.setLineSpacing(3 * dp, 1f);
+            p.setLineSpacing(2 * dp, 1f);
             texts.addView(p);
             if (!Loc.isAr()) {
                 TextView pe = G.tv(a, s.points[i], 11, 0x80000000);
@@ -526,11 +569,11 @@ public final class Tour {
 
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, 16 * dp, 0, 0);
+        row.setPadding(0, 12 * dp, 0, 0);
         TextView sk = G.tv(a, Loc.t("Skip"), 15, 0x99000000);
         sk.setTypeface(Loc.bold());
         sk.setGravity(Gravity.CENTER);
-        sk.setPadding(18 * dp, 13 * dp, 18 * dp, 13 * dp);
+        sk.setPadding(18 * dp, 11 * dp, 18 * dp, 11 * dp);
         sk.setBackground(G.round(a, 18, 0x0F000000));
         sk.setTag("tour:skip");
         sk.setOnClickListener(v -> skip.run());
@@ -539,7 +582,7 @@ public final class Tour {
         TextView nx = G.tv(a, Loc.t(last ? "Done" : "Next"), 15, 0xFFFFFFFF);
         nx.setTypeface(Loc.bold());
         nx.setGravity(Gravity.CENTER);
-        nx.setPadding(18 * dp, 13 * dp, 18 * dp, 13 * dp);
+        nx.setPadding(18 * dp, 11 * dp, 18 * dp, 11 * dp);
         nx.setBackground(G.round(a, 18, T.accent(a)));
         nx.setTag("tour:next");
         nx.setOnClickListener(v -> next.run());

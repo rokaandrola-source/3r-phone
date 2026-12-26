@@ -79,11 +79,18 @@ public class PhoneSettingsActivity extends Activity {
 
     @Override protected void onPause() { Tour.detach(this); super.onPause(); }
 
+    /** A section heading the tour can find by name, without matching the rendered text. */
+    private View sec(String label) {
+        View v = T.section(this, com.r3.common.Loc.t(label));
+        v.setTag("tour:sec:" + label);
+        return v;
+    }
+
     private void build() {
         box.removeAllViews();
 
         // ---- Appearance ----
-        box.addView(T.section(this, com.r3.common.Loc.t("Appearance")));
+        box.addView(sec("Appearance"));
         LinearLayout ap = T.group(this);
         final android.content.SharedPreferences scalePrefs = getSharedPreferences("phone", 0);
         T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Display size"),
@@ -171,14 +178,14 @@ public class PhoneSettingsActivity extends Activity {
         box.addView(ap);
 
         // ---- Relations ----
-        box.addView(T.section(this, com.r3.common.Loc.t("People")));
+        box.addView(sec("People"));
         LinearLayout rg = T.group(this);
         T.add(this, rg, T.row(this, R.drawable.ic_heart, 0xFFFF4D8D, com.r3.common.Loc.t("Relations & effects"), com.r3.common.Loc.t("Hearts, frames, colours"),
                 () -> startActivity(new Intent(this, RelationsActivity.class))));
         box.addView(rg);
 
         // ---- Call screen ----
-        box.addView(T.section(this, com.r3.common.Loc.t("Call screen")));
+        box.addView(sec("Call screen"));
         LinearLayout cs = T.group(this);
         T.add(this, cs, T.switchRow(this, R.drawable.ic_person, 0xFF5E5CE6, com.r3.common.Loc.t("Contact photo on incoming calls"), "photoIn", true));
         T.add(this, cs, T.switchRow(this, R.drawable.ic_person, 0xFF5E5CE6, com.r3.common.Loc.t("Contact photo on outgoing calls"), "photoOut", true));
@@ -188,7 +195,7 @@ public class PhoneSettingsActivity extends Activity {
         box.addView(cs);
 
         // ---- Incoming calls ----
-        box.addView(T.section(this, com.r3.common.Loc.t("Incoming calls & capsule")));
+        box.addView(sec("Incoming calls & capsule"));
         LinearLayout ic = T.group(this);
         T.add(this, ic, T.segment(this, com.r3.common.Loc.t("Incoming call style"), new String[]{com.r3.common.Loc.t("Auto"), com.r3.common.Loc.t("Pop-up"), com.r3.common.Loc.t("Full screen")}, sp.getInt("inStyle", 0),
                 v -> sp.edit().putInt("inStyle", v).apply()));
@@ -215,11 +222,20 @@ public class PhoneSettingsActivity extends Activity {
                     .show();
         };
         T.add(this, ic, T.row(this, R.drawable.ic_info, 0xFF5E5CE6, com.r3.common.Loc.t("Display over other apps"), canDraw ? com.r3.common.Loc.t("Allowed") : com.r3.common.Loc.t("Allow"), askOverlay));
+        // The ringer can only come back on a silent phone with this access, so it is asked for plainly,
+        // right beside the other incoming-call switches it belongs to.
+        if (!Silence.allowed(this)) {
+            T.add(this, ic, T.row(this, R.drawable.ic_moon, 0xFF5E5CE6,
+                    com.r3.common.Loc.t("Let the ringer work when someone calls twice"),
+                    com.r3.common.Loc.t("Allow"), () -> Silence.ask(this)));
+            T.add(this, ic, T.row(this, R.drawable.ic_info, 0xFF8E8E93,
+                    com.r3.common.Loc.t("Without this access 3R Phone cannot bring the ringer back on a silent phone."), "", () -> {}));
+        }
         box.addView(ic);
 
 
         // ---- Dialing ----
-        box.addView(T.section(this, com.r3.common.Loc.t("Dialing")));
+        box.addView(sec("Dialing"));
         LinearLayout dl = T.group(this);
         T.add(this, dl, T.segment(this, com.r3.common.Loc.t("Open the app on"), new String[]{com.r3.common.Loc.t("Recents"), com.r3.common.Loc.t("Keypad"), com.r3.common.Loc.t("Contacts")}, sp.getInt("startTab", 0),
                 v -> sp.edit().putInt("startTab", v).apply()));
@@ -236,7 +252,7 @@ public class PhoneSettingsActivity extends Activity {
         // ---- Call screen ----
         // Everything the call screen shows: the buttons and their order, the frame, the photo and
         // the number. The page carries its own live preview, so what you set is what you see.
-        box.addView(T.section(this, com.r3.common.Loc.t("Call")));
+        box.addView(sec("Call"));
         LinearLayout cg = T.group(this);
         T.add(this, cg, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Call screen"),
                 com.r3.common.Loc.t("Buttons, order and the photo"), () -> startActivity(new Intent(this, CallScreenActivity.class))));
@@ -244,7 +260,7 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, cg, T.switchRow(this, R.drawable.ic_sim, 0xFF0A84FF, com.r3.common.Loc.t("Show the SIM on every call"), "simBadge", true));
         box.addView(cg);
         // ---- App ----
-        box.addView(T.section(this, com.r3.common.Loc.t("App")));
+        box.addView(sec("App"));
         LinearLayout ag = T.group(this);
         boolean def = isDefault();
         Runnable ask = def ? null : new Runnable() { @Override public void run() { askDefault(); } };
@@ -263,25 +279,14 @@ public class PhoneSettingsActivity extends Activity {
         box.addView(ag);
 
         // ---- Support ----
-        box.addView(T.section(this, com.r3.common.Loc.t("Support the Developer")));
+        box.addView(sec("Support the Developer"));
         LinearLayout sg = T.group(this);
         T.add(this, sg, T.row(this, R.drawable.ic_heart, 0xFFFF4D8D, com.r3.common.Loc.t("Support the Developer"), com.r3.common.Loc.t("Keep the app free"),
                 () -> SupportUi.showSupport(this)));
         T.add(this, sg, T.row(this, R.drawable.ic_star, 0xFFFFB300, com.r3.common.Loc.t("Top Supporters"), com.r3.common.Loc.t("The people keeping it going"),
                 () -> SupportUi.showSupporters(this)));
         box.addView(sg);
-        // The ringer can only come back on a silent phone with this access, so it is asked for plainly.
-        if (!Silence.allowed(this)) {
-            box.addView(T.section(this, com.r3.common.Loc.t("Do Not Disturb access")));
-            LinearLayout dn = T.group(this);
-            T.add(this, dn, T.row(this, R.drawable.ic_moon, 0xFF5E5CE6,
-                    com.r3.common.Loc.t("Let the ringer work when someone calls twice"),
-                    com.r3.common.Loc.t("Allow"), () -> Silence.ask(this)));
-            T.add(this, dn, T.row(this, R.drawable.ic_info, 0xFF8E8E93,
-                    com.r3.common.Loc.t("Without this access 3R Phone cannot bring the ringer back on a silent phone."), "", () -> {}));
-            box.addView(dn);
-        }
-        box.addView(T.section(this, com.r3.common.Loc.t("About")));
+        box.addView(sec("About"));
         LinearLayout ab = T.group(this);
         T.add(this, ab, T.row(this, R.drawable.ic_info, 0xFF0A84FF, com.r3.common.Loc.t("About & developer"), "", () -> startActivity(new Intent(this, AboutActivity.class))));
         if (!BuildConfig.STORE_BUILD)   // the store version updates through the store only
