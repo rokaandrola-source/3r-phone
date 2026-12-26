@@ -187,6 +187,31 @@ public class ScreenShots {
     }
 
 
+    /**
+     * A ringing call with the floating answer buttons on the right: the real incoming-call screen,
+     * and the real floating column the app puts over it. The buttons live in their own window over
+     * whatever is on screen, so the two are drawn together the way the phone shows them.
+     */
+    @Test public void incomingThumbRight() throws Exception {
+        RuntimeEnvironment.setQualifiers(Q); arabic();
+        Call call = mock(Call.class);
+        Call.Details d = mock(Call.Details.class);
+        when(call.getState()).thenReturn(Call.STATE_RINGING);
+        when(call.getDetails()).thenReturn(d);
+        when(d.getHandle()).thenReturn(Uri.fromParts("tel", "01015599581", null));
+        when(d.getCallDirection()).thenReturn(Call.Details.DIRECTION_INCOMING);
+        GlassInCallService.current = call;
+        GlassInCallService.calls.clear();
+        GlassInCallService.calls.add(call);
+        ActivityController<InCallActivity> c = Robolectric.buildActivity(InCallActivity.class).setup();
+        InCallActivity a = c.get();
+        View decor = a.getWindow().getDecorView();
+        lay(a, decor);
+        a.getSharedPreferences("phone", 0).edit().putInt("thumb", 1).apply();
+        CallOverlay.showThumb(a, call);
+        composite(a, decor, (View) overlayField("thumb"), -1, -1, "16-incoming-thumb-right", false);
+    }
+
     /** The floating UI that shows over other apps: the incoming pop-up card and the floating buttons. */
     private void overlay() {
         try { RuntimeEnvironment.setQualifiers(Q); arabic();
