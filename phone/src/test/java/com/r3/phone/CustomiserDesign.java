@@ -27,7 +27,8 @@ import java.io.FileOutputStream;
 
 /**
  * Design stills for the in-call customiser. Nothing here is wired to the app: these are pictures of
- * a proposed page, drawn with the app's own fonts and colours so they can be judged as design.
+ * a proposed page, drawn with the app's own fonts, colours and call-screen icon assets so they can
+ * be judged as design.
  */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -91,11 +92,27 @@ public class CustomiserDesign {
         return f;
     }
 
-    private LinearLayout switchRow(String label, boolean on) {
+    /** The grip that says a row can be dragged to a new place in the deck. */
+    private View grip() {
+        LinearLayout g = new LinearLayout(a);
+        g.setOrientation(LinearLayout.VERTICAL);
+        g.setPadding(0, 0, dp(12), 0);
+        for (int i = 0; i < 3; i++) {
+            View line = new View(a);
+            line.setBackground(round(0xFFC9C9C3, 1));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(16), dp(2));
+            lp.topMargin = i == 0 ? 0 : dp(3);
+            g.addView(line, lp);
+        }
+        return g;
+    }
+
+    private LinearLayout switchRow(String label, boolean on, boolean draggable) {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(0, dp(9), 0, dp(9));
         r.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        if (draggable) r.addView(grip());
         r.addView(t(label, 15, INK, false));
         View gap = new View(a);
         r.addView(gap, new LinearLayout.LayoutParams(0, 1, 1f));
@@ -129,28 +146,32 @@ public class CustomiserDesign {
         return b;
     }
 
-    /** The real call-screen icon for a control, the same asset InCallActivity draws. */
+    /** The call-screen asset for each deck button, the same drawable InCallActivity uses. */
     private int iconFor(String label) {
         switch (label) {
             case "كتم": return R.drawable.ic_mic;
-            case "أرقام": return R.drawable.ic_dialpad;
-            case "سماعة": return R.drawable.ic_volume;
-            case "تعليق": return R.drawable.ic_pause;
+            case "السماعة": return R.drawable.ic_volume;
+            case "لوحة الأرقام": return R.drawable.ic_dialpad;
+            case "انتظار": return R.drawable.ic_pause;
+            case "دمج": return R.drawable.ic_people;
+            case "مكالمة جديدة": return R.drawable.ic_person_add;
+            case "ملاحظات": return R.drawable.ic_edit;
+            case "رسالة": return R.drawable.ic_sms;
             default: return R.drawable.ic_call_end;
         }
     }
 
     /**
-     * One call button, built exactly like InCallActivity.deckBtn: a 58dp badge with the app's own
-     * 26dp vector icon tinted through G.fg, and an 11sp label under it.
+     * One deck button, built like InCallActivity.deckBtn: a 58dp badge with the app's own 26dp
+     * vector icon tinted through G.fg, and an 11sp label under it.
      */
-    private LinearLayout cell(String label, boolean boxes, boolean fixed) {
+    private LinearLayout cell(String label, boolean boxes) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        Drawable bg = fixed ? G.red(a, 30) : boxes ? round(CARD, 30) : round(0x00000000, 30);
+        Drawable bg = boxes ? round(CARD, 30) : round(0x00000000, 30);
         FrameLayout badge = T.badge(a, iconFor(label), 58, 26, bg, 0xFFFFFFFF);
-        if (boxes && !fixed) {
+        if (boxes) {
             View ring = new View(a);
             GradientDrawable rg = new GradientDrawable();
             rg.setColor(0x00000000);
@@ -160,16 +181,42 @@ public class CustomiserDesign {
             badge.addView(ring, new FrameLayout.LayoutParams(dp(58), dp(58)));
         }
         c.addView(badge);
-        TextView l = t(label, 11, INK, false);
+        TextView l = t(label, 10, MUTED, false);
         l.setGravity(Gravity.CENTER);
-        l.setPadding(0, dp(5), 0, 0);
+        l.setMaxLines(2);
+        l.setPadding(dp(1), dp(5), dp(1), 0);
         c.addView(l);
         return c;
     }
 
     /**
-     * A stand-in call screen. {@code buttons} are the ones the user controls; end call is always
-     * there, drawn filled so it reads as fixed.
+     * One row of the deck: four slots wide. A full row spreads evenly; a short last row keeps the
+     * same button size and centres itself, so any count from 1 to 8 sits right.
+     */
+    private LinearLayout deckRow(String[] labels, int from, boolean boxes) {
+        LinearLayout r = new LinearLayout(a);
+        r.setPadding(0, dp(6), 0, dp(6));
+        int n = Math.min(4, labels.length - from);
+        if (n < 4) {
+            float side = (4 - n) / 2f;
+            View left = new View(a);
+            r.addView(left, new LinearLayout.LayoutParams(0, 1, side));
+        }
+        for (int k = 0; k < n; k++) {
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1f);
+            r.addView(cell(labels[from + k], boxes), cp);
+        }
+        if (n < 4) {
+            float side = (4 - n) / 2f;
+            View right = new View(a);
+            r.addView(right, new LinearLayout.LayoutParams(0, 1, side));
+        }
+        return r;
+    }
+
+    /**
+     * A stand-in call screen: photo, name, number, timer, the deck of buttons in rows of four, and
+     * end call fixed below it - the layout 1.0.9 draws.
      */
     private FrameLayout preview(int photoGravity, boolean boxes, String[] buttons, boolean selected,
                                 boolean showNumber) {
@@ -178,19 +225,19 @@ public class CustomiserDesign {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.setPadding(dp(12), dp(22), dp(12), dp(20));
+        col.setPadding(dp(12), dp(20), dp(12), dp(16));
 
         FrameLayout photoWrap = new FrameLayout(a);
-        photoWrap.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(104)));
+        photoWrap.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(96)));
         col.addView(photoWrap);
         View photo = new View(a);
-        photo.setBackground(round(0xFF9DBBAD, 40));
-        FrameLayout.LayoutParams ph = new FrameLayout.LayoutParams(dp(80), dp(80));
+        photo.setBackground(round(0xFF9DBBAD, 36));
+        FrameLayout.LayoutParams ph = new FrameLayout.LayoutParams(dp(72), dp(72));
         ph.gravity = photoGravity | Gravity.CENTER_VERTICAL;
         photoWrap.addView(photo, ph);
-        TextView ini = t("م ج", 24, 0xFFFFFFFF, true);
+        TextView ini = t("م ج", 22, 0xFFFFFFFF, true);
         ini.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(dp(80), dp(80));
+        FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(dp(72), dp(72));
         ip.gravity = ph.gravity;
         photoWrap.addView(ini, ip);
 
@@ -199,9 +246,9 @@ public class CustomiserDesign {
             GradientDrawable dash = new GradientDrawable();
             dash.setColor(0x00000000);
             dash.setStroke(dp(2), ACCENT, dp(5), dp(4));
-            dash.setCornerRadius(dp(44));
+            dash.setCornerRadius(dp(40));
             sel.setBackground(dash);
-            FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(dp(96), dp(96));
+            FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(dp(88), dp(88));
             sp.gravity = photoGravity | Gravity.CENTER_VERTICAL;
             photoWrap.addView(sel, sp);
             for (int i = 0; i < 4; i++) {
@@ -215,7 +262,7 @@ public class CustomiserDesign {
         }
 
         TextView name = t(CONTACT, 21, INK, true);
-        name.setPadding(0, dp(10), 0, 0);
+        name.setPadding(0, dp(8), 0, 0);
         name.setGravity(Gravity.CENTER);
         col.addView(name);
         if (showNumber) {
@@ -229,20 +276,21 @@ public class CustomiserDesign {
         sub.setPadding(0, dp(4), 0, 0);
         col.addView(sub);
 
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER);
-        row.setPadding(0, dp(18), 0, 0);
-        for (String b : buttons) {
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1f);
-            cp.leftMargin = dp(2); cp.rightMargin = dp(2);
-            row.addView(cell(b, boxes, false), cp);
-        }
-        View spacer = new View(a);
-        row.addView(spacer, new LinearLayout.LayoutParams(dp(10), 1));
-        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(0, -2, 1f);
-        ep.leftMargin = dp(2); ep.rightMargin = dp(2);
-        row.addView(cell("إنهاء", boxes, true), ep);
-        col.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout deck = new LinearLayout(a);
+        deck.setOrientation(LinearLayout.VERTICAL);
+        deck.setBackground(round(CARD, 34));
+        deck.setPadding(dp(8), dp(8), dp(8), dp(8));
+        for (int i = 0; i < buttons.length; i += 4) deck.addView(deckRow(buttons, i, boxes));
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, -2);
+        dl.topMargin = dp(14);
+        col.addView(deck, dl);
+
+        FrameLayout end = T.badge(a, R.drawable.ic_call_end, 66, 30, G.red(a, 33), 0xFFFFFFFF);
+        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(dp(66), dp(66));
+        el.topMargin = dp(14);
+        el.gravity = Gravity.CENTER_HORIZONTAL;
+        col.addView(end, el);
+
         f.addView(col, new FrameLayout.LayoutParams(-1, -2));
         return f;
     }
@@ -274,7 +322,7 @@ public class CustomiserDesign {
     private void save(View v, String name) throws Exception {
         int w = a.getResources().getDisplayMetrics().widthPixels;
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(dp(4000), View.MeasureSpec.AT_MOST));
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         v.layout(0, 0, w, Math.max(dp(320), v.getMeasuredHeight()));
         Bitmap b = Bitmap.createBitmap(w, Math.max(dp(320), v.getMeasuredHeight()), Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
@@ -295,10 +343,7 @@ public class CustomiserDesign {
         box.addView(section("الأزرار الظاهرة"));
         LinearLayout c1 = card();
         if (withSelectionNote) {
-            c1.addView(switchRow("تعليق", true));
-            c1.addView(switchRow("كتم", true));
-            c1.addView(switchRow("لوحة الأرقام", true));
-            c1.addView(switchRow("السماعة", true));
+            for (String b : ALL) c1.addView(switchRow(b, true, true));
             c1.addView(fixedRow("إنهاء المكالمة"));
         } else {
             LinearLayout entry = new LinearLayout(a);
@@ -307,7 +352,7 @@ public class CustomiserDesign {
             entry.addView(t("تعديل الأزرار", 15, INK, false));
             View g2 = new View(a);
             entry.addView(g2, new LinearLayout.LayoutParams(0, 1, 1f));
-            entry.addView(t("4 أزرار", 13, MUTED, false));
+            entry.addView(t("8 أزرار", 13, MUTED, false));
             c1.addView(entry);
             c1.addView(fixedRow("إنهاء المكالمة"));
         }
@@ -315,7 +360,7 @@ public class CustomiserDesign {
 
         box.addView(section("الشكل"));
         LinearLayout c2 = card();
-        c2.addView(switchRow("إطار حول الأزرار", true));
+        c2.addView(switchRow("إطار حول الأزرار", true, false));
         if (withSelectionNote) {
             LinearLayout note = new LinearLayout(a);
             note.setGravity(Gravity.CENTER_VERTICAL);
@@ -337,8 +382,13 @@ public class CustomiserDesign {
         return box;
     }
 
-    private static final String[] ALL = {"كتم", "أرقام", "سماعة", "تعليق"};
-    private static final String[] SHORT = {"تعليق"};
+    /** The eight buttons the app puts on the call screen, in its own order and Arabic labels. */
+    private static final String[] ALL = {"كتم", "السماعة", "لوحة الأرقام", "انتظار",
+            "دمج", "مكالمة جديدة", "ملاحظات", "رسالة"};
+    private static final String[] SIX = {"كتم", "السماعة", "لوحة الأرقام", "انتظار",
+            "ملاحظات", "رسالة"};
+    private static final String[] FOUR = {"كتم", "السماعة", "لوحة الأرقام", "انتظار"};
+    private static final String[] TWO = {"كتم", "انتظار"};
 
     @Test public void pageDefault() throws Exception {
         start();
@@ -365,29 +415,48 @@ public class CustomiserDesign {
         root.setPadding(dp(16), dp(14), dp(16), dp(16));
         root.addView(t("الأزرار الظاهرة", 20, INK, true));
 
-        root.addView(section("مجموعة قصيرة — تعليق فقط"));
-        LinearLayout shortCard = card();
-        shortCard.addView(switchRow("تعليق", true));
-        shortCard.addView(switchRow("كتم", false));
-        shortCard.addView(switchRow("لوحة الأرقام", false));
-        shortCard.addView(switchRow("السماعة", false));
-        shortCard.addView(fixedRow("إنهاء المكالمة"));
-        root.addView(shortCard);
+        root.addView(section("الكل ظاهر — 8 أزرار"));
+        LinearLayout full = card();
+        for (String b : ALL) full.addView(switchRow(b, true, true));
+        full.addView(fixedRow("إنهاء المكالمة"));
+        root.addView(full);
 
-        root.addView(section("مجموعة كاملة"));
-        LinearLayout fullCard = card();
-        fullCard.addView(switchRow("تعليق", true));
-        fullCard.addView(switchRow("كتم", true));
-        fullCard.addView(switchRow("لوحة الأرقام", true));
-        fullCard.addView(switchRow("السماعة", true));
-        fullCard.addView(fixedRow("إنهاء المكالمة"));
-        root.addView(fullCard);
+        root.addView(section("بعد إخفاء مكالمة جديدة ودمج"));
+        LinearLayout some = card();
+        some.addView(switchRow("كتم", true, true));
+        some.addView(switchRow("السماعة", true, true));
+        some.addView(switchRow("لوحة الأرقام", true, true));
+        some.addView(switchRow("انتظار", true, true));
+        some.addView(switchRow("دمج", false, true));
+        some.addView(switchRow("مكالمة جديدة", false, true));
+        some.addView(switchRow("ملاحظات", true, true));
+        some.addView(switchRow("رسالة", true, true));
+        some.addView(fixedRow("إنهاء المكالمة"));
+        root.addView(some);
 
         LinearLayout note = new LinearLayout(a);
-        note.setPadding(dp(6), dp(14), dp(6), 0);
-        note.addView(t("إنهاء المكالمة ثابت في كل الحالات — الأربعة اللي فوق بس اللي بيتحكموا فيه.", 12, MUTED, false));
+        note.setPadding(dp(6), dp(12), dp(6), 0);
+        note.addView(t("الترتيب بالسحب من المقبض، وأي زر يتقفل يختفي والشاشة بتترتب لوحدها. الأحمر ثابت ومش بيتشال.", 12, MUTED, false));
         root.addView(note);
         save(root, "design-3-buttons.png");
+    }
+
+    @Test public void countAdapts() throws Exception {
+        start();
+        LinearLayout root = new LinearLayout(a);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(BG);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setPadding(dp(16), dp(14), dp(16), dp(16));
+        root.addView(t("العدد حر — الشاشة بتترتب لوحدها", 20, INK, true));
+
+        root.addView(section("زرارين — صف واحد"));
+        root.addView(preview(Gravity.CENTER_HORIZONTAL, true, TWO, false, true), new LinearLayout.LayoutParams(-1, -2));
+        root.addView(section("٤ أزرار — صف واحد"));
+        root.addView(preview(Gravity.CENTER_HORIZONTAL, true, FOUR, false, true), new LinearLayout.LayoutParams(-1, -2));
+        root.addView(section("٦ أزرار — صفين، والتاني متوسّط"));
+        root.addView(preview(Gravity.CENTER_HORIZONTAL, true, SIX, false, true), new LinearLayout.LayoutParams(-1, -2));
+        save(root, "design-6-count.png");
     }
 
     @Test public void boxesOnAndOff() throws Exception {
@@ -400,9 +469,9 @@ public class CustomiserDesign {
         root.addView(t("إطار أو بدون إطار", 20, INK, true));
 
         root.addView(section("بدون إطار — أيقونات بس"));
-        root.addView(preview(Gravity.CENTER_HORIZONTAL, false, ALL, false, true));
+        root.addView(preview(Gravity.CENTER_HORIZONTAL, false, ALL, false, true), new LinearLayout.LayoutParams(-1, -2));
         root.addView(section("بإطار"));
-        root.addView(preview(Gravity.CENTER_HORIZONTAL, true, ALL, false, true));
+        root.addView(preview(Gravity.CENTER_HORIZONTAL, true, ALL, false, true), new LinearLayout.LayoutParams(-1, -2));
         save(root, "design-4-boxes.png");
     }
 
@@ -416,9 +485,9 @@ public class CustomiserDesign {
         root.addView(t("إخفاء الأرقام في شاشة المكالمة", 20, INK, true));
 
         root.addView(section("إخفاء الأرقام مقفول — الرقم ظاهر"));
-        root.addView(preview(Gravity.CENTER_HORIZONTAL, true, ALL, false, true));
+        root.addView(preview(Gravity.CENTER_HORIZONTAL, true, ALL, false, true), new LinearLayout.LayoutParams(-1, -2));
         root.addView(section("إخفاء الأرقام شغّال — الاسم والصورة بس"));
-        root.addView(preview(Gravity.CENTER_HORIZONTAL, true, ALL, false, false));
+        root.addView(preview(Gravity.CENTER_HORIZONTAL, true, ALL, false, false), new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout note = new LinearLayout(a);
         note.setPadding(dp(6), dp(14), dp(6), 0);
