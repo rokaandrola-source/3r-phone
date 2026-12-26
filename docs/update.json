@@ -1,9 +1,9 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0.0",
-  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.0-official/3R_Phone.apk",
-  "size": 6633514,
-  "notes": "First official release: the call-screen customiser (which buttons show, their order, one or two rows, the frame, hide the numbers), one SIM for the whole auto redial, and a cleaner call screen.",
-  "sha256": "024eccc911cf74a1a131f525ba9fcf92f969f3509303f1cdb9f088feae803f2d",
+  "versionCode": 10,
+  "versionName": "1.0.9",
+  "apkUrl": "https://github.com/rokaandrola-source/3r-phone/releases/download/v1.0.9-official/3R_Phone.apk",
+  "size": 6667018,
+  "notes": "الجديد في 1.0.9: شريط جهات الاتصال بقى هو اللي بيطلب الإذن، وبيختفي أول ما توافق · سجل المكالمات بيقول كل مكالمة طلعت من أنهي شريحة · مفتاح يخفي الأرقام من شاشة المكالمة ومن السجل · سطر الحقوق بقى 2026.",
+  "sha256": "b1d923f216e2239e5d4ee6098687cad0769607a6834fb29806746bc4ce00964e",
   "mandatory": false
 }
