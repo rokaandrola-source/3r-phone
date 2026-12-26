@@ -143,7 +143,7 @@ public class TourPicturesActivity extends Activity {
         next.setPadding(dp(18), dp(13), dp(18), dp(13));
         next.setBackground(G.round(this, 18, T.accent(this)));
         next.setOnClickListener(v -> {
-            if (last) { Tour.finish(this); finish(); return; }
+            if (last) { Tour.endTour(this); return; }
             index++;
             show();
         });

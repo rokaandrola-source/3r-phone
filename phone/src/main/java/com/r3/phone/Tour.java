@@ -68,29 +68,30 @@ public final class Tour {
                 "Tap a filter or a day to narrow the list, and type in the box to search.", "Swipe a row right to call, left to message; a short swipe springs back.", "Read the small SIM chip beside the time: 1 or 2, incoming or outgoing.", "Tap a row to see the time, the length and the line, then call back."));
         STEPS.add(new Step(HOME, "tag:tour:gear", -1, "Settings",
                 "Tap the gear to open everything: the look, the language, the call screen and the extras.", "Tap the gold star for Top Supporters."));
-        STEPS.add(new Step(SETTINGS, "groupof:Appearance", -1, "The look",
+        STEPS.add(new Step(SETTINGS, "text:Appearance", -1, "The look",
                 "Pick the theme: Glass shows your wallpaper behind the cards, Dark covers it, Black and Calm are flat pages.", "Tap Display size and Text size to make everything bigger or smaller.", "Tap English, فصحى or مصري, and the app changes at once."));
         STEPS.add(new Step(SETTINGS, "text:Background", -1, "Background and accent",
                 "Pick one of the four backgrounds, or My photo, to change the call screen behind you.", "Tap Choose my own background photo and pick a picture from your phone.", "Drag the blur slider until the picture is soft behind the buttons.", "Tap a colour to change the accent everywhere."));
-        STEPS.add(new Step(SETTINGS, "groupof:Call screen", -1, "The call screen switches",
+        STEPS.add(new Step(SETTINGS, "text:Incoming calls & capsule", -1, "The call screen switches",
                 "Turn the contact photo on or off for incoming and outgoing calls.", "Turn Blur the photo on to soften the picture behind the name.", "Leave Vibrate when the call connects on for one short buzz at the answer.", "Leave Turn screen off at your ear on, and the screen sleeps during a call."));
-        STEPS.add(new Step(SETTINGS, "groupof:Incoming calls & capsule", -1, "When a call arrives",
+        STEPS.add(new Step(SETTINGS, "text:Incoming calls & capsule", -1, "When a call arrives",
                 "Choose Auto, Pop-up or Full screen for how the call appears.", "Pick Right or Left to put the floating answer buttons under your thumb, and hold to drag them.", "Turn the floating circle on: drag it anywhere in a call and tap it to come back.", "Allow the Do Not Disturb access so a second call rings out loud on a silent phone."));
-        STEPS.add(new Step(SETTINGS, "groupof:Dialing", -1, "Dialing",
+        STEPS.add(new Step(SETTINGS, "text:Dialing", -1, "Dialing",
                 "Choose the tab the app opens on, and what tapping a person does.", "Choose what a right swipe does: call or message.", "Leave Merge repeated numbers on to fold a day's calls into one line.", "Turn Ask which SIM on to pick the line before each new call.", "Assign a favourite: hold a key from 1 to 9 on the keypad."));
-        STEPS.add(new Step(SETTINGS, "groupof:Call", -1, "The call itself",
+        STEPS.add(new Step(SETTINGS, "text:Call", -1, "The call itself",
                 "Tap Call screen to choose the buttons, their order and the layout.", "Turn Hide phone numbers on to keep the number off the call screen and the log.", "Turn Show the SIM on every call off if you do not want the chip in the log."));
-        STEPS.add(new Step(SETTINGS, "groupof:App", -1, "The app and support",
+        STEPS.add(new Step(SETTINGS, "text:App", -1, "The app and support",
                 "Tap Default Phone app to make 3R Phone the phone app of your device.", "Turn Send anonymous usage count off to stop the anonymous count.", "Tap Tour the app again whenever you want this walk-through back.", "Tap Suggestion or complaint to write to the developer.", "Tap Top Supporters to see who backs the app, and Copy to take the number.", "Tap Check for updates to look for a new version now."));
-        STEPS.add(new Step(RELATIONS, "", -1, "Relations and effects",
+        STEPS.add(new Step(RELATIONS, "firstcard", -1, "Relations and effects",
                 "Pick a relation, tap a colour, an effect and a frame, then tap Save.", "Set who is who from the person's profile: open it and tap Relation."));
         STEPS.add(new Step(CALLSCREEN, "first", -1, "The call screen, your way",
                 "Look at the picture: it is exactly what a call will look like.", "Turn buttons on or off, and drag a row by its handle to reorder.", "Choose one row or two; more than four buttons makes two rows.", "Turn the frame off for a flat deck, and the red end button stays where it is.", "Tap Save and the next call uses it."));
-        STEPS.add(new Step(SUPPORTERS, "", -1, "Supporting the app",
+        STEPS.add(new Step(SUPPORTERS, "screen", -1, "Supporting the app",
+                "Your support puts your name in front of everyone who has the app.",
                 "See who backs the app: first name and amount.", "Tap Copy next to InstaPay or Vodafone Cash, then send from your bank app."));
-        STEPS.add(new Step(FEEDBACK, "", -1, "Suggestion or complaint",
+        STEPS.add(new Step(FEEDBACK, "firstcard", -1, "Suggestion or complaint",
                 "Pick Suggestion, Complaint or Question, and write up to 1000 characters.", "Add your number only if you want a reply.", "Tap Add a picture to pick one from your phone, then tap Send.", "Read the confirmation: it says what happens next."));
-        STEPS.add(new Step(ABOUT, "", -1, "About and updates",
+        STEPS.add(new Step(ABOUT, "screen", -1, "About and updates",
                 "Tap Call, WhatsApp, Copy or Share to reach the developer or pass the app on.", "Tap Check for updates to get the newest version."));
         STEPS.add(new Step(PICTURES, "", -1, "What a real call adds",
                 "Tap Next for six things you do inside a real call: merge, two calls, hold, a new call, notes, and auto redial."));
@@ -164,10 +165,10 @@ public final class Tour {
         Step s = STEPS.get(i);
         // A long page is scrolled to the element first, and the overlay is laid out afterwards, so the
         // hole is cut where the element really is and not where it was before the scroll.
-        View t = target(a, s);
-        if (t != null) scrollIntoView(a, t);
         decor.post(() -> {
             if (a.isFinishing() || a.isDestroyed()) return;
+            View t = target(a, s);
+            if (t != null) scrollIntoView(a, t);
             Overlay ov = new Overlay(a, i, s, () -> next(a, i), () -> skip(a));
             ov.setTag(OVERLAY_TAG);
             decor.addView(ov, new ViewGroup.LayoutParams(-1, -1));
@@ -184,15 +185,14 @@ public final class Tour {
         Rect r = rectIn(v, sv);
         // A section taller than half the page is brought to the top, so the card below it cannot
         // cover the very rows the step is talking about.
-        int want = r.height() > sv.getHeight() / 2
-                ? Math.max(0, r.top - G.dp(a, 56))
-                : Math.max(0, r.top - Math.max(0, (sv.getHeight() - r.height()) / 2));
-        if (Math.abs(sv.getScrollY() - want) > G.dp(a, 8)) sv.scrollTo(0, want);
+        int third = Math.max(G.dp(a, 56), (int) (sv.getHeight() * 0.16f));
+        int want = Math.max(0, r.top - third);
+        if (Math.abs(sv.getScrollY() - want) > G.dp(a, 6)) sv.scrollTo(0, want);
     }
 
     private static void next(Activity a, int i) {
         int n = i + 1;
-        if (n >= STEPS.size()) { finish(a); detach(a); return; }
+        if (n >= STEPS.size()) { endTour(a); return; }
         save(a, n);
         Step s = STEPS.get(n);
         if (s.screen.equals(STEPS.get(i).screen)) { show(a, n); return; }
@@ -203,8 +203,17 @@ public final class Tour {
     }
 
     private static void skip(Activity a) {
+        endTour(a);
+    }
+
+    /** Done or skipped: the tour is over and the person is put back on the main settings page. */
+    static void endTour(Activity a) {
         finish(a);
         detach(a);
+        Intent i = new Intent(a, PhoneSettingsActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        a.startActivity(i);
+        if (!(a instanceof PhoneSettingsActivity)) a.finish();
     }
 
     private static Intent intentFor(Context c, String screen) {
@@ -229,6 +238,18 @@ public final class Tour {
         if (s.target.startsWith("tag:")) return byTag(decor, s.target.substring(4));
         if ("first".equals(s.target)) return firstPreview(a);
         if ("firstrow".equals(s.target)) return byType(decor, SwipeRow.class);
+        if ("screen".equals(s.target)) return decor;
+        if ("firstcard".equals(s.target)) {
+            ScrollView sv = (ScrollView) byType(decor, ScrollView.class);
+            if (sv == null || sv.getChildCount() == 0) return null;
+            ViewGroup page = (ViewGroup) sv.getChildAt(0);
+            // the first block big enough to be a section, past the header row
+            for (int i = 0; i < page.getChildCount(); i++) {
+                View c = page.getChildAt(i);
+                if (c.getHeight() > G.dp(a, 60)) return c;
+            }
+            return page.getChildCount() > 1 ? page.getChildAt(1) : null;
+        }
         if (s.target.startsWith("text:")) {
             View label = byText(decor, Loc.t(s.target.substring(5)));
             if (label == null) return null;
@@ -309,6 +330,8 @@ public final class Tour {
         private final View card;
         private final Rect target = new Rect();
         private boolean hasTarget;
+        private boolean scrolled;
+        private int tries;
         private View lit;
 
         Overlay(Activity a, int index, Step s, Runnable next, Runnable skip) {
@@ -320,8 +343,12 @@ public final class Tour {
             spot.setSource(() -> {
                 View t = target((Activity) getContext(), STEPS.get(stepIndex));
                 if (t == null || t.getWidth() == 0) return null;
-                Rect r = rectIn(t, this);
                 int pad = G.dp(getContext(), 6);
+                if (t == this.getRootView() || t.getClass().getSimpleName().equals("DecorView") || t instanceof android.widget.FrameLayout && t.getParent() == null) {
+                    return new Rect(G.dp(getContext(), 12), G.dp(getContext(), 12),
+                            getWidth() - G.dp(getContext(), 12), getHeight() - G.dp(getContext(), 12));
+                }
+                Rect r = rectIn(t, this);
                 return new Rect(r.left - pad, r.top - pad, r.right + pad, r.bottom + pad);
             });
             addView(spot, new LayoutParams(-1, -1));
@@ -339,6 +366,17 @@ public final class Tour {
             if (i < 0 || i >= STEPS.size()) return;
             View targetView = target(a, STEPS.get(i));
             lit = targetView;
+            // The page under the card may still be laying itself out on the first pass, so the
+            // element is looked for again on the next few frames before the light is drawn.
+            if ((targetView == null || targetView.getWidth() == 0) && tries < 4) {
+                tries++;
+                postDelayed(this::requestLayout, 60);
+            }
+            if (targetView != null && targetView.getWidth() > 0 && !scrolled) {
+                scrolled = true;
+                scrollIntoView(a, targetView);
+                post(this::invalidate);
+            }
             hasTarget = false;
             if (targetView != null && targetView.getWidth() > 0) {
                 Rect rr = rectIn(targetView, this);

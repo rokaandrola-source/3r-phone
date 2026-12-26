@@ -814,5 +814,9 @@ final class ArDict {
         m.put("About and updates", "عن التطبيق والتحديثات");
         m.put("What a real call adds", "ما تضيفه المكالمة الحقيقية");
         m.put("Attempt %d", "محاولة %d");
+        m.put("Your support puts your name in front of everyone who has the app.", "دعمك بيخلّي اسمك يظهر لكل الناس اللي محمّلين التطبيق.");
+        m.put("Send the receipt on WhatsApp", "ابعت الإيصال على واتساب");
+        m.put("Hello, I supported 3R Phone. The name I would like to show: ", "السلام عليكم، أنا دعمت تطبيق 3R Phone. الاسم اللي عايز يظهر: ");
+        m.put("No WhatsApp on this phone", "مفيش واتساب على الجهاز");
     }
 }

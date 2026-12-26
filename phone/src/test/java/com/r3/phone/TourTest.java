@@ -151,6 +151,61 @@ public class TourTest {
         shot("tour-3-recents", Robolectric.buildActivity(DialerActivity.class).setup().get());
     }
 
+    /** Steps 7 to 15, one render each: every one on its own section, lit above the card. */
+    @Test public void renderStep7() throws Exception {
+        prefs("ar");
+        at(6);
+        shot("tour-s7", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
+    }
+
+    @Test public void renderStep8() throws Exception {
+        prefs("ar");
+        at(7);
+        shot("tour-s8", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
+    }
+
+    @Test public void renderStep9() throws Exception {
+        prefs("ar");
+        at(8);
+        shot("tour-s9", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
+    }
+
+    @Test public void renderStep10() throws Exception {
+        prefs("ar");
+        at(9);
+        shot("tour-s10", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
+    }
+
+    @Test public void renderStep11() throws Exception {
+        prefs("ar");
+        at(10);
+        shot("tour-s11", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
+    }
+
+    @Test public void renderStep12() throws Exception {
+        prefs("ar");
+        at(11);
+        shot("tour-s12", Robolectric.buildActivity(RelationsActivity.class).setup().get());
+    }
+
+    @Test public void renderStep13() throws Exception {
+        prefs("ar");
+        at(12);
+        shot("tour-s13", Robolectric.buildActivity(CallScreenActivity.class).setup().get());
+    }
+
+    @Test public void renderStep14() throws Exception {
+        prefs("ar");
+        at(13);
+        shot("tour-s14", Robolectric.buildActivity(SupportersActivity.class).setup().get());
+    }
+
+    @Test public void renderStep15() throws Exception {
+        prefs("ar");
+        at(14);
+        shot("tour-s15", Robolectric.buildActivity(FeedbackActivity.class).setup().get());
+    }
+
     /** The three steps the counter has to agree on: the first, the sixth, and the last. */
     @Test public void renderCounterThree() throws Exception {
         prefs("ar");

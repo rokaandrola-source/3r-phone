@@ -152,6 +152,16 @@ public class SupportersActivity extends Activity {
         sub.setPadding(0, dp(6), 0, dp(2));
         inner.addView(sub);
 
+        // Why support at all: the name shows to everyone who has the app, so say it plainly.
+        TextView why = G.tv(this, com.r3.common.Loc.t("Your support puts your name in front of everyone who has the app."), 14, T.accent(this));
+        why.setTypeface(com.r3.common.Loc.bold());
+        why.setGravity(Gravity.CENTER);
+        why.setPadding(dp(14), dp(10), dp(14), dp(10));
+        why.setBackground(G.round(this, 16, T.mode(this) == 3 ? 0x147EA69B : 0x22FFFFFF));
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-1, -2);
+        wl.topMargin = dp(10);
+        inner.addView(why, wl);
+
         listHost = new LinearLayout(this);
         listHost.setOrientation(LinearLayout.VERTICAL);
         listHost.setPadding(0, dp(10), 0, 0);
@@ -163,6 +173,7 @@ public class SupportersActivity extends Activity {
         LinearLayout pay = T.group(this);
         T.add(this, pay, payRow(true, "Vodafone Cash", "0102 579 6968"));
         T.add(this, pay, payRow(false, "InstaPay", "0102 579 6968"));
+        T.add(this, pay, receiptRow());
         inner.addView(pay);
 
         TextView hint = G.tv(this, com.r3.common.Loc.t("One number for both - tap Copy and it is on your clipboard"), 11, 0x99000000);
@@ -317,6 +328,29 @@ public class SupportersActivity extends Activity {
         t2.setGravity(Gravity.CENTER);
         empty.addView(t2);
         return empty;
+    }
+
+    /** After the two copy rows: send the receipt on WhatsApp, with the name already asked for. */
+    private View receiptRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14), dp(12), dp(14), dp(12));
+        row.addView(T.badge(this, R.drawable.ic_sms, 40, 20, G.round(this, 14, 0x1A25D366), 0xFF25D366));
+        TextView t = G.tv(this, com.r3.common.Loc.t("Send the receipt on WhatsApp"), 15, 0xFFFFFFFF);
+        t.setTypeface(com.r3.common.Loc.bold());
+        t.setPadding(dp(12), 0, dp(6), 0);
+        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        row.setOnClickListener(v -> {
+            try {
+                String msg = com.r3.common.Loc.t("Hello, I supported 3R Phone. The name I would like to show: ");
+                startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://wa.me/" + com.r3.phone.AppInfo.DEV_PHONE_INTL + "?text="
+                                + android.net.Uri.encode(msg))));
+            } catch (Exception e) {
+                android.widget.Toast.makeText(this, com.r3.common.Loc.t("No WhatsApp on this phone"), android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+        return row;
     }
 
     private View payRow(boolean vodafone, String name, String number) {
