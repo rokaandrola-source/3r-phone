@@ -77,6 +77,22 @@ public final class Loc {
         return r == null ? s : r;
     }
 
+    /** The Arabic text for a key even while the app is in English: the tour shows both languages. */
+    public static String ar(String s) {
+        if (s == null) return s;
+        String r = AR.get(s);
+        if (r == null) r = EG.get(s);
+        return r == null ? s : r;
+    }
+
+    /** The Egyptian text for a key even while the app is in English. */
+    public static String eg(String s) {
+        if (s == null) return s;
+        String r = EG.get(s);
+        if (r == null) r = AR.get(s);
+        return r == null ? s : r;
+    }
+
     private static Typeface cairo(String file) {
         try { if (app != null) return Typeface.createFromAsset(app.getAssets(), "fonts/" + file); }
         catch (Exception ignored) {}

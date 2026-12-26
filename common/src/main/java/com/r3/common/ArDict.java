@@ -682,5 +682,7 @@ final class ArDict {
         m.put("Notes opens a pad you can write on while the call runs. Message sends an SMS to the person you are talking to, without leaving the call.", "«ملاحظات» يفتح صفحة تكتب عليها أثناء المكالمة. و«رسالة» ترسل رسالة نصية لمن تتكلم معه دون مغادرة المكالمة.");
         m.put("Auto redial", "إعادة اتصال تلقائية");
         m.put("After a call that did not connect, Auto redial keeps trying on the same SIM, with a notice you can stop from the shade. It clears itself when the call is answered or the tries end.", "بعد مكالمة لم تتصل، تستمر «إعادة الاتصال التلقائية» على الشريحة نفسها، مع إشعار توقفه من شريط الإشعارات. ويختفي وحده عند الرد أو انتهاء المحاولات.");
+        m.put("Swipe a call in the list", "اسحب مكالمة في السجل");
+        m.put("Swipe a row to the right to call the number back, and to the left to send it a message. A short swipe springs back, so nothing happens by accident, and the two directions can be swapped in Settings under Dialing.", "اسحب السطر إلى اليمين للاتصال بالرقم مرة أخرى، وإلى اليسار لإرسال رسالة إليه. والسحبة القصيرة ترتد في مكانها حتى لا يحدث شيء بالخطأ، ويمكن تبديل الاتجاهين من الإعدادات في قسم الاتصال.");
     }
 }

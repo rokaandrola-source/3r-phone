@@ -14,8 +14,8 @@ android {
         applicationId 'com.r3.phone.direct'
         minSdk 26
         targetSdk 36
-        versionCode 3
-        versionName '1.0.2'
+        versionCode 4
+        versionName '1.0.3'
 
         // One switch, one codebase: -Pstore=true builds the Galaxy Store APK, which must not
         // update itself (store rules 1.1.8 and 1.2.8). The handout APK keeps the updater.

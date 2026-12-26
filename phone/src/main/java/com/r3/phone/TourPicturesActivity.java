@@ -45,6 +45,10 @@ public class TourPicturesActivity extends Activity {
 
     private int dp(float v) { return G.dp(this, v); }
 
+    /** Ink that reads on this theme's page: dark on the calm page, light on the dark ones. */
+    private int ink() { return G.fg(this, 0xFFFFFFFF); }
+    private int muted() { return T.mode(this) == 3 ? 0x99000000 : 0xB3FFFFFF; }
+
     @Override protected void attachBaseContext(Context base) {
         super.attachBaseContext(Loc.wrap(base));
     }
@@ -82,33 +86,46 @@ public class TourPicturesActivity extends Activity {
         skip.setOnClickListener(v -> finish());
         head.addView(skip);
         TextView n = G.tv(this, Loc.t("Step") + " " + (Tour.STEPS.size() + index + 1) + " " + Loc.t("of") + " "
-                + Tour.total(), 12, 0x99000000);
+                + Tour.total(), 12, muted());
         n.setGravity(Gravity.CENTER);
         head.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
         head.addView(new View(this), new LinearLayout.LayoutParams(dp(40), dp(1)));
         host.addView(head);
 
         FrameLayout art = new FrameLayout(this);
-        art.setBackground(G.round(this, 26, 0xFFFFFFFF));
-        art.addView(new Pic(this, card[0]), new FrameLayout.LayoutParams(-1, dp(190)));
-        host.addView(art, new LinearLayout.LayoutParams(-1, dp(190)));
+        art.setBackground(T.card(this, 26));
+        art.addView(new CallScene(this, card[0]), new FrameLayout.LayoutParams(-1, -1));
+        host.addView(art, new LinearLayout.LayoutParams(-1, dp(352)));
 
-        TextView t = G.tv(this, Loc.t(card[1]), 20, 0xFF11150F);
+        TextView t = G.tv(this, Loc.isAr() ? Loc.t(card[1]) : Loc.ar(card[1]), 20, ink());
         t.setTypeface(Loc.bold());
         t.setPadding(0, dp(16), 0, 0);
         host.addView(t);
+        if (!Loc.isAr()) {
+            TextView te = G.tv(this, card[1], 14, muted());
+            te.setTypeface(Loc.bold());
+            te.setPadding(0, dp(2), 0, 0);
+            host.addView(te);
+        }
 
-        TextView body = G.tv(this, Loc.t(card[2]), 14, 0x99000000);
+        TextView body = G.tv(this, Loc.isAr() ? Loc.t(card[2]) : Loc.ar(card[2]), 14, muted());
         body.setTypeface(Loc.regular());
         body.setLineSpacing(dp(4), 1f);
         body.setPadding(0, dp(8), 0, 0);
         host.addView(body);
+        if (!Loc.isAr()) {
+            TextView be = G.tv(this, card[2], 12, muted());
+            be.setTypeface(Loc.regular());
+            be.setLineSpacing(dp(3), 1f);
+            be.setPadding(0, dp(6), 0, 0);
+            host.addView(be);
+        }
 
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(20), 0, 0);
         if (index > 0) {
-            TextView back = G.tv(this, Loc.t("Back"), 15, 0x99000000);
+            TextView back = G.tv(this, Loc.t("Back"), 15, muted());
             back.setTypeface(Loc.bold());
             back.setGravity(Gravity.CENTER);
             back.setPadding(dp(18), dp(13), dp(18), dp(13));
@@ -133,123 +150,4 @@ public class TourPicturesActivity extends Activity {
         host.addView(row);
     }
 
-    /** One drawn picture: the app's shapes, colours and icons, no photos and no real people. */
-    static class Pic extends View {
-        private final String kind;
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        Pic(Context c, String kind) {
-            super(c);
-            this.kind = kind;
-            line.setStyle(Paint.Style.STROKE);
-            line.setStrokeWidth(G.dp(c, 2.5f));
-            line.setStrokeCap(Paint.Cap.ROUND);
-        }
-
-        private int accent() { return T.accent(getContext()); }
-        private int ink() { return 0xFF11150F; }
-        private int soft() { return 0xFFEFF3F0; }
-
-        @Override protected void onDraw(Canvas c) {
-            int w = getWidth(), h = getHeight();
-            float cx = w / 2f, cy = h / 2f;
-            int cardW = (int) (w * 0.52f), cardH = (int) (h * 0.30f);
-            switch (kind) {
-                case "merge": {
-                    callCard(c, cx - cardW / 2f, cy - cardH - G.dp(getContext(), 16), cardW, cardH, true);
-                    callCard(c, cx - cardW / 2f, cy + G.dp(getContext(), 16), cardW, cardH, false);
-                    badge(c, R.drawable.ic_people, cx + cardW / 2f - G.dp(getContext(), 4), cy);
-                    break;
-                }
-                case "swap": {
-                    callCard(c, cx - cardW / 2f, cy - cardH - G.dp(getContext(), 14), cardW, cardH, true);
-                    callCard(c, cx - cardW / 2f, cy + G.dp(getContext(), 14), cardW, cardH, false);
-                    line.setColor(accent());
-                    Path p = new Path();
-                    p.moveTo(cx + cardW / 2f + G.dp(getContext(), 14), cy - G.dp(getContext(), 18));
-                    p.lineTo(cx + cardW / 2f + G.dp(getContext(), 14), cy + G.dp(getContext(), 18));
-                    c.drawPath(p, line);
-                    break;
-                }
-                case "hold": {
-                    callCard(c, cx - cardW / 2f, cy - cardH / 2f, cardW, cardH, true);
-                    badge(c, R.drawable.ic_pause, cx + cardW / 2f - G.dp(getContext(), 4), cy);
-                    break;
-                }
-                case "addcall": {
-                    callCard(c, cx - cardW / 2f - G.dp(getContext(), 10), cy - cardH / 2f, cardW, cardH, true);
-                    badge(c, R.drawable.ic_person_add, cx + cardW / 2f - G.dp(getContext(), 4), cy);
-                    break;
-                }
-                case "notes": {
-                    bubble(c, cx - cardW / 2f, cy - cardH / 2f, cardW, cardH);
-                    badge(c, R.drawable.ic_edit, cx + cardW / 2f - G.dp(getContext(), 4), cy);
-                    break;
-                }
-                default: {
-                    callCard(c, cx - cardW / 2f, cy - cardH / 2f - G.dp(getContext(), 10), cardW, cardH, true);
-                    badge(c, R.drawable.ic_alarm, cx + cardW / 2f - G.dp(getContext(), 4), cy - G.dp(getContext(), 4));
-                    // the notice that clears itself, drawn as a small bar under the call
-                    fill.setColor(0xFFEFF3F0);
-                    c.drawRoundRect(new RectF(cx - cardW / 2f, cy + cardH / 2f + G.dp(getContext(), 12),
-                            cx + cardW / 2f, cy + cardH / 2f + G.dp(getContext(), 34)), G.dp(getContext(), 11), G.dp(getContext(), 11), fill);
-                    break;
-                }
-            }
-        }
-
-        /** A small mock of a call card: photo disc, name line, status line. */
-        private void callCard(Canvas c, float x, float y, int w, int h, boolean lit) {
-            fill.setColor(lit ? 0xFFFFFFFF : 0xFFF7F9F7);
-            c.drawRoundRect(new RectF(x, y, x + w, y + h), G.dp(getContext(), 16), G.dp(getContext(), 16), fill);
-            line.setColor(0x22000000);
-            line.setStyle(Paint.Style.STROKE);
-            c.drawRoundRect(new RectF(x, y, x + w, y + h), G.dp(getContext(), 16), G.dp(getContext(), 16), line);
-            fill.setColor(accent());
-            float r = h * 0.30f;
-            c.drawCircle(x + G.dp(getContext(), 26), y + h / 2f, r, fill);
-            fill.setColor(0x33000000);
-            c.drawRoundRect(new RectF(x + G.dp(getContext(), 26) + r + G.dp(getContext(), 12), y + h / 2f - G.dp(getContext(), 9),
-                    x + w - G.dp(getContext(), 18), y + h / 2f - G.dp(getContext(), 2)), G.dp(getContext(), 4), G.dp(getContext(), 4), fill);
-            fill.setColor(0x1A000000);
-            c.drawRoundRect(new RectF(x + G.dp(getContext(), 26) + r + G.dp(getContext(), 12), y + h / 2f + G.dp(getContext(), 4),
-                    x + w - G.dp(getContext(), 48), y + h / 2f + G.dp(getContext(), 10)), G.dp(getContext(), 3), G.dp(getContext(), 3), fill);
-        }
-
-        private void bubble(Canvas c, float x, float y, int w, int h) {
-            fill.setColor(0xFFFFFFFF);
-            RectF r = new RectF(x, y, x + w, y + h);
-            c.drawRoundRect(r, G.dp(getContext(), 16), G.dp(getContext(), 16), fill);
-            line.setColor(0x22000000);
-            line.setStyle(Paint.Style.STROKE);
-            c.drawRoundRect(r, G.dp(getContext(), 16), G.dp(getContext(), 16), line);
-            fill.setColor(0x1A000000);
-            for (int i = 0; i < 3; i++) {
-                float yy = y + h * 0.30f + i * G.dp(getContext(), 14);
-                c.drawRoundRect(new RectF(x + G.dp(getContext(), 18), yy, x + w - G.dp(getContext(), 60) + i * G.dp(getContext(), 12), yy + G.dp(getContext(), 6)),
-                        G.dp(getContext(), 3), G.dp(getContext(), 3), fill);
-            }
-        }
-
-        /** The icon on a white disc, so it reads as a badge on the picture and not as part of a card. */
-        private void badge(Canvas c, int res, float cx, float cy) {
-            Context ctx = getContext();
-            fill.setColor(0xFFFFFFFF);
-            c.drawCircle(cx, cy, G.dp(ctx, 24), fill);
-            line.setStyle(Paint.Style.STROKE);
-            line.setColor(0x14000000);
-            c.drawCircle(cx, cy, G.dp(ctx, 24), line);
-            int size = G.dp(ctx, 26);
-            icon(c, res, cx - size / 2f, cy - size / 2f, size, accent());
-        }
-
-        private void icon(Canvas c, int res, float x, float y, int size, int color) {
-            Drawable d = getContext().getDrawable(res);
-            if (d == null) return;
-            d.setTint(color);
-            d.setBounds((int) x, (int) y, (int) x + size, (int) y + size);
-            d.draw(c);
-        }
-    }
 }

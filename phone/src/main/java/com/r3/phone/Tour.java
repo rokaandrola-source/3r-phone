@@ -70,6 +70,8 @@ public final class Tour {
                 "Repeated calls with the same person on the same day fold into one line with a count. The filters pick missed, incoming or outgoing, and a day or a date; the box at the top searches every call."));
         STEPS.add(new Step(HOME, "tag:tour:body", 1, "Which SIM made the call",
                 "With two SIMs every row says which line the call came through, in or out. Tap a row for the time, the length and the line, and to call back."));
+        STEPS.add(new Step(HOME, "firstrow", 1, "Swipe a call in the list",
+                "Swipe a row to the right to call the number back, and to the left to send it a message. A short swipe springs back, so nothing happens by accident, and the two directions can be swapped in Settings under Dialing."));
         STEPS.add(new Step(HOME, "tag:tour:body", 2, "Swipe, or tap for the profile",
                 "Swipe a name right to call it or to message it. Tap it for the profile: notes, ringtone, block, favourite, and the relation to you."));
         STEPS.add(new Step(HOME, "tag:tour:gear", -1, "Settings",
@@ -204,7 +206,7 @@ public final class Tour {
         if (cur == null) return;
         ScrollView sv = (ScrollView) cur;
         Rect r = rectIn(v, sv);
-        int want = Math.max(0, r.top - (int) (sv.getHeight() * 0.30f));
+        int want = Math.max(0, r.top - Math.max(0, (sv.getHeight() - r.height()) / 2));
         if (Math.abs(sv.getScrollY() - want) > G.dp(a, 8)) sv.scrollTo(0, want);
     }
 
@@ -246,6 +248,7 @@ public final class Tour {
         View decor = a.getWindow().getDecorView();
         if (s.target.startsWith("tag:")) return byTag(decor, s.target.substring(4));
         if ("first".equals(s.target)) return firstPreview(a);
+        if ("firstrow".equals(s.target)) return byType(decor, SwipeRow.class);
         if (s.target.startsWith("text:")) {
             View label = byText(decor, Loc.t(s.target.substring(5)));
             if (label == null) return null;
@@ -391,7 +394,7 @@ public final class Tour {
 
         Spot(Context c) {
             super(c);
-            dim.setColor(0xB8000000);
+            dim.setColor(0xD9000000);
             ring.setStyle(Paint.Style.STROKE);
             ring.setStrokeWidth(G.dp(c, 2.5f));
             ring.setColor(T.accent(c));
@@ -411,9 +414,29 @@ public final class Tour {
             }
             c.drawPath(path, dim);
             if (spot != null) {
-                Path r = new Path();
-                r.addRoundRect(new RectF(spot), G.dp(getContext(), 20), G.dp(getContext(), 20), Path.Direction.CW);
-                c.drawPath(r, ring);
+                // A halo: a soft glow, then a white edge, then the accent ring. It has to read on a
+                // white card, on a black page and over a photo, without anyone reading the words.
+                Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+                glow.setStyle(Paint.Style.STROKE);
+                glow.setColor(T.accent(getContext()));
+                for (int i = 3; i >= 1; i--) {
+                    glow.setAlpha(0x22);
+                    glow.setStrokeWidth(G.dp(getContext(), 2.5f) + G.dp(getContext(), i * 3f));
+                    RectF g = new RectF(spot);
+                    g.inset(-G.dp(getContext(), i * 2f), -G.dp(getContext(), i * 2f));
+                    Path gp = new Path();
+                    gp.addRoundRect(g, G.dp(getContext(), 20 + i * 2f), G.dp(getContext(), 20 + i * 2f), Path.Direction.CW);
+                    c.drawPath(gp, glow);
+                }
+                Paint white = new Paint(Paint.ANTI_ALIAS_FLAG);
+                white.setStyle(Paint.Style.STROKE);
+                white.setStrokeWidth(G.dp(getContext(), 6f));
+                white.setColor(0xCCFFFFFF);
+                Path wp = new Path();
+                wp.addRoundRect(new RectF(spot), G.dp(getContext(), 20), G.dp(getContext(), 20), Path.Direction.CW);
+                c.drawPath(wp, white);
+                ring.setStrokeWidth(G.dp(getContext(), 3f));
+                c.drawPath(wp, ring);
             }
         }
     }
@@ -441,16 +464,30 @@ public final class Tour {
         top.addView(dots);
         card.addView(top);
 
-        TextView t = G.tv(a, Loc.t(s.title), 20, 0xFF11150F);
+        // Arabic first, then the English under it: he reads both, and the app he uses is in English.
+        TextView t = G.tv(a, Loc.isAr() ? Loc.t(s.title) : Loc.ar(s.title), 19, 0xFF11150F);
         t.setTypeface(Loc.bold());
         t.setPadding(0, 8 * dp, 0, 0);
         card.addView(t);
+        if (!Loc.isAr()) {
+            TextView te = G.tv(a, s.title, 14, 0x66000000);
+            te.setTypeface(Loc.bold());
+            te.setPadding(0, 2 * dp, 0, 0);
+            card.addView(te);
+        }
 
-        TextView b = G.tv(a, Loc.t(s.body), 14, 0x99000000);
+        TextView b = G.tv(a, Loc.isAr() ? Loc.t(s.body) : Loc.ar(s.body), 14, 0x99000000);
         b.setTypeface(Loc.regular());
         b.setLineSpacing(4 * dp, 1f);
         b.setPadding(0, 6 * dp, 0, 0);
         card.addView(b);
+        if (!Loc.isAr()) {
+            TextView be = G.tv(a, s.body, 12, 0x80000000);
+            be.setTypeface(Loc.regular());
+            be.setLineSpacing(3 * dp, 1f);
+            be.setPadding(0, 5 * dp, 0, 0);
+            card.addView(be);
+        }
 
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);

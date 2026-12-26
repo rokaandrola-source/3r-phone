@@ -45,6 +45,15 @@ public class TourTest {
                 .putBoolean(Tour.KEY_DONE, false).putInt(Tour.KEY_STEP, 0).apply();
     }
 
+    /** A made-up call log and contact list, so the recents screen has a row to point at. */
+    private void callLog() {
+        org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication())
+                .grantPermissions(android.Manifest.permission.READ_CALL_LOG, android.Manifest.permission.READ_CONTACTS,
+                        android.Manifest.permission.READ_PHONE_STATE);
+        Robolectric.buildContentProvider(WalkCallLog.class).create("call_log").get();
+        Robolectric.buildContentProvider(WalkContacts.class).create(android.provider.ContactsContract.AUTHORITY).get();
+    }
+
     private void at(int step) {
         RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
                 .edit().putBoolean(Tour.KEY_DONE, false).putInt(Tour.KEY_STEP, step).apply();
@@ -148,6 +157,33 @@ public class TourTest {
         prefs("arz");
         at(indexOf("Hide the numbers"));
         shot("tour-masri-hide", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
+    }
+
+    /** The swipe step, on a real recents row. */
+    @Test public void renderSwipe() throws Exception {
+        prefs("ar");
+        callLog();
+        at(indexOf("Swipe a call in the list"));
+        Activity a = Robolectric.buildActivity(DialerActivity.class).setup().get();
+        for (int i = 0; i < 6; i++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
+        shot("tour-swipe", a);
+    }
+
+    /** The same card in English: Arabic first, then the English under it. */
+    @Test public void renderEnglishBilingual() throws Exception {
+        prefs("en");
+        at(indexOf("Swipe a call in the list"));
+        shot("tour-en-bilingual", Robolectric.buildActivity(DialerActivity.class).setup().get());
+    }
+
+    /** The picture cards in every theme: the text must read on all four. */
+    @Test public void renderPicturesFourThemes() throws Exception {
+        for (int theme : new int[]{0, 1, 2, 3}) {
+            prefs("ar");
+            RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0).edit().putInt("theme", theme).apply();
+            at(indexOf("What a real call adds"));
+            shot("tour-pic-theme-" + theme, Robolectric.buildActivity(TourPicturesActivity.class).setup().get());
+        }
     }
 
     @Test public void renderRest() throws Exception {
