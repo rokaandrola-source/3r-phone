@@ -70,7 +70,7 @@ public final class Tour {
                 "Tap the gear to open everything: the look, the language, the call screen and the extras.", "Tap the gold star for Top Supporters."));
         STEPS.add(new Step(SETTINGS, "groupof:Appearance", -1, "The look",
                 "Pick the theme: Glass shows your wallpaper behind the cards, Dark covers it, Black and Calm are flat pages.", "Tap Display size and Text size to make everything bigger or smaller.", "Tap English, فصحى or مصري, and the app changes at once."));
-        STEPS.add(new Step(SETTINGS, "groupof:Appearance", -1, "Background and accent",
+        STEPS.add(new Step(SETTINGS, "text:Background", -1, "Background and accent",
                 "Pick one of the four backgrounds, or My photo, to change the call screen behind you.", "Tap Choose my own background photo and pick a picture from your phone.", "Drag the blur slider until the picture is soft behind the buttons.", "Tap a colour to change the accent everywhere."));
         STEPS.add(new Step(SETTINGS, "groupof:Call screen", -1, "The call screen switches",
                 "Turn the contact photo on or off for incoming and outgoing calls.", "Turn Blur the photo on to soften the picture behind the name.", "Leave Vibrate when the call connects on for one short buzz at the answer.", "Leave Turn screen off at your ear on, and the screen sleeps during a call."));
@@ -182,7 +182,11 @@ public final class Tour {
         if (cur == null) return;
         ScrollView sv = (ScrollView) cur;
         Rect r = rectIn(v, sv);
-        int want = Math.max(0, r.top - Math.max(0, (sv.getHeight() - r.height()) / 2));
+        // A section taller than half the page is brought to the top, so the card below it cannot
+        // cover the very rows the step is talking about.
+        int want = r.height() > sv.getHeight() / 2
+                ? Math.max(0, r.top - G.dp(a, 56))
+                : Math.max(0, r.top - Math.max(0, (sv.getHeight() - r.height()) / 2));
         if (Math.abs(sv.getScrollY() - want) > G.dp(a, 8)) sv.scrollTo(0, want);
     }
 

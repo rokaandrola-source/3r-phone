@@ -813,5 +813,6 @@ final class EgDict {
         m.put("Suggestion or complaint", "اقتراح أو شكوى");
         m.put("About and updates", "عن التطبيق والتحديثات");
         m.put("What a real call adds", "اللي بتضيفه المكالمة الحقيقية");
+        m.put("Attempt %d", "محاولة %d");
     }
 }
