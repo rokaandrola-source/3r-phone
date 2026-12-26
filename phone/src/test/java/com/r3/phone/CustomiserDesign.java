@@ -3,6 +3,7 @@ package com.r3.phone;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -128,31 +129,39 @@ public class CustomiserDesign {
         return b;
     }
 
-    /** One round call button: white box with an icon stand-in, or the fixed end-call one. */
+    /** The real call-screen icon for a control, the same asset InCallActivity draws. */
+    private int iconFor(String label) {
+        switch (label) {
+            case "كتم": return R.drawable.ic_mic;
+            case "أرقام": return R.drawable.ic_dialpad;
+            case "سماعة": return R.drawable.ic_volume;
+            case "تعليق": return R.drawable.ic_pause;
+            default: return R.drawable.ic_call_end;
+        }
+    }
+
+    /**
+     * One call button, built exactly like InCallActivity.deckBtn: a 58dp badge with the app's own
+     * 26dp vector icon tinted through G.fg, and an 11sp label under it.
+     */
     private LinearLayout cell(String label, boolean boxes, boolean fixed) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setGravity(Gravity.CENTER);
-        FrameLayout icon = new FrameLayout(a);
-        View dot = new View(a);
-        dot.setBackground(round(fixed ? END_RED : (boxes ? 0xFFFFFFFF : 0x00000000), 26));
-        icon.addView(dot, new FrameLayout.LayoutParams(dp(46), dp(46)));
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        Drawable bg = fixed ? G.red(a, 30) : boxes ? round(CARD, 30) : round(0x00000000, 30);
+        FrameLayout badge = T.badge(a, iconFor(label), 58, 26, bg, 0xFFFFFFFF);
         if (boxes && !fixed) {
             View ring = new View(a);
             GradientDrawable rg = new GradientDrawable();
             rg.setColor(0x00000000);
             rg.setStroke(dp(1), BORDER);
-            rg.setCornerRadius(dp(26));
+            rg.setCornerRadius(dp(30));
             ring.setBackground(rg);
-            icon.addView(ring, new FrameLayout.LayoutParams(dp(46), dp(46)));
+            badge.addView(ring, new FrameLayout.LayoutParams(dp(58), dp(58)));
         }
-        View glyph = new View(a);
-        glyph.setBackground(round(fixed ? 0xFFFFFFFF : (boxes ? ACCENT : 0xFF9FBCAE), 10));
-        FrameLayout.LayoutParams gp = new FrameLayout.LayoutParams(dp(18), dp(18));
-        gp.gravity = Gravity.CENTER;
-        icon.addView(glyph, gp);
-        c.addView(icon);
-        TextView l = t(label, 11, fixed ? END_RED : MUTED, fixed);
+        c.addView(badge);
+        TextView l = t(label, 11, INK, false);
+        l.setGravity(Gravity.CENTER);
         l.setPadding(0, dp(5), 0, 0);
         c.addView(l);
         return c;
