@@ -35,7 +35,7 @@ public class LiveUpdateTest {
         Context c = RuntimeEnvironment.getApplication();
         ShadowPackageManager spm = Shadows.shadowOf(c.getPackageManager());
         PackageInfo pi = spm.getInternalMutablePackageInfo(c.getPackageName());
-        pi.versionCode = 100;                       // a phone still on the test build
+        pi.versionCode = 9;                         // a phone one build behind the live feed
 
         final Updater.Info[] got = new Updater.Info[1];
         final String[] err = new String[1];
@@ -43,9 +43,9 @@ public class LiveUpdateTest {
         Updater.check(c, FEED, (info, e) -> { got[0] = info; err[0] = e; checked.countDown(); });
         pump(checked, 25000);
         assertNull("check failed: " + err[0], err[0]);
-        assertNotNull("a build 100 phone did not see the new release", got[0]);
-        assertEquals(102, got[0].code);
-        assertEquals("1.0.0", got[0].name);
+        assertNotNull("a phone one build behind did not see the live release", got[0]);
+        assertEquals(10, got[0].code);
+        assertEquals("1.0.9", got[0].name);
         System.out.println("LIVE check -> " + got[0].code + " " + got[0].name + " " + got[0].url);
 
         final File[] file = new File[1];

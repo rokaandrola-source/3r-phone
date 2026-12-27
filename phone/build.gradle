@@ -14,8 +14,8 @@ android {
         applicationId 'com.r3.phone.direct'
         minSdk 26
         targetSdk 36
-        versionCode 10
-        versionName '1.0.9'
+        versionCode 11
+        versionName '1.0.10'
 
         // One switch, one codebase: -Pstore=true builds the Galaxy Store APK, which must not
         // update itself (store rules 1.1.8 and 1.2.8). The handout APK keeps the updater.
@@ -48,9 +48,11 @@ android {
             signingConfig signingConfigs.r3
             // The store build is not shrunk; the updater is out because its sources are not
             // compiled into this variant (see sourceSets above and the common module).
-            minifyEnabled false
-            shrinkResources false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-store.pro'
+            // Shrunk and renamed: the shipped APK carries no readable class names, no debug
+            // info and no log calls. See proguard-release.pro.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-release.pro'
             debuggable false
         }
         debug { signingConfig signingConfigs.r3 }
