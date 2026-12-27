@@ -60,7 +60,9 @@ public final class Supporters {
         new Thread(() -> {
             String body = fetch(url, 0);
             final List<Entry> fresh = body == null ? null : parseJson(body);
-            final boolean valid = fresh != null && !fresh.isEmpty() && body.contains("\"supporters\"");
+            // An empty list is an answer, not a failure: the page has nobody to show yet, and that
+            // must not read as "the list could not be loaded".
+            final boolean valid = fresh != null && body.contains("\"supporters\"");
             if (valid) c.getSharedPreferences("supporters", 0).edit().putString("json", body).apply();
             final List<Entry> out = valid ? fresh : cache;
             final boolean ok = valid || !cache.isEmpty();

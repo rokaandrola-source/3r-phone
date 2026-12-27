@@ -106,7 +106,7 @@ final class SupportUi {
             if (!dlg.isShowing()) return;
             if (!ok) {
                 box.removeAllViews();
-                TextView err = G.tv(a, com.r3.common.Loc.t("Could not load the list right now - try again"), 14, 0xFFBBBBBB);
+                TextView err = G.tv(a, com.r3.common.Loc.t("No connection - check your internet and try again"), 14, 0xFFBBBBBB);
                 err.setPadding(0, dp(a, 12), 0, dp(a, 12));
                 box.addView(err);
                 return;

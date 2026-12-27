@@ -49,6 +49,10 @@ public class SupportersFetchTest {
                     if (path.startsWith("/exec") && "redirect".equals(mode)) {
                         resp = "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:" + server.getLocalPort()
                                 + "/real\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+                    } else if (path.startsWith("/empty")) {
+                        String body = "{\"supporters\":[]}";
+                        resp = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                                + body.getBytes("UTF-8").length + "\r\nConnection: close\r\n\r\n" + body;
                     } else if (path.startsWith("/real")) {
                         String body = "{\"supporters\":[{\"name\":\"Mohamed\",\"amount\":100}]}";
                         resp = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
@@ -94,6 +98,41 @@ public class SupportersFetchTest {
         assertTrue("no callback", await(latch));
         assertEquals(1, size.get());
         assertTrue(ok.get());
+    }
+
+    /** Nobody has supported yet: the list is empty, and that is a good answer, not a failure. */
+    @Test public void anEmptyListIsAnAnswer() throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicInteger size = new AtomicInteger(-1);
+        AtomicBoolean ok = new AtomicBoolean(false);
+        Supporters.load(RuntimeEnvironment.getApplication(),
+                "http://127.0.0.1:" + server.getLocalPort() + "/empty", (list, good) -> {
+                    size.set(list.size());
+                    ok.set(good);
+                    latch.countDown();
+                });
+        assertTrue("no callback", await(latch));
+        assertTrue("an empty list must count as a good answer", ok.get());
+        assertEquals(0, size.get());
+    }
+
+    /** The endpoint the app actually calls, as a phone on a normal network would reach it. */
+    @Test public void theLiveEndpointAnswers() throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicBoolean ok = new AtomicBoolean(false);
+        AtomicInteger size = new AtomicInteger(-1);
+        Supporters.load(RuntimeEnvironment.getApplication(), AppInfo.SUPPORTERS_URL, (list, good) -> {
+            ok.set(good);
+            size.set(list.size());
+            latch.countDown();
+        });
+        for (int i = 0; i < 400 && latch.getCount() > 0; i++) {
+            ShadowLooper.idleMainLooper();
+            Thread.sleep(50);
+        }
+        assertTrue("the live endpoint gave no answer", latch.await(1, TimeUnit.SECONDS));
+        assertTrue("the live endpoint must count as a good answer", ok.get());
+        System.out.println("LIVE supporters -> " + size.get() + " entries, ok=" + ok.get());
     }
 
     @Test public void junkResponseNeverCountsAsAnEmptyList() throws Exception {
