@@ -197,8 +197,6 @@ public class DialerActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
-        // A copy that was repackaged and signed with another key stops here, before any screen.
-        if (!Guard.ok(this)) { super.onCreate(b); Guard.refuse(this); return; }
         // A failure while building the first screen must show itself, not close the app: the
         // person sees what went wrong and the stack goes to a file we can ask for.
         try {
