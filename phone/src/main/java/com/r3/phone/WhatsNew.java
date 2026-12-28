@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 30) {
+            return new String[]{
+                    Loc.t("WhatsApp in an open row now hands the number over in its full international form, so WhatsApp finds the account instead of saying it has none."),
+                    Loc.t("It opens the chat inside WhatsApp itself, and it works for a number written with or without the leading zero.")};
+        }
         if (code == 29) {
             return new String[]{
                     Loc.t("The call log is split into days: today, yesterday, then the weekday with its date, and the heading of the day stays at the top while you scroll through it."),

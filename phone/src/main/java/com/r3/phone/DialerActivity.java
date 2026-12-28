@@ -1346,24 +1346,44 @@ public class DialerActivity extends Activity {
     }
 
     /**
-     * The digits WhatsApp wants: a local number carries no country code, so the leading zero becomes
-     * Egypt's 20. Nothing is asked of any server, and no number is checked against WhatsApp's lists.
+     * The digits WhatsApp wants: the full international number, no plus, no leading zero. A local
+     * Egyptian number can reach us in more than one shape (010…, 10…, 0020…, ٠١٠…), and every shape
+     * ends up as 20… Nothing is asked of any server, and no number is checked against WhatsApp's lists.
      */
     static String intl(String number) {
-        String d = number == null ? "" : number.replaceAll("[^0-9+]", "");
-        if (d.startsWith("+")) d = d.substring(1);
+        String raw = number == null ? "" : number.trim();
+        boolean international = raw.startsWith("+") || raw.startsWith("00");
+        String d = latin(raw).replaceAll("[^0-9]", "");   // Arabic-Indic digits first, then the rest goes
+        if (d.isEmpty()) return "";
         if (d.startsWith("00")) d = d.substring(2);
-        else if (d.startsWith("0")) d = "20" + d.substring(1);
+        if (international) return d;
+        if (d.startsWith("0")) return "20" + d.substring(1);
+        // The country code was already written out.
+        if (d.startsWith("20") && d.length() >= 11) return d;
+        // A mobile written without its zero: 10 digits starting with 1 (10, 11, 12, 15).
+        if (d.length() == 10 && d.startsWith("1")) return "20" + d;
+        // A landline written without its zero: 8 or 9 digits, area code first (2, 3, 4, 5, 6, 8, 9).
+        if ((d.length() == 8 || d.length() == 9) && "2345689".indexOf(d.charAt(0)) >= 0) return "20" + d;
         return d;
     }
 
+    /** Opens the chat in the app itself, so nothing depends on a browser answering a link. */
     private void openWhatsApp(String number) {
         try { getPackageManager().getPackageInfo("com.whatsapp", 0); }
         catch (Exception e) {
             Toast.makeText(this, com.r3.common.Loc.t("No WhatsApp on this phone"), Toast.LENGTH_SHORT).show();
             return;
         }
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + intl(number)))); }
+        String to = intl(number);
+        if (to.isEmpty()) {
+            Toast.makeText(this, com.r3.common.Loc.t("Unavailable"), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send?phone=" + to)).setPackage("com.whatsapp"));
+            return;
+        } catch (Exception ignored) { }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + to))); }
         catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("Unavailable"), Toast.LENGTH_SHORT).show(); }
     }
 
