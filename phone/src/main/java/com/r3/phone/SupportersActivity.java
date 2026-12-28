@@ -251,12 +251,10 @@ public class SupportersActivity extends Activity {
         row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
 
         if (e.amount > 0) {
-            int ink = calm ? TIER_INK[tier] : TIER_BRIGHT[tier];
-            int pill = calm ? TIER_PILL[tier] : blend(T.opaquePage(this), TIER_LINE[tier], 0.38f);
-            TextView amt = G.tv(this, money(e.amount) + com.r3.common.Loc.t(" EGP"), 13, ink);
+            TextView amt = G.tv(this, money(e.amount) + com.r3.common.Loc.t(" EGP"), 13, 0xFFFFD86B);
             amt.setTypeface(com.r3.common.Loc.bold());
-            amt.setTextColor(ink);
-            amt.setBackground(G.round(this, 11, pill));
+            amt.setTextColor(0xFFFFD86B);
+            amt.setBackground(amountPill());
             amt.setPadding(dp(10), dp(4), dp(10), dp(4));
             row.addView(amt);
         }
@@ -282,7 +280,8 @@ public class SupportersActivity extends Activity {
             // a grey row and the number could not be read.
             TextView amt = G.tv(this, money(e.amount) + com.r3.common.Loc.t(" EGP"), 13, 0xFFFFD86B);
             amt.setTypeface(com.r3.common.Loc.bold());
-            amt.setBackground(G.round(this, 12, 0x1FFFD86B));
+            amt.setTextColor(0xFFFFD86B);
+            amt.setBackground(amountPill());
             amt.setPadding(dp(10), dp(4), dp(10), dp(4));
             row.addView(amt);
         }
@@ -296,6 +295,15 @@ public class SupportersActivity extends Activity {
         g.setColor(calm ? TIER_FILL[tier] : blend(page, TIER_LINE[tier], 0.22f));
         g.setCornerRadius(dp(18));
         g.setStroke(dp(1), calm ? alpha(TIER_LINE[tier], 0x80) : TIER_LINE[tier]);
+        return g;
+    }
+
+    /** The amount's chip: an opaque deep base with a hairline of gold, so the gold always reads. */
+    private Drawable amountPill() {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0xFF201A0C);
+        g.setCornerRadius(dp(11));
+        g.setStroke(dp(1), 0x99FFD86B);
         return g;
     }
 

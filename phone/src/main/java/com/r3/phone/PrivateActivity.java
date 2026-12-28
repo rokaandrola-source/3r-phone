@@ -197,9 +197,9 @@ public class PrivateActivity extends Activity {
         fill();
 
         LinearLayout tools = T.group(this);
-        T.add(this, tools, T.row(this, R.drawable.ic_close, 0xFF8E8E93, Loc.t("Lock now"), "",
+        T.add(this, tools, T.row(this, R.drawable.ic_lock, 0xFF8E8E93, Loc.t("Lock now"), "",
                 () -> { Private.lock(this); finish(); }));
-        T.add(this, tools, T.row(this, R.drawable.ic_person_add, T.accent(this), Loc.t("Change the secret"), "", this::askNewPin));
+        T.add(this, tools, T.row(this, R.drawable.ic_key, T.accent(this), Loc.t("Change the secret"), "", this::askNewPin));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
         tl.topMargin = dp(14);
         box.addView(tools, tl);
