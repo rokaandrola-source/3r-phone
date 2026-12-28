@@ -98,6 +98,7 @@ public final class MissedCalls extends BroadcastReceiver {
                             com.r3.common.Loc.t("Open"), open).build())
                     .build();
             nm.notify(NID, n);
+            Reminder.schedule(c, number, when);   // the nudge comes later, if nothing happens
         } catch (Exception ignored) {}
     }
 

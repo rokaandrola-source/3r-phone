@@ -100,6 +100,58 @@ public class FeatureShots {
         save(a, decor, "22-blocked");
     }
 
+
+    /** Scrolls the page until a row with this title sits near the top of the screen. */
+    private static void scrollToText(Activity a, ScrollView sv, String text) {
+        if (sv == null || sv.getChildCount() == 0) return;
+        View page = sv.getChildAt(0);
+        android.widget.TextView hit = find(page, text);
+        if (hit == null) return;
+        int y = 0;
+        View v = hit;
+        while (v != null && v != page) { y += v.getTop(); v = (View) v.getParent(); }
+        sv.scrollTo(0, Math.max(0, y - G.dp(a, 150)));
+    }
+
+    private static android.widget.TextView find(View v, String text) {
+        if (v instanceof android.widget.TextView) {
+            CharSequence t = ((android.widget.TextView) v).getText();
+            if (t != null && t.toString().equals(text)) return (android.widget.TextView) v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.TextView hit = find(g.getChildAt(i), text);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    /** 1.0.16: the missed-call reminder rows, and the Excel export row. */
+    @Test public void theReminderAndExportRows() throws Exception {
+        prefs("ar");
+        Activity a = Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        View decor = a.getWindow().getDecorView();
+        lay(a, decor);
+        ScrollView sv = scroll(decor);
+        scrollToText(a, sv, Loc.t("Remind me about a missed call"));
+        ShadowLooper.idleMainLooper();
+        lay(a, decor);
+        save(a, decor, "24-settings-reminder");
+
+        Activity b = Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        View decor2 = b.getWindow().getDecorView();
+        lay(b, decor2);
+        ScrollView sv2 = scroll(decor2);
+        scrollToText(b, sv2, Loc.t("Export names and calls to Excel"));
+        ShadowLooper.idleMainLooper();
+        lay(b, decor2);
+        save(b, decor2, "25-settings-export");
+    }
+
     /** The two lines a phone that already ran 1.0.14 sees once after this update. */
     @Test public void whatsNewAfterUpdate() throws Exception {
         prefs("ar");

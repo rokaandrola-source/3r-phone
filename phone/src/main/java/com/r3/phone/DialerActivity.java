@@ -118,6 +118,8 @@ public class DialerActivity extends Activity {
     private final ContAdapter ca = new ContAdapter();
     private ToneGenerator tone;
     private int tab = 1, pendingSpeed = -1;
+    /** The number whose ringtone the picker is open for, kept across the trip. */
+    private String pendingTone;
     // recents filters
     private int typeFilter = 0, dateMode = 0;
     private long customDay = 0;
@@ -547,6 +549,7 @@ public class DialerActivity extends Activity {
         items.add(id > 0 ? com.r3.common.Loc.t("Edit contact") : com.r3.common.Loc.t("Save as new contact"));
         boolean blocked = Blocked.is(this, number);
         items.add(blocked ? com.r3.common.Loc.t("Unblock this number") : com.r3.common.Loc.t("Block this number"));
+        items.add(com.r3.common.Loc.t("Ringtone for this person"));
         if (fromRecents) items.add(com.r3.common.Loc.t("Delete from history"));
         new AlertDialog.Builder(this).setTitle(name == null || name.isEmpty() ? number : name)
                 .setItems(items.toArray(new String[0]), (d, w) -> {
@@ -561,6 +564,9 @@ public class DialerActivity extends Activity {
                     } else if (w == 5) {
                         if (blocked) Blocked.unblock(this, number); else Blocked.block(this, number);
                         Toast.makeText(this, blocked ? com.r3.common.Loc.t("Unblocked") : com.r3.common.Loc.t("Blocked"), Toast.LENGTH_SHORT).show();
+                    } else if (w == 6) {
+                        pendingTone = number;
+                        Tones.pick(this, number);
                     } else {
                         try { getContentResolver().delete(CallLog.Calls.CONTENT_URI, CallLog.Calls.NUMBER + "=?", new String[]{number}); }
                         catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("Allow call-log access first"), Toast.LENGTH_SHORT).show(); }
@@ -1357,6 +1363,7 @@ public class DialerActivity extends Activity {
         super.onActivityResult(rc, res, d);
         if (blockedMode) return;
         banner.setVisibility(isDefault() ? View.GONE : View.VISIBLE);
+        if (rc == Tones.REQUEST) { Tones.onResult(this, pendingTone, res, d); return; }
         if (rc == 7 && res == RESULT_OK && d != null && d.getData() != null && pendingSpeed > 0) {
             Cursor c = null;
             try {

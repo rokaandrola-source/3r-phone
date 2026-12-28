@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 17) {
+            return new String[]{
+                    Loc.t("A missed call comes back as a reminder after a quarter of an hour if nobody was called back. Change the wait or turn it off in Settings."),
+                    Loc.t("Export the names on the phone and the whole call log to one Excel file, and give any person their own ringtone from the number's menu.")};
+        }
         if (code == 16) {
             return new String[]{
                     Loc.t("Blocking: block a number from the log or from the settings, and silence unknown numbers that keep calling. Both stay off until you turn them on."),

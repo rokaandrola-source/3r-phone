@@ -260,6 +260,10 @@ public class PhoneSettingsActivity extends Activity {
                 com.r3.common.Loc.t("Buttons, order and the photo"), () -> startActivity(new Intent(this, CallScreenActivity.class))));
         T.add(this, cg, T.switchRow(this, R.drawable.ic_sim, 0xFF8E8E93, com.r3.common.Loc.t("Hide phone numbers"), "hideNumbers", false));
         T.add(this, cg, T.switchRow(this, R.drawable.ic_sim, 0xFF0A84FF, com.r3.common.Loc.t("Show the SIM on every call"), "simBadge", true));
+        T.add(this, cg, T.switchRow(this, R.drawable.ic_missed, 0xFFFF453A,
+                com.r3.common.Loc.t("Remind me about a missed call"), Reminder.KEY_ON, true));
+        T.add(this, cg, T.row(this, R.drawable.ic_missed, 0xFFFF453A, com.r3.common.Loc.t("How long after"),
+                Reminder.minutes(this) + " " + com.r3.common.Loc.t("min"), this::remindMinutes));
         box.addView(cg);
         // ---- Nuisance calls ----
         box.addView(sec("Nuisance calls"));
@@ -285,6 +289,8 @@ public class PhoneSettingsActivity extends Activity {
                 com.r3.common.Loc.t("The look and blocked numbers"), () -> Backup.export(this)));
         T.add(this, bp, T.row(this, R.drawable.ic_copy, T.accent(this), com.r3.common.Loc.t("Restore settings from a file"),
                 com.r3.common.Loc.t("From a file, on any phone"), () -> Backup.restore(this)));
+        T.add(this, bp, T.row(this, R.drawable.ic_download, T.accent(this), com.r3.common.Loc.t("Export names and calls to Excel"),
+                com.r3.common.Loc.t("One Excel file"), () -> Export.start(this)));
         T.add(this, bp, T.row(this, R.drawable.ic_info, 0xFFFF9F0A, com.r3.common.Loc.t("Something went wrong?"),
                 com.r3.common.Loc.t("Send the last error with one tap"), this::showBugReport));
         box.addView(bp);
@@ -374,6 +380,7 @@ public class PhoneSettingsActivity extends Activity {
     protected void onActivityResult(int rc, int res, Intent d) {
         super.onActivityResult(rc, res, d);
         if (rc == Backup.EXPORT || rc == Backup.IMPORT) { Backup.onResult(this, rc, res, d); return; }
+        if (rc == Export.REQUEST) { Export.onResult(this, rc, res, d); return; }
         if (rc == 43) { recreate(); return; }
         if (rc != 31 || res != RESULT_OK || d == null || d.getData() == null) return;
         try {
@@ -457,6 +464,18 @@ public class PhoneSettingsActivity extends Activity {
     }
 
     /** The last error, the version and the phone, ready to send or copy. */
+    /** Five minutes, or an hour: the wait before a missed call comes back as a nudge. */
+    private void remindMinutes() {
+        final int[] choices = Reminder.CHOICES;
+        String[] labels = new String[choices.length];
+        for (int i = 0; i < choices.length; i++) labels[i] = choices[i] + " " + com.r3.common.Loc.t("min");
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(com.r3.common.Loc.t("How long after"))
+                .setItems(labels, (d, w) -> { Reminder.setMinutes(this, choices[w]); recreate(); })
+                .setNegativeButton(com.r3.common.Loc.t("Close"), null)
+                .show();
+    }
+
     private void showBugReport() {
         String text = BugReport.collect(this);
         new android.app.AlertDialog.Builder(this)
