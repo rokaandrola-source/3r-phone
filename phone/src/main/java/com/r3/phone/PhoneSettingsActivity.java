@@ -224,6 +224,9 @@ public class PhoneSettingsActivity extends Activity {
         dotScroll.addView(dots);
         colors.addView(dotScroll);
         T.add(this, ap, colors);
+        T.add(this, ap, T.segment(this, com.r3.common.Loc.t("App icon"),
+                new String[]{com.r3.common.Loc.t("Solid green"), com.r3.common.Loc.t("Light"), com.r3.common.Loc.t("Gradient")},
+                IconPick.current(this), v -> IconPick.apply(this, v)));
         box.addView(ap);
 
         // ---- Relations ----

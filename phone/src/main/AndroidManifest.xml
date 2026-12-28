@@ -53,10 +53,6 @@
             android:screenOrientation="portrait"
             android:windowSoftInputMode="stateAlwaysHidden|adjustResize">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
                 <action android:name="android.intent.action.DIAL" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
@@ -89,6 +85,33 @@
         <activity android:name=".MyCardActivity" android:exported="false" />
         <activity android:name=".CleanupActivity" android:exported="false" />
         <activity android:name=".EmergencyNumbersActivity" android:exported="false" />
+        <!-- One of these three is the app's face on the home screen; the person picks which. -->
+        <activity-alias android:name=".Icon1" android:targetActivity=".DialerActivity"
+            android:icon="@mipmap/ic_launcher_1" android:label="3R Phone"
+            android:exported="true" android:enabled="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- One of these three is the app's face on the home screen; the person picks which. -->
+        <activity-alias android:name=".Icon2" android:targetActivity=".DialerActivity"
+            android:icon="@mipmap/ic_launcher_2" android:label="3R Phone"
+            android:exported="true" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- One of these three is the app's face on the home screen; the person picks which. -->
+        <activity-alias android:name=".Icon3" android:targetActivity=".DialerActivity"
+            android:icon="@mipmap/ic_launcher_3" android:label="3R Phone"
+            android:exported="true" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <activity android:name=".PrivateActivity" android:exported="false" />
         <activity android:name=".StatsActivity" android:exported="false" />
         <activity android:name=".BlockedActivity" android:exported="false" android:screenOrientation="portrait" />

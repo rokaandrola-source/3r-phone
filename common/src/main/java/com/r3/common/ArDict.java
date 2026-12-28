@@ -1027,5 +1027,9 @@ final class ArDict {
         m.put("Unlock 3R Phone", "افتح 3R Phone");
         m.put("Lock the app with the fingerprint", "اقفل التطبيق بالبصمة");
         m.put("Set a fingerprint or a PIN on the phone first", "سجّل بصمة أو رقم سر على الموبايل الأول");
+            m.put("App icon", "أيقونة التطبيق");
+        m.put("Solid green", "أخضر سادة");
+        m.put("Light", "فاتح");
+        m.put("Gradient", "متدرّج");
     }
 }
