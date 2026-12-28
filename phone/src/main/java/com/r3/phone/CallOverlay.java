@@ -40,6 +40,11 @@ import java.util.Locale;
 final class CallOverlay {
     private static final Handler H = new Handler(Looper.getMainLooper());
     private static View popup, thumb, capsule;
+    private static android.hardware.SensorManager sensors;
+    private static android.hardware.SensorEventListener tiltListener;
+    private static ValueAnimator slide;
+    /** The side the buttons were last on: 1 right, 2 left, 0 not known yet. */
+    private static int thumbSide;
     private static TextView capsuleTime;
     private static ImageView capsuleMic;
     private static final Runnable TICK = new Runnable() {
@@ -67,6 +72,45 @@ final class CallOverlay {
         }
     };
 
+    /**
+     * Which side the floating buttons belong on, from how the phone is held.
+     *
+     * Gravity along the screen's x axis is positive when the right side of the phone points down,
+     * which is how a phone sits in a right hand. A reading has to stay past {@link #ON} for
+     * {@link #HOLD_MS} before the buttons move, and the phone has to come back near flat
+     * ({@link #RELEASE}) before they may move again: that band is what keeps a steady hand from
+     * flipping them back and forth. A phone lying flat gives no side, and the last one is kept.
+     */
+    static final class Tilt {
+        static final float ON = 1.4f;        // about 8 degrees of lean
+        static final float RELEASE = 0.7f;   // about 4 degrees: the hand is calm again
+        static final long HOLD_MS = 320;
+
+        private int side;
+        private long since = -1;      // when this lean started; -1 means no lean is being timed
+        private boolean locked;
+
+        Tilt(int start) { side = start == 2 ? 2 : 1; }
+
+        int side() { return side; }
+
+        /** One gravity reading in; the new side when the buttons should move, otherwise 0. */
+        int feed(float x, long now) {
+            float ax = Math.abs(x);
+            if (ax < RELEASE) locked = false;
+            if (ax < ON) { since = -1; return 0; }
+            int target = x > 0 ? 1 : 2;
+            if (target == side) { since = -1; return 0; }
+            if (locked) return 0;
+            if (since < 0) { since = now; return 0; }
+            if (now - since < HOLD_MS) return 0;
+            since = -1;
+            locked = true;
+            side = target;
+            return target;
+        }
+    }
+
     private CallOverlay() {}
 
     static boolean canDraw(Context c) { return Settings.canDrawOverlays(c); }
@@ -87,6 +131,7 @@ final class CallOverlay {
     }
 
     private static void remove(Context c, View v) {
+        if (v == thumb) stopTilt();
         if (v == null) return;
         try { wm(c).removeView(v); } catch (Exception ignored) {}
     }
@@ -235,6 +280,9 @@ final class CallOverlay {
         final Context c = ctx.getApplicationContext();
         int side = T.sp(c).getInt("thumb", 0);              // 0 off, 1 right, 2 left
         if (side == 0) return;
+        // The side it was left on wins over the setting: a phone on a table gives no tilt at all.
+        int last = T.sp(c).getInt("thumbSide", side);
+        side = last == 2 ? 2 : 1;
         remove(c, thumb);
         final int sw = c.getResources().getDisplayMetrics().widthPixels, sh = c.getResources().getDisplayMetrics().heightPixels;
 
@@ -252,7 +300,9 @@ final class CallOverlay {
                 int margin = G.dp(c, 6);
                 pp[0].x = left ? margin : sw - holder[0].getWidth() - margin;
                 pp[0].y = Math.max(G.dp(c, 60), Math.min(sh - holder[0].getHeight() - G.dp(c, 60), pp[0].y));
-                T.sp(c).edit().putInt("thumb", left ? 2 : 1).putInt("thumbY", pp[0].y).apply();
+                T.sp(c).edit().putInt("thumb", left ? 2 : 1).putInt("thumbSide", left ? 2 : 1)
+                        .putInt("thumbY", pp[0].y).apply();
+                thumbSide = left ? 2 : 1;
                 try { wm(c).updateViewLayout(holder[0], pp[0]); } catch (Exception ignored) {}
             }
         });
@@ -279,6 +329,54 @@ final class CallOverlay {
         WindowManager.LayoutParams p = lp(-2, -2, Gravity.TOP | Gravity.START, x, y, false);
         pp[0] = p;
         try { wm(c).addView(col, p); thumb = col; } catch (Exception ignored) {}
+        thumbSide = side;
+        watchTilt(c, col, p, side);
+    }
+
+    /** Follows the lean of the phone while the buttons are on screen, and moves them with it. */
+    private static void watchTilt(final Context c, final View col, final WindowManager.LayoutParams p, int start) {
+        stopTilt();
+        sensors = (android.hardware.SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
+        if (sensors == null) return;
+        android.hardware.Sensor g = sensors.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY);
+        if (g == null) g = sensors.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER);
+        if (g == null) return;
+        final Tilt machine = new Tilt(start);
+        tiltListener = new android.hardware.SensorEventListener() {
+            @Override public void onSensorChanged(android.hardware.SensorEvent e) {
+                if (e.values.length == 0) return;
+                int want = machine.feed(e.values[0], System.currentTimeMillis());
+                if (want != 0) slideTo(c, col, p, want);
+            }
+            @Override public void onAccuracyChanged(android.hardware.Sensor s, int accuracy) {}
+        };
+        sensors.registerListener(tiltListener, g, android.hardware.SensorManager.SENSOR_DELAY_UI);
+    }
+
+    private static void stopTilt() {
+        if (sensors != null && tiltListener != null) {
+            try { sensors.unregisterListener(tiltListener); } catch (Exception ignored) {}
+        }
+        tiltListener = null;
+    }
+
+    /** Slides the buttons to the other side in one short move; the touch targets go with the window. */
+    private static void slideTo(final Context c, final View col, final WindowManager.LayoutParams p, int side) {
+        int sw = c.getResources().getDisplayMetrics().widthPixels;
+        int margin = G.dp(c, 6);
+        int width = col.getWidth() > 0 ? col.getWidth() : col.getMeasuredWidth();
+        int to = side == 2 ? margin : sw - width - margin;
+        thumbSide = side;
+        T.sp(c).edit().putInt("thumbSide", side).apply();
+        if (slide != null) slide.cancel();
+        slide = ValueAnimator.ofInt(p.x, to);
+        slide.setDuration(180);
+        slide.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        slide.addUpdateListener(a -> {
+            p.x = (int) a.getAnimatedValue();
+            try { wm(c).updateViewLayout(col, p); } catch (Exception ignored) {}
+        });
+        slide.start();
     }
 
     // ---------------- floating call bubble (drag it anywhere, tap to return) ----------------
