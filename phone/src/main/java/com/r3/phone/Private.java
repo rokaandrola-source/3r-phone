@@ -166,6 +166,9 @@ final class Private {
 
     static void lock(Context c) { sp(c).edit().remove(KEY_UNTIL).apply(); }
 
+    /** When the open window ends, or 0 when the list is closed. */
+    static long openUntil(Context c) { return sp(c).getLong(KEY_UNTIL, 0L); }
+
     static boolean unlocked(Context c) { return sp(c).getLong(KEY_UNTIL, 0L) > System.currentTimeMillis(); }
 
     /**

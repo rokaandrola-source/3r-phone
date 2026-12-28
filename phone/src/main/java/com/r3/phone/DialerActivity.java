@@ -534,8 +534,32 @@ public class DialerActivity extends Activity {
         banner.setVisibility(isDefault() ? View.GONE : View.VISIBLE);
         if (has(Manifest.permission.READ_CONTACTS)) hideContactsBar();
         if (has(Manifest.permission.READ_CALL_LOG)) loadRecents();
+        refreshPrivateRows();
         if (csearch != null) ca.filter(csearch.getText().toString());
     }
+
+    /**
+     * The private rows follow the lock: open, they show their real names; the moment the two
+     * minutes are up they close again, without waiting for the next redraw of the whole log.
+     */
+    private void refreshPrivateRows() {
+        if (!Private.hasPin(this)) return;
+        ra.notifyDataSetChanged();
+        long until = Private.openUntil(this);
+        long wait = until - System.currentTimeMillis();
+        if (wait <= 0) return;
+        privateTick.removeCallbacks(relockRows);
+        privateTick.postDelayed(relockRows, wait + 200);
+    }
+
+    private final android.os.Handler privateTick = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable relockRows = () -> {
+        try {
+            ra.notifyDataSetChanged();
+            // A list still open keeps its own timer; otherwise the rows are closed for good now.
+            if (Private.openUntil(this) > System.currentTimeMillis()) refreshPrivateRows();
+        } catch (Throwable ignored) {}
+    };
 
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) {
         if (blockedMode) return;
