@@ -189,42 +189,6 @@ public class PrivateActivity extends Activity {
         hint.setPadding(dp(4), dp(4), dp(4), dp(12));
         box.addView(hint);
 
-        LinearLayout add = T.group(this);
-        TextView lbl = G.tv(this, Loc.t("Number to hide"), 12, G.fg(this, 0x8A000000));
-        lbl.setPadding(dp(16), dp(12), dp(16), dp(2));
-        add.addView(lbl);
-        LinearLayout line = new LinearLayout(this);
-        line.setOrientation(LinearLayout.HORIZONTAL);
-        line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setPadding(dp(10), 0, dp(10), dp(10));
-        EditText field = Loc.edit(this);
-        field.setHint("01xxxxxxxxx");
-        field.setInputType(InputType.TYPE_CLASS_PHONE);
-        field.setSingleLine(true);
-        field.setPadding(dp(14), dp(12), dp(14), dp(12));
-        field.setTextSize(15);
-        field.setTextColor(0xFF1C1C1E);
-        field.setHintTextColor(0x8A1C1C1E);
-        field.setBackground(G.round(this, 14, 0x0F000000));
-        line.addView(field, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView btn = G.tv(this, Loc.t("Hide"), 14, 0xFFFFFFFF);
-        btn.setTypeface(Loc.bold());
-        btn.setGravity(Gravity.CENTER);
-        btn.setPadding(dp(16), dp(12), dp(16), dp(12));
-        btn.setBackground(G.round(this, 18, T.accent(this)));
-        btn.setOnClickListener(v -> {
-            String n = field.getText().toString().trim();
-            if (n.isEmpty()) return;
-            Private.add(this, n);
-            field.setText("");
-            fill();
-        });
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-2, -2);
-        bl.leftMargin = dp(8);
-        line.addView(btn, bl);
-        add.addView(line);
-        box.addView(add);
-
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, -2);
