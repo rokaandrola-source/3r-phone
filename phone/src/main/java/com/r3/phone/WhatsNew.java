@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 31) {
+            return new String[]{
+                    Loc.t("WhatsApp opens from an open row again: Android 11 and later hid the app from us, so the tap did nothing even with WhatsApp installed."),
+                    Loc.t("The number goes out in its full international form, and WhatsApp Business works too.")};
+        }
         if (code == 30) {
             return new String[]{
                     Loc.t("WhatsApp in an open row now hands the number over in its full international form, so WhatsApp finds the account instead of saying it has none."),

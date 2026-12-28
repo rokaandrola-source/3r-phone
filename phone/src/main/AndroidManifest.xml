@@ -36,6 +36,14 @@
 
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <!-- Android 11 and later hide other apps unless they are declared here: without these two
+             lines the WhatsApp chat could not be opened at all, even with WhatsApp installed. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:host="wa.me" />
+        </intent>
     </queries>
 
     <application

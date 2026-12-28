@@ -62,6 +62,27 @@ public class SupportersScreenShot {
         SupportersActivity.PREVIEW = null;
     }
 
+    /** The same page in English and in Arabic on the light glass page, with real names in it. */
+    @Test public void bothLanguagesOnTheGlassPage() throws Exception {
+        for (String lang : new String[]{"en", "ar"}) {
+            RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
+                    .edit().putString("lang", lang).putInt("theme", 0).putInt("accent", 0).putInt("wall", 0).apply();
+            com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), lang);
+            List<Supporters.Entry> l = new ArrayList<>();
+            String[][] rows = {{"Ahmed S.", "250"}, {"A kind stranger", "150"}, {"Mahmoud A.", "100"}, {"Sara M.", "75"}};
+            for (String[] r : rows) {
+                Supporters.Entry e = new Supporters.Entry();
+                e.name = r[0];
+                e.amount = Long.parseLong(r[1]);
+                l.add(e);
+            }
+            SupportersActivity.PREVIEW = l;
+            shot("app-supporters-" + lang);
+            SupportersActivity.PREVIEW = null;
+        }
+        com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
+    }
+
     /** The dialer's top bar, so the gold badge is checked where it lives. */
     @Test public void dialerHeader() throws Exception {
         theme();

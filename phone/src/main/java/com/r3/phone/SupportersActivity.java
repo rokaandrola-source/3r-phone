@@ -240,7 +240,10 @@ public class SupportersActivity extends Activity {
         badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
         row.addView(badge, new LinearLayout.LayoutParams(dp(tier == 0 ? 30 : 27), -2));
 
-        TextView nm = G.tv(this, e.name, tier == 0 ? 17 : 16, 0xFFFFFFFF);
+        // The name carries its metal: a white name vanished on the light glass card, and gold is
+        // what the page is about.
+        TextView nm = G.tv(this, e.name, tier == 0 ? 17 : 16,
+                G.inkPage(this) ? TIER_INK[tier] : TIER_BRIGHT[tier]);
         nm.setTypeface(com.r3.common.Loc.bold());
         nm.setPadding(dp(12), 0, dp(6), 0);
         row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -269,7 +272,7 @@ public class SupportersActivity extends Activity {
         rank.setBackground(G.round(this, 15, 0x1F000000));
         rank.setTextColor(dim());
         row.addView(rank, new LinearLayout.LayoutParams(dp(30), dp(30)));
-        TextView nm = G.tv(this, e.name, 16, 0xFFFFFFFF);
+        TextView nm = G.tv(this, e.name, 16, G.inkPage(this) ? GOLD_DEEP : 0xFFFFFFFF);
         nm.setPadding(dp(14), 0, dp(6), 0);
         row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
         if (e.amount > 0) {

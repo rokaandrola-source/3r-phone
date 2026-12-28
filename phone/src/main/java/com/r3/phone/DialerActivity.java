@@ -1281,9 +1281,11 @@ public class DialerActivity extends Activity {
             LinearLayout cell = new LinearLayout(this);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
-            // A tinted disc with a strong icon: on a light wallpaper a pale wash read as nothing.
-            int wash = ((Vip.lightSurface(this) ? 0x26 : 0x33) << 24) | (cols[k] & 0x00FFFFFF);
-            View disc = T.badge(this, icons[k], 36, 18, G.round(this, dp(18), wash), cols[k]);
+            // A tinted disc with a strong icon: on a light wallpaper a pale wash read as nothing, so
+            // the wash is heavier and the icon a little larger there.
+            boolean light = Vip.lightSurface(this);
+            int wash = ((light ? 0x40 : 0x33) << 24) | (cols[k] & 0x00FFFFFF);
+            View disc = T.badge(this, icons[k], 36, light ? 20 : 18, G.round(this, dp(18), wash), cols[k]);
             cell.addView(disc);
             TextView lb = G.tv(this, labels[k], 10, RowSkin.labelInk(this, vip, missed));
             lb.setGravity(Gravity.CENTER);
@@ -1367,24 +1369,28 @@ public class DialerActivity extends Activity {
         return d;
     }
 
-    /** Opens the chat in the app itself, so nothing depends on a browser answering a link. */
+    /**
+     * Opens the chat in the app itself, so nothing depends on a browser answering a link. WhatsApp
+     * and WhatsApp Business are both tried; the link is the last resort.
+     */
     private void openWhatsApp(String number) {
-        try { getPackageManager().getPackageInfo("com.whatsapp", 0); }
-        catch (Exception e) {
-            Toast.makeText(this, com.r3.common.Loc.t("No WhatsApp on this phone"), Toast.LENGTH_SHORT).show();
-            return;
-        }
         String to = intl(number);
         if (to.isEmpty()) {
             Toast.makeText(this, com.r3.common.Loc.t("Unavailable"), Toast.LENGTH_SHORT).show();
             return;
         }
+        for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send?phone=" + to)).setPackage(pkg));
+                return;
+            } catch (Exception ignored) { }
+        }
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send?phone=" + to)).setPackage("com.whatsapp"));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + to))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return;
         } catch (Exception ignored) { }
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + to))); }
-        catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("Unavailable"), Toast.LENGTH_SHORT).show(); }
+        Toast.makeText(this, com.r3.common.Loc.t("No WhatsApp on this phone"), Toast.LENGTH_SHORT).show();
     }
 
     /** Swipe a name right / left: one direction calls, the other writes a message (swap in settings). */
