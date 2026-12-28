@@ -255,6 +255,16 @@ public class DialerActivity extends Activity {
         head.setPadding(dp(22), dp(12), dp(16), dp(4));
         TextView title = G.tv(this, com.r3.common.Loc.t("Phone"), 32, ink(0xFFFFFFFF));
         title.setTypeface(com.r3.common.Loc.bold());
+        // A double tap on the word Phone is the way into the private list: nothing on the screen
+        // says so, which is the point, and a single tap still does nothing.
+        android.view.GestureDetector gate = new android.view.GestureDetector(this,
+                new android.view.GestureDetector.SimpleOnGestureListener() {
+                    @Override public boolean onDoubleTap(android.view.MotionEvent e) {
+                        startActivity(new Intent(DialerActivity.this, PrivateActivity.class));
+                        return true;
+                    }
+                });
+        title.setOnTouchListener((v, e) -> gate.onTouchEvent(e));
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         // The minutes talked today, beside the support star: minutes only, never money.
         minutesBadge = new LinearLayout(this);
@@ -1541,6 +1551,11 @@ public class DialerActivity extends Activity {
                 h.row.setOnClickListener(v -> {
                     Rec rr = (Rec) fh.row.getTag();
                     if (rr == null) return;
+                    // A private row asks for the secret before anything else happens on it.
+                    if (Private.masked(DialerActivity.this, rr.number)) {
+                        startActivity(new Intent(DialerActivity.this, PrivateActivity.class));
+                        return;
+                    }
                     // A contact with no call behind it has nothing to open: the tap keeps its old meaning.
                     if (rr.type == TYPE_CONTACT) { tap(rr.number, rr.name, rr.id, rr.photo); return; }
                     openRow = openRow == rr ? null : rr;
@@ -1557,11 +1572,14 @@ public class DialerActivity extends Activity {
             ContactsCache.C c = ContactsCache.find(r.number);
             if (c != null) { r.name = c.name; r.photo = c.photo; r.id = c.id; }
             h.row.setTag(r);
+            // A private number keeps its place and its shape in the log, and says nothing about who
+            // called: no name, no number, no photo, and the same colours as every other row.
+            final boolean priv = Private.masked(DialerActivity.this, r.number);
             boolean missed = r.type == CallLog.Calls.MISSED_TYPE || r.type == CallLog.Calls.REJECTED_TYPE || r.type == CallLog.Calls.BLOCKED_TYPE;
             final boolean vip = Vip.has(DialerActivity.this, r.number);
             h.av.setVip(vip);
-            h.av.bind(r.name, r.photo, r.number);
-            h.av.setRelation(Relations.of(DialerActivity.this, r.id, r.number));
+            h.av.bind(priv ? "" : r.name, priv ? null : r.photo, priv ? "" : r.number);
+            if (!priv) h.av.setRelation(Relations.of(DialerActivity.this, r.id, r.number));
             if (missed) h.av.setBadge(R.drawable.ic_missed, 0xFFFF453A);
             else if (r.type == CallLog.Calls.OUTGOING_TYPE) h.av.setBadge(R.drawable.ic_out, T.accent(DialerActivity.this));
             else h.av.setBadge(R.drawable.ic_in, G.callGreen(DialerActivity.this));
@@ -1569,6 +1587,7 @@ public class DialerActivity extends Activity {
             String shown = r.name == null ? "" : r.name.trim();
             if (shown.isEmpty()) shown = r.number == null ? "" : r.number.trim();
             if (shown.isEmpty()) shown = com.r3.common.Loc.t("Unknown");
+            if (priv) shown = com.r3.common.Loc.t("Private Number");
             // A VIP row is gold as a whole: the card, the name and the line under it.
             h.row.setBackground(RowSkin.card(DialerActivity.this, vip, missed, 20));
             h.nm.setText(Vip.name(DialerActivity.this, shown + (r.count > 1 ? "  (" + r.count + ")" : ""),
@@ -1590,7 +1609,7 @@ public class DialerActivity extends Activity {
             }
             String kind = r.type == CallLog.Calls.OUTGOING_TYPE ? com.r3.common.Loc.t("Outgoing") : missed ? com.r3.common.Loc.t("Missed") : com.r3.common.Loc.t("Incoming");
             String why = DisconnectReasons.recall(DialerActivity.this, r.number, r.date);
-            h.sub.setText(rowSubtitle(shown, r.number, sp.getBoolean("hideNumbers", false), kind,
+            h.sub.setText(priv ? kind : rowSubtitle(shown, r.number, sp.getBoolean("hideNumbers", false), kind,
                     SimLines.label(DialerActivity.this, r.acc), why, r.count));
             h.sub.setTextColor(RowSkin.subInk(DialerActivity.this, vip, missed));
             h.when.setText(when(r.date));
