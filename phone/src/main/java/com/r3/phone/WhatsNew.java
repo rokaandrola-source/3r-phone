@@ -33,6 +33,16 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 21) {
+            return new String[]{
+                    Loc.t("The app's icon is yours to pick now: three faces, each drawn the way the home screen will show it, and nothing changes until you press «تم»."),
+                    Loc.t("You will find them in Appearance, on the app icon row.")};
+        }
+        if (code == 20) {
+            return new String[]{
+                    Loc.t("Your own card with a square another phone can scan, a cleanup for duplicate names, and an offer to save a number you just spoke to for the first time."),
+                    Loc.t("The Egyptian emergency numbers in one place, with a message that sends your place, the minutes you talked this month, and a fingerprint lock for the whole app.")};
+        }
         if (code == 19) {
             return new String[]{
                     Loc.t("A sheet after every call, off until you turn it on, keeps a note on the number and can remind you in an hour, tomorrow morning or in a week. A small badge at the top shows the minutes you talked today."),

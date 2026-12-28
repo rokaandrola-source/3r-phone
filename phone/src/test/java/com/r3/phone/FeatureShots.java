@@ -218,10 +218,14 @@ public class FeatureShots {
     /** The two lines a phone that already ran 1.0.14 sees once after this update. */
     @Test public void whatsNewAfterUpdate() throws Exception {
         prefs("ar");
-        RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
-                .edit().putInt("seenVc", 15).apply();
         Activity a = Robolectric.buildActivity(DialerActivity.class).setup().get();
         for (int i = 0; i < 6; i++) { Thread.sleep(80); ShadowLooper.idleMainLooper(); }
+        // Say he last saw an older build now, then ask for the box directly: the startup path is
+        // already covered by WhatsNewTest, and this test is only after the picture of the box.
+        RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
+                .edit().putInt("seenVc", 15).apply();
+        WhatsNew.maybeShow(a);
+        ShadowLooper.idleMainLooper();
         android.app.Dialog d = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
         if (d == null) throw new AssertionError("no what's-new dialog");
         View decor = d.getWindow().getDecorView();
