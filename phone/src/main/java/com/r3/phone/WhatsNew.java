@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 25) {
+            return new String[]{
+                    Loc.t("Choosing anything in the settings no longer throws the page back to the top: the page stays exactly where you were."),
+                    Loc.t("This covers every choice in the page, the appearance and the style ones too.")};
+        }
         if (code == 24) {
             return new String[]{
                     Loc.t("The settings are tidied into seven sections now: calls, appearance, nuisance calls, privacy and security, emergency, backup and tools, and one small section about the app at the bottom."),

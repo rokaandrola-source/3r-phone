@@ -3,6 +3,9 @@ package com.r3.phone;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -97,6 +100,11 @@ public class LookMocks9 {
                 {"سارة", "امبارح", "1"},
                 {"هدى فتحي", "امبارح", "2"},
                 {"عم رجب", "امبارح", "1"},
+                {"عمر خالد", "امبارح", "2"},
+                {"نورا سامي", "امبارح", "1"},
+                {"حسن عبد العال", "الجمعة", "1"},
+                {"أمينة", "الجمعة", "2"},
+                {"كريم فؤاد", "الجمعة", "1"},
         };
         for (int i = 0; i < rows.length; i++) {
             col.addView(row(rows[i]));
@@ -116,11 +124,16 @@ public class LookMocks9 {
             dim.setBackgroundColor(0x14FFFFFF);
             root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
 
+            // what the glass has to show through: the page as it is behind the panel, blurred
+            Bitmap behind = blurredPage(root);
+            glassBlur = new GlassBlur(behind, new float[]{dp(28), dp(28), dp(28), dp(28), 0, 0, 0, 0}, 0x8AFFFFFF);
+
             LinearLayout panel = new LinearLayout(a);
             panel.setOrientation(LinearLayout.VERTICAL);
             panel.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            panel.setBackground(glass());
-            panel.setPadding(dp(20), dp(12), dp(20), dp(14));
+            panel.setBackground(glassBlur);
+            glassPanel = panel;
+            panel.setPadding(dp(20), dp(12), dp(20), dp(120));
             panel.setGravity(Gravity.CENTER_HORIZONTAL);
 
             View grab = new View(a);
@@ -164,17 +177,17 @@ public class LookMocks9 {
                 LinearLayout btn = new LinearLayout(a);
                 btn.setGravity(Gravity.CENTER);
                 btn.setPadding(dp(10), 0, dp(10), 0);
-                btn.setBackground(G.round(a, 24, GREEN));
+                btn.setBackground(G.round(a, 21, GREEN));
                 ImageView ic = new ImageView(a);
                 ic.setImageResource(R.drawable.ic_call);
                 ic.setColorFilter(0xFFFFFFFF);
-                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(15), dp(15));
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(13), dp(13));
                 ilp.leftMargin = dp(8);
                 btn.addView(ic, ilp);
-                TextView t = G.tv(a, "الشريحة " + i, 13, 0xFFFFFFFF);
+                TextView t = G.tv(a, "الشريحة " + i, 12, 0xFFFFFFFF);
                 t.setTextColor(0xFFFFFFFF);
                 btn.addView(t);
-                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, dp(48), 1f);
+                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, dp(42), 1f);
                 blp.leftMargin = dp(6);
                 blp.rightMargin = dp(6);
                 lines.addView(btn, blp);
@@ -183,15 +196,16 @@ public class LookMocks9 {
             llp.topMargin = dp(12);
             panel.addView(lines, llp);
 
+            // the panel runs all the way down behind the bar: the bar is the thing in front of it
             FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-            plp.bottomMargin = dp(84);
+            plp.bottomMargin = 0;
             root.addView(panel, plp);
         }
 
         // the oval bar with the three places, and the squares button beside it
         LinearLayout bottom = new LinearLayout(a);
         bottom.setGravity(Gravity.CENTER_VERTICAL);
-        bottom.setPadding(dp(18), dp(12), dp(18), dp(22));
+        bottom.setPadding(dp(18), 0, dp(18), dp(14));
 
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER);
@@ -206,7 +220,7 @@ public class LookMocks9 {
             ImageView iv = new ImageView(a);
             iv.setImageResource(res((String) t[1]));
             iv.setColorFilter(((Boolean) t[2]) ? GREEN : MUTED);
-            cell.addView(iv, new LinearLayout.LayoutParams(dp(20), dp(20)));
+            cell.addView(iv, new LinearLayout.LayoutParams(dp(17), dp(17)));
             TextView lb = G.tv(a, (String) t[0], 10, ((Boolean) t[2]) ? INK : MUTED);
             lb.setGravity(Gravity.CENTER);
             lb.setPadding(0, dp(3), 0, 0);
@@ -221,6 +235,10 @@ public class LookMocks9 {
         LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(dp(58), dp(58));
         qlp.leftMargin = dp(12);
         bottom.addView(squares, qlp);
+
+        // no shadow and no edge: the bar is plain white sitting straight on the glass, and the
+        // difference between the two is the glass being glass
+        bar.setBackground(G.round(a, 39, 0xFFFFFFFF));
         LinearLayout.LayoutParams blp2 = new LinearLayout.LayoutParams(0, dp(78), 1f);
         bottom.addView(bar, blp2);
 
@@ -232,6 +250,8 @@ public class LookMocks9 {
         root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, w, h);
+        if (glassBlur != null && glassPanel != null) glassBlur.setOffset(glassPanel.getTop());
+
         float scale = 2f;
         Bitmap bmp = Bitmap.createBitmap((int) (w * scale), (int) (h * scale), Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
@@ -255,11 +275,11 @@ public class LookMocks9 {
         oval.setShape(GradientDrawable.OVAL);
         oval.setColor(0xFFE3EDE3);
         face.setBackground(oval);
-        TextView letter = G.tv(a, r[0].substring(0, 1), 17, 0xFF3F6B4A);
+        TextView letter = G.tv(a, r[0].substring(0, 1), 16, 0xFF3F6B4A);
         letter.setTypeface(Loc.bold());
         letter.setGravity(Gravity.CENTER);
         face.addView(letter, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        row.addView(face, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        row.addView(face, new LinearLayout.LayoutParams(dp(40), dp(40)));
 
         LinearLayout mid = new LinearLayout(a);
         mid.setOrientation(LinearLayout.VERTICAL);
@@ -284,9 +304,9 @@ public class LookMocks9 {
     }
 
     private View chip(String label) {
-        TextView t = G.tv(a, label, 9, 0x881B1B1B);
+        TextView t = G.tv(a, label, 8.5f, 0x881B1B1B);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(6), dp(2), dp(6), dp(2));
+        t.setPadding(dp(5), dp(1.5f), dp(5), dp(1.5f));
         t.setBackground(G.round(a, 6, 0xFFF1F2EE));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         p.leftMargin = dp(4);
@@ -299,9 +319,60 @@ public class LookMocks9 {
     }
 
     /** Glass over the log: a white panel you can still see the list through, with a hairline on top. */
+    private GlassBlur glassBlur;
+    private LinearLayout glassPanel;
+
+    /** The page behind the glass, blurred the cheap way: shrink it, then blow it back up. */
+    private Bitmap blurredPage(FrameLayout root) {
+        int w = a.getResources().getDisplayMetrics().widthPixels;
+        int h = a.getResources().getDisplayMetrics().heightPixels;
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, w, h);
+        Bitmap full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        root.draw(new Canvas(full));
+        Bitmap small = Bitmap.createScaledBitmap(full, Math.max(1, w / 20), Math.max(1, h / 20), true);
+        return Bitmap.createScaledBitmap(small, w, h, true);
+    }
+
+    /** The glass sheet: the blurred page showing through, with a thin white wash over it. */
+    private class GlassBlur extends android.graphics.drawable.Drawable {
+        private final Bitmap page;
+        private final float[] radii;
+        private final int wash;
+        private final Paint bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final Paint washPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int offset;
+
+        GlassBlur(Bitmap page, float[] radii, int wash) {
+            this.page = page;
+            this.radii = radii;
+            this.wash = wash;
+            washPaint.setColor(wash);
+        }
+
+        void setOffset(int top) { offset = top; }
+
+        @Override public void draw(Canvas c) {
+            RectF me = new RectF(0, 0, getBounds().width(), getBounds().height());
+            Path shape = new Path();
+            shape.addRoundRect(me, radii, Path.Direction.CW);
+            c.save();
+            c.clipPath(shape);
+            c.translate(0, -offset);          // line the page up under the sheet
+            c.drawBitmap(page, 0, 0, bitmapPaint);
+            c.restore();
+            c.drawPath(shape, washPaint);
+        }
+
+        @Override public void setAlpha(int alpha) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
     private android.graphics.drawable.Drawable glass() {
         GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xF2FFFFFF, 0xF8FFFFFF, 0xFCFFFFFF});
+                new int[]{0xE9FFFFFF, 0xF1FFFFFF, 0xF6FFFFFF});
         d.setCornerRadii(new float[]{dp(28), dp(28), dp(28), dp(28), 0, 0, 0, 0});
         d.setStroke(dp(1), 0x1F000000);
         return d;

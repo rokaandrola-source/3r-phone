@@ -37,6 +37,9 @@ public class PhoneSettingsActivity extends Activity {
 
     private SharedPreferences sp, gp;
     private LinearLayout box;
+    private ScrollView scroller;
+    /** Where the page was before a rebuild or a recreate: choosing something must not move it. */
+    private int keepScroll = -1;
     private boolean askedSos;
     private int dp(float v) { return G.dp(this, v); }
 
@@ -74,8 +77,15 @@ public class PhoneSettingsActivity extends Activity {
         box.setPadding(dp(16), 0, dp(16), dp(30));
         sv.addView(box);
         col.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        scroller = sv;
         setContentView(root);
+        if (b != null) keepScroll = b.getInt("scrollY", 0);
         build();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("scrollY", scroller == null ? 0 : scroller.getScrollY());
     }
 
     @Override protected void onResume() { super.onResume(); build(); syncEmergency(); Tour.attach(this, Tour.SETTINGS); }
@@ -136,6 +146,10 @@ public class PhoneSettingsActivity extends Activity {
     }
 
     private void build() {
+        // Choosing something rebuilds this page (and the appearance rows recreate it). Either way the
+        // person stays where they were: the scroll is taken before and put back after the new rows land.
+        final int keep = keepScroll >= 0 ? keepScroll : (scroller == null ? 0 : scroller.getScrollY());
+        keepScroll = -1;
         box.removeAllViews();
 
         box.addView(sec("Calls"));
@@ -385,6 +399,18 @@ public class PhoneSettingsActivity extends Activity {
             T.add(this, ab, T.row(this, R.drawable.ic_download, G.callGreen(this), com.r3.common.Loc.t("Check for updates"),
                 "v" + Edition.versionName(this), () -> Edition.openUpdateScreen(this)));
         box.addView(ag);
+
+        // put the page back where it was, once the new rows have been laid out
+        if (keep > 0 && scroller != null) {
+            final int y = keep;
+            scroller.post(() -> scroller.scrollTo(0, y));
+            box.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override public void onLayoutChange(View v, int l, int t, int r, int bb, int ol, int ot, int or, int ob) {
+                    v.removeOnLayoutChangeListener(this);
+                    scroller.scrollTo(0, y);
+                }
+            });
+        }
     }
 
     /** A switch that redraws the page when it changes, so the rows it unlocks appear straight away. */
