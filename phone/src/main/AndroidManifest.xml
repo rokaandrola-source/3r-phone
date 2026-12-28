@@ -77,6 +77,15 @@
             android:screenOrientation="portrait" />
 
         <activity android:name=".ProfileActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".BlockedActivity" android:exported="false" android:screenOrientation="portrait" />
+        <!-- Answers the phone system before a call rings. Only used when the person gives the
+             call-screening role; the app works exactly the same without it. -->
+        <service android:name=".ScreenService" android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
 
         <activity android:name=".PhoneSettingsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".CallScreenActivity" android:exported="false" android:screenOrientation="portrait" />

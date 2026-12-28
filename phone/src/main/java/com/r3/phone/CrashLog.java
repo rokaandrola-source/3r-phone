@@ -43,6 +43,7 @@ final class CrashLog {
             fos.close();
         } catch (Throwable ignored) {}
         Log.e("3R", "uncaught", e);
+        BugReport.note(c, e.toString());
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;

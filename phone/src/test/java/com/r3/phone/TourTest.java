@@ -147,7 +147,7 @@ public class TourTest {
 
     @Test public void renderRecents() throws Exception {
         prefs("ar");
-        at(indexOf("Which SIM made the call"));
+        at(indexOf("Recents, in one place"));
         shot("tour-3-recents", Robolectric.buildActivity(DialerActivity.class).setup().get());
     }
 
@@ -222,20 +222,20 @@ public class TourTest {
     /** The new appearance steps: the theme row, the text size, the blur slider. */
     @Test public void renderAppearance() throws Exception {
         prefs("ar");
-        at(indexOf("Theme"));
+        at(indexOf("The look"));
         shot("tour-theme", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
-        at(indexOf("Background blur"));
+        at(indexOf("Background and accent"));
         shot("tour-blur", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
     }
 
     @Test public void renderSettings() throws Exception {
         prefs("ar");
-        at(indexOf("Hide the numbers"));
+        at(indexOf("The call itself"));
         shot("tour-4-hide-numbers", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
-        at(indexOf("The floating bubble"));
+        at(indexOf("When a call arrives"));
         shot("tour-5-bubble", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
         prefs("arz");
-        at(indexOf("Hide the numbers"));
+        at(indexOf("The call itself"));
         shot("tour-masri-hide", Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get());
     }
 
@@ -243,7 +243,7 @@ public class TourTest {
     @Test public void renderSwipe() throws Exception {
         prefs("ar");
         callLog();
-        at(indexOf("Swipe a call in the list"));
+        at(indexOf("Recents, in one place"));
         Activity a = Robolectric.buildActivity(DialerActivity.class).setup().get();
         for (int i = 0; i < 6; i++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
         shot("tour-swipe", a);
@@ -252,7 +252,7 @@ public class TourTest {
     /** The same card in English: Arabic first, then the English under it. */
     @Test public void renderEnglishBilingual() throws Exception {
         prefs("en");
-        at(indexOf("Swipe a call in the list"));
+        at(indexOf("Recents, in one place"));
         shot("tour-en-bilingual", Robolectric.buildActivity(DialerActivity.class).setup().get());
     }
 

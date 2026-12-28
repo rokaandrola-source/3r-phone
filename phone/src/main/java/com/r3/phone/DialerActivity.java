@@ -461,6 +461,7 @@ public class DialerActivity extends Activity {
         if (!sig.equals(T.sig(this))) { recreate(); return; }
         Tour.startIfNew(this);
         Tour.attach(this, Tour.HOME);
+        WhatsNew.maybeShow(this);
         banner.setVisibility(isDefault() ? View.GONE : View.VISIBLE);
         if (has(Manifest.permission.READ_CONTACTS)) hideContactsBar();
         if (has(Manifest.permission.READ_CALL_LOG)) loadRecents();
@@ -544,6 +545,8 @@ public class DialerActivity extends Activity {
         List<String> items = new ArrayList<>();
         items.add(com.r3.common.Loc.t("Call")); items.add(com.r3.common.Loc.t("Message")); items.add(com.r3.common.Loc.t("Open profile")); items.add(com.r3.common.Loc.t("Copy number"));
         items.add(id > 0 ? com.r3.common.Loc.t("Edit contact") : com.r3.common.Loc.t("Save as new contact"));
+        boolean blocked = Blocked.is(this, number);
+        items.add(blocked ? com.r3.common.Loc.t("Unblock this number") : com.r3.common.Loc.t("Block this number"));
         if (fromRecents) items.add(com.r3.common.Loc.t("Delete from history"));
         new AlertDialog.Builder(this).setTitle(name == null || name.isEmpty() ? number : name)
                 .setItems(items.toArray(new String[0]), (d, w) -> {
@@ -555,6 +558,9 @@ public class DialerActivity extends Activity {
                         Toast.makeText(this, com.r3.common.Loc.t("Copied"), Toast.LENGTH_SHORT).show();
                     } else if (w == 4) {
                         startActivity(new Intent(this, ContactEditActivity.class).putExtra("id", id).putExtra("number", number).putExtra("name", name));
+                    } else if (w == 5) {
+                        if (blocked) Blocked.unblock(this, number); else Blocked.block(this, number);
+                        Toast.makeText(this, blocked ? com.r3.common.Loc.t("Unblocked") : com.r3.common.Loc.t("Blocked"), Toast.LENGTH_SHORT).show();
                     } else {
                         try { getContentResolver().delete(CallLog.Calls.CONTENT_URI, CallLog.Calls.NUMBER + "=?", new String[]{number}); }
                         catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("Allow call-log access first"), Toast.LENGTH_SHORT).show(); }

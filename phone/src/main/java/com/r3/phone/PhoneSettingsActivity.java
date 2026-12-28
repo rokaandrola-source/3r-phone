@@ -58,10 +58,12 @@ public class PhoneSettingsActivity extends Activity {
         View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), 0xFFFFFFFF);
         back.setOnClickListener(v -> finish());
         head.addView(back);
-        TextView t = G.tv(this, com.r3.common.Loc.t("Phone settings"), 24, 0xFFFFFFFF);
+        TextView t = G.tv(this, com.r3.common.Loc.t("Phone settings"), 20, 0xFFFFFFFF);
         t.setTypeface(com.r3.common.Loc.bold());
-        t.setPadding(dp(14), 0, 0, 0);
-        head.addView(t);
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        head.addView(new View(this), new LinearLayout.LayoutParams(dp(44), dp(1)));
         col.addView(head);
 
         ScrollView sv = new ScrollView(this);
@@ -259,6 +261,34 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, cg, T.switchRow(this, R.drawable.ic_sim, 0xFF8E8E93, com.r3.common.Loc.t("Hide phone numbers"), "hideNumbers", false));
         T.add(this, cg, T.switchRow(this, R.drawable.ic_sim, 0xFF0A84FF, com.r3.common.Loc.t("Show the SIM on every call"), "simBadge", true));
         box.addView(cg);
+        // ---- Nuisance calls ----
+        box.addView(sec("Nuisance calls"));
+        LinearLayout nc = T.group(this);
+        boolean role = hasScreeningRole();
+        if (!role) {
+            T.add(this, nc, T.row(this, R.drawable.ic_block, 0xFFFF453A,
+                    com.r3.common.Loc.t("Allow call screening"),
+                    com.r3.common.Loc.t("Needed before blocking"), this::askScreeningRole));
+        }
+        T.add(this, nc, T.switchRow(this, R.drawable.ic_block, 0xFFFF453A,
+                com.r3.common.Loc.t("Block the numbers in my list"), "screenBlocked", false));
+        T.add(this, nc, T.switchRow(this, R.drawable.ic_info, 0xFFFF9F0A,
+                com.r3.common.Loc.t("Silence unknown numbers that keep calling"), "screenSpam", false));
+        T.add(this, nc, T.row(this, R.drawable.ic_delete, 0xFF8E8E93, com.r3.common.Loc.t("Blocked numbers"),
+                Blocked.count(this) + com.r3.common.Loc.t(" blocked"), () -> startActivity(new Intent(this, BlockedActivity.class))));
+        box.addView(nc);
+
+        // ---- Backup and problems ----
+        box.addView(sec("Backup and problems"));
+        LinearLayout bp = T.group(this);
+        T.add(this, bp, T.row(this, R.drawable.ic_download, T.accent(this), com.r3.common.Loc.t("Save my settings to a file"),
+                com.r3.common.Loc.t("The look and blocked numbers"), () -> Backup.export(this)));
+        T.add(this, bp, T.row(this, R.drawable.ic_copy, T.accent(this), com.r3.common.Loc.t("Restore settings from a file"),
+                com.r3.common.Loc.t("From a file, on any phone"), () -> Backup.restore(this)));
+        T.add(this, bp, T.row(this, R.drawable.ic_info, 0xFFFF9F0A, com.r3.common.Loc.t("Something went wrong?"),
+                com.r3.common.Loc.t("Send the last error with one tap"), this::showBugReport));
+        box.addView(bp);
+
         // ---- App ----
         box.addView(sec("App"));
         LinearLayout ag = T.group(this);
@@ -343,6 +373,8 @@ public class PhoneSettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int rc, int res, Intent d) {
         super.onActivityResult(rc, res, d);
+        if (rc == Backup.EXPORT || rc == Backup.IMPORT) { Backup.onResult(this, rc, res, d); return; }
+        if (rc == 43) { recreate(); return; }
         if (rc != 31 || res != RESULT_OK || d == null || d.getData() == null) return;
         try {
             int W = getResources().getDisplayMetrics().widthPixels, H = getResources().getDisplayMetrics().heightPixels;
@@ -402,4 +434,48 @@ public class PhoneSettingsActivity extends Activity {
                     .putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, getPackageName()), 5);
         } catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("Unavailable"), Toast.LENGTH_SHORT).show(); }
     }
+
+    /** True when Android has given this app the call-screening role; without it nothing is filtered. */
+    private boolean hasScreeningRole() {
+        if (android.os.Build.VERSION.SDK_INT < 29) return false;
+        try {
+            android.app.role.RoleManager rm = getSystemService(android.app.role.RoleManager.class);
+            return rm != null && rm.isRoleHeld(android.app.role.RoleManager.ROLE_CALL_SCREENING);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void askScreeningRole() {
+        if (android.os.Build.VERSION.SDK_INT < 29) return;
+        try {
+            android.app.role.RoleManager rm = getSystemService(android.app.role.RoleManager.class);
+            if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_CALL_SCREENING)) {
+                startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_SCREENING), 43);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** The last error, the version and the phone, ready to send or copy. */
+    private void showBugReport() {
+        String text = BugReport.collect(this);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(com.r3.common.Loc.t("Something went wrong?"))
+                .setMessage(text)
+                .setPositiveButton(com.r3.common.Loc.t("Send"), (d, w) -> {
+                    Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_SUBJECT, "3R Phone " + BuildConfig.VERSION_NAME)
+                            .putExtra(Intent.EXTRA_TEXT, text);
+                    try { startActivity(Intent.createChooser(i, com.r3.common.Loc.t("Send"))); }
+                    catch (Exception ignored) {}
+                })
+                .setNeutralButton(com.r3.common.Loc.t("Copy"), (d, w) -> {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("3R Phone", text));
+                    android.widget.Toast.makeText(this, com.r3.common.Loc.t("Copied"), android.widget.Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(com.r3.common.Loc.t("Close"), null)
+                .show();
+    }
+
 }

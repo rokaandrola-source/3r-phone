@@ -1,0 +1,43 @@
+package com.r3.phone;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.SharedPreferences;
+
+import com.r3.common.Loc;
+
+/** Two lines about what changed, shown once after an update, and never on a fresh install. */
+final class WhatsNew {
+
+    private WhatsNew() {}
+
+    static void maybeShow(Activity a) {
+        SharedPreferences sp = T.sp(a);
+        int now = BuildConfig.VERSION_CODE;
+        int seen = sp.getInt("seenVc", 0);
+        if (seen == 0) {
+            // First run on this phone: the tour already explains the app, so nothing to announce.
+            sp.edit().putInt("seenVc", now).apply();
+            return;
+        }
+        if (seen >= now) return;
+        sp.edit().putInt("seenVc", now).apply();
+        String[] lines = notesFor(now);
+        if (lines == null) return;
+        new AlertDialog.Builder(a)
+                .setTitle(Loc.t("What's new") + "  ·  " + BuildConfig.VERSION_NAME)
+                .setMessage(lines[0] + "\n\n" + lines[1])
+                .setPositiveButton(Loc.t("OK"), null)
+                .show();
+    }
+
+    /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
+    private static String[] notesFor(int code) {
+        if (code == 16) {
+            return new String[]{
+                    Loc.t("Blocking: block a number from the log or from the settings, and silence unknown numbers that keep calling. Both stay off until you turn them on."),
+                    Loc.t("Backup: save your settings to a file and restore them on a new phone, and «Something went wrong?» sends the last error with the version and the phone model.")};
+        }
+        return null;
+    }
+}
