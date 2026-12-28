@@ -61,7 +61,7 @@ public class PrivateDesignShots {
         this.lang = lang;
         String[] s = ar
                 ? new String[]{"البرايفت", "القائمة المحمية. اكتب الباسورد عشان تفتحها.", "فتح",
-                   "بيتقفل لوحده بعد دقيقتين من غير استخدام", "الأرقام دي بتظهر في السجل باسم Private Number، ومحدش يشوف الاسم غيرك.",
+                   "بيتقفل لوحده بعد دقيقتين من غير استخدام", "الأرقام دي بتظهر في السجل من غير اسم ولا رقم، ومحدش يشوف الاسم غيرك.",
                    "+ إضافة رقم", "Private Number", "النهاردة", "واردة", "صادرة", "مكالمة جارية",
                    "كتم", "سبيكر", "إنهاء", "أبو ركان", "منى", "اتصال", "رسالة"}
                 : new String[]{"Private", "A locked list. Enter the password to open it.", "Open",
@@ -269,8 +269,9 @@ public class PrivateDesignShots {
         }
         LinearLayout mid = new LinearLayout(act);
         mid.setOrientation(LinearLayout.VERTICAL);
-        TextView n = G.tv(act, name, 16, G.pageInk(act, 0xFF101418));
+        TextView n = G.tv(act, name, priv ? 14.5f : 16f, G.pageInk(act, 0xFF101418));
         n.setTypeface(Typeface.DEFAULT_BOLD);
+        n.setSingleLine(true);
         mid.addView(n);
         LinearLayout sub = new LinearLayout(act);
         sub.setGravity(Gravity.CENTER_VERTICAL);
