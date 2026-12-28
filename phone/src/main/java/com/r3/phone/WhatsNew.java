@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 27) {
+            return new String[]{
+                    Loc.t("Tap any row in the call log and it opens: how many times you spoke and when you last did, with Share, Copy number, Message, Call and WhatsApp under it."),
+                    Loc.t("Another row closes it, and a second tap on the same row closes it too.")};
+        }
         if (code == 26) {
             return new String[]{
                     Loc.t("Mark someone as VIP from their page: their whole row turns gold in the call log and in the contacts list, and their name is gold on the call screen."),

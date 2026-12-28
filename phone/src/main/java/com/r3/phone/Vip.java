@@ -66,15 +66,23 @@ final class Vip {
         return s;
     }
 
-    /** Gold on the dark call screen, a deeper gold on the off-white page: both have to read. */
+    /**
+     * The glass page is a light wallpaper under translucent white cards, so gold has to be the deep
+     * one there too: the bright gold read as nothing on it.
+     */
+    static boolean lightSurface(Context c) {
+        return G.calm(c) || T.mode(c) == 0;
+    }
+
+    /** Gold on the dark call screen, a deeper gold on a light page: both have to read. */
     static int nameInk(Context c, boolean onDark) {
         if (onDark) return 0xFFE8C46A;
-        return G.calm(c) ? 0xFF8A6415 : 0xFFE8C46A;
+        return lightSurface(c) ? 0xFF8A6415 : 0xFFE8C46A;
     }
 
     /** The quieter gold for the line under the name on a VIP row. */
     static int subInk(Context c) {
-        return G.calm(c) ? 0xAA8A6415 : 0x99E8C46A;
+        return lightSurface(c) ? 0xBB8A6415 : 0x99E8C46A;
     }
 
     /** The whole row of a VIP: a soft gold card, so the row stands out among the others. */
@@ -82,8 +90,17 @@ final class Vip {
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.RECTANGLE);
         d.setCornerRadius(dp(c, r));
-        d.setColor(G.calm(c) ? 0xFFFDF5E2 : 0x26D9AE4A);
-        d.setStroke(Math.max(1, Math.round(dp(c, 1))), G.calm(c) ? 0x66B98C2E : 0x66D9AE4A);
+        if (G.calm(c)) {
+            d.setColor(0xFFFDF5E2);
+            d.setStroke(Math.max(1, Math.round(dp(c, 1))), 0x66B98C2E);
+        } else if (T.mode(c) == 0) {
+            // Glass: a gold card has to stay gold over a wallpaper, so it is nearly solid.
+            d.setColor(0xE6FBF0D2);
+            d.setStroke(Math.max(1, Math.round(dp(c, 1))), 0x99B98C2E);
+        } else {
+            d.setColor(0x26D9AE4A);
+            d.setStroke(Math.max(1, Math.round(dp(c, 1))), 0x66D9AE4A);
+        }
         return d;
     }
 

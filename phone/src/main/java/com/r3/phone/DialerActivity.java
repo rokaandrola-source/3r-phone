@@ -94,7 +94,7 @@ public class DialerActivity extends Activity {
         return b.toString();
     }
 
-    static class RowH { AvatarView av; TextView nm, sub, when, sim; ImageView star; View call; View row; SwipeRow sw; }
+    static class RowH { AvatarView av; TextView nm, sub, when, sim; ImageView star; View call; View row; LinearLayout panel; SwipeRow sw; }
 
     private SharedPreferences sp;
     private String sig;
@@ -129,6 +129,8 @@ public class DialerActivity extends Activity {
     private TextView pickChip;
     /** Latest call per number, built once from the call log: the keypad matches against this instead of querying on every keypress. */
     private final java.util.LinkedHashMap<String, Rec> histByKey = new java.util.LinkedHashMap<>();
+    /** The one recents row that is open. A tap opens it, a second tap closes it, another row closes it. */
+    private Rec openRow;
     private List<Rec> histOrder = new ArrayList<>();
 
     private int dp(float v) { return G.dp(this, v); }
@@ -158,7 +160,7 @@ public class DialerActivity extends Activity {
      * darkened on the light page so it still reads there.
      */
     static int nameInk(android.content.Context c, boolean missed) {
-        if (missed) return G.calm(c) ? 0xFFC0392B : 0xFFFF7B72;
+        if (missed) return RowSkin.missedInk(c);
         return G.fg(c, 0xFFFFFFFF);
     }
 
@@ -1137,10 +1139,13 @@ public class DialerActivity extends Activity {
 
     private RowH newRow(boolean withTime) {
         RowH h = new RowH();
+        // The card is the whole row: the line you always see, and under it the part that opens on a tap.
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(T.card(this, 20));
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(12), dp(9), dp(12), dp(9));
-        row.setBackground(T.card(this, 20));
         h.av = new AvatarView(this, 46);
         row.addView(h.av);
         LinearLayout mid = new LinearLayout(this);
@@ -1173,10 +1178,138 @@ public class DialerActivity extends Activity {
         if (withTime) row.addView(h.when);
         h.call = T.onAccent(T.badge(this, R.drawable.ic_call, 36, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF));
         row.addView(h.call);
-        h.row = row;
-        h.sw = new SwipeRow(this, row);
+        card.addView(row);
+        h.panel = new LinearLayout(this);
+        h.panel.setOrientation(LinearLayout.VERTICAL);
+        h.panel.setVisibility(View.GONE);
+        h.panel.setOnClickListener(v -> { });   // a tap inside the open part is not a tap on the row
+        card.addView(h.panel);
+        h.row = card;
+        h.sw = new SwipeRow(this, card);
         h.sw.setTag(h);
         return h;
+    }
+
+    /** The open part of a recents row: when you last spoke, and the five things you can do with the person. */
+    private void fillExpand(LinearLayout panel, Rec r, boolean vip) {
+        panel.removeAllViews();
+        int ink = vip ? Vip.subInk(this) : G.fg(this, 0xCCFFFFFF);
+        View rule = new View(this);
+        rule.setBackgroundColor(vip ? 0x33B98C2E : (T.mode(this) == 3 ? 0x0F000000 : 0x1FFFFFFF));
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, 1);
+        rl.leftMargin = dp(14);
+        rl.rightMargin = dp(14);
+        panel.addView(rule, rl);
+
+        TextView hist = G.tv(this, historyLine(r.number), 12, ink);
+        hist.setTextColor(ink);
+        hist.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_history, 0, 0, 0);
+        hist.setCompoundDrawablePadding(dp(7));
+        android.graphics.drawable.Drawable[] ds = hist.getCompoundDrawablesRelative();
+        if (ds[0] != null) {
+            ds[0].setBounds(0, 0, dp(14), dp(14));
+            ds[0].setTint(ink);
+        }
+        hist.setPadding(dp(16), dp(10), dp(16), dp(2));
+        panel.addView(hist);
+
+        LinearLayout acts = new LinearLayout(this);
+        acts.setGravity(Gravity.CENTER);
+        acts.setPadding(dp(6), dp(6), dp(6), dp(12));
+        String[] labels = {com.r3.common.Loc.t("Share"), com.r3.common.Loc.t("Copy number"),
+                com.r3.common.Loc.t("Message"), com.r3.common.Loc.t("Call"), com.r3.common.Loc.t("WhatsApp")};
+        int[] icons = {R.drawable.ic_share, R.drawable.ic_copy, R.drawable.ic_sms, R.drawable.ic_call, R.drawable.ic_sms};
+        int[] cols = {0xFF5E5CE6, 0xFF8A8A85, 0xFF0A84FF, G.callGreen(this), 0xFF25D366};
+        Runnable[] runs = {
+                () -> shareNumber(r.number, r.name),
+                () -> copyNumber(r.number),
+                () -> Dial.sms(this, r.number),
+                () -> Dial.call(this, r.number),
+                () -> openWhatsApp(r.number)
+        };
+        for (int k = 0; k < labels.length; k++) {
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            View disc = T.badge(this, icons[k], 34, 17,
+                    G.round(this, dp(17), 0x1F000000 | (cols[k] & 0x00FFFFFF)), cols[k]);
+            cell.addView(disc);
+            TextView lb = G.tv(this, labels[k], 10, vip ? Vip.subInk(this) : G.fg(this, 0x991B1B1B));
+            lb.setGravity(Gravity.CENTER);
+            lb.setPadding(0, dp(5), 0, 0);
+            cell.addView(lb);
+            final Runnable run = runs[k];
+            cell.setOnClickListener(v -> run.run());
+            acts.addView(cell, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        panel.addView(acts);
+    }
+
+    /**
+     * How often this number and I spoke, and when we last did. Read from the whole log, not from the
+     * row in front of him: a filtered list still tells the truth about the person.
+     */
+    private String historyLine(String number) {
+        String k = G.key(number);
+        int n = 0;
+        long last = 0;
+        for (Rec x : ra.all) {
+            if (x == null || x.number == null) continue;
+            boolean same = k.isEmpty() ? number.equals(x.number) : k.equals(G.key(x.number));
+            if (!same) continue;
+            n++;
+            if (x.date > last) last = x.date;
+        }
+        String line;
+        if (n == 1) line = com.r3.common.Loc.t("You spoke") + " " + com.r3.common.Loc.t("once");
+        else if (n == 2) line = com.r3.common.Loc.t("You spoke") + " " + com.r3.common.Loc.t("twice");
+        else line = com.r3.common.Loc.t("You spoke") + " " + n + " " + com.r3.common.Loc.t(n <= 10 ? "times" : "time");
+        if (last > 0) line += "  \u00b7  " + com.r3.common.Loc.t("Last time") + " " + ago(last);
+        return line;
+    }
+
+    /** A past moment the way a person says it: the hour today, the hour yesterday, then the date. */
+    private String ago(long t) {
+        long today = dayStart(System.currentTimeMillis());
+        String clock = DateFormat.getTimeFormat(this).format(new Date(t));
+        if (t >= today) return com.r3.common.Loc.t("Today") + " " + clock;
+        if (t >= addDays(today, -1)) return com.r3.common.Loc.t("Yesterday") + " " + clock;
+        return new SimpleDateFormat(com.r3.common.Loc.t("d MMM"), Locale.getDefault()).format(new Date(t)) + " " + clock;
+    }
+
+    private void shareNumber(String number, String name) {
+        String who = name == null ? "" : name.trim();
+        String body = who.isEmpty() || who.equals(number) ? number : who + "\n" + number;
+        Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body);
+        try { startActivity(Intent.createChooser(i, com.r3.common.Loc.t("Share"))); }
+        catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("Unavailable"), Toast.LENGTH_SHORT).show(); }
+    }
+
+    private void copyNumber(String number) {
+        ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("number", number));
+        Toast.makeText(this, com.r3.common.Loc.t("Copied"), Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * The digits WhatsApp wants: a local number carries no country code, so the leading zero becomes
+     * Egypt's 20. Nothing is asked of any server, and no number is checked against WhatsApp's lists.
+     */
+    static String intl(String number) {
+        String d = number == null ? "" : number.replaceAll("[^0-9+]", "");
+        if (d.startsWith("+")) d = d.substring(1);
+        if (d.startsWith("00")) d = d.substring(2);
+        else if (d.startsWith("0")) d = "20" + d.substring(1);
+        return d;
+    }
+
+    private void openWhatsApp(String number) {
+        try { getPackageManager().getPackageInfo("com.whatsapp", 0); }
+        catch (Exception e) {
+            Toast.makeText(this, com.r3.common.Loc.t("No WhatsApp on this phone"), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + intl(number)))); }
+        catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("Unavailable"), Toast.LENGTH_SHORT).show(); }
     }
 
     /** Swipe a name right / left: one direction calls, the other writes a message (swap in settings). */
@@ -1224,6 +1357,7 @@ public class DialerActivity extends Activity {
             // A sentence in the search box is read as words: a day, and a person.
             PlainSearch plain = PlainSearch.parse(searchQ);
             if (plain.day != null) { from = plain.day[0]; to = plain.day[1]; }
+            openRow = null;   // the rows are rebuilt, so the one that was open is gone with them
             List<Rec> out = new ArrayList<>();
             Map<String, Rec> idx = new HashMap<>();
             Rec prev = null;
@@ -1285,7 +1419,14 @@ public class DialerActivity extends Activity {
                 h = newRow(true);
                 cv = h.sw;
                 final RowH fh = h;
-                h.row.setOnClickListener(v -> { Rec r = (Rec) fh.row.getTag(); tap(r.number, r.name, r.id, r.photo); });
+                h.row.setOnClickListener(v -> {
+                    Rec r = (Rec) fh.row.getTag();
+                    if (r == null) return;
+                    // A contact with no call behind it has nothing to open: the tap keeps its old meaning.
+                    if (r.type == TYPE_CONTACT) { tap(r.number, r.name, r.id, r.photo); return; }
+                    openRow = openRow == r ? null : r;
+                    ra.notifyDataSetChanged();
+                });
                 h.row.setOnLongClickListener(v -> { Rec r = (Rec) fh.row.getTag(); numberMenu(r.number, r.name, r.id, r.photo, true); return true; });
                 h.call.setOnClickListener(v -> Dial.call(DialerActivity.this, ((Rec) fh.row.getTag()).number));
             } else h = (RowH) cv.getTag();
@@ -1306,12 +1447,14 @@ public class DialerActivity extends Activity {
             if (shown.isEmpty()) shown = r.number == null ? "" : r.number.trim();
             if (shown.isEmpty()) shown = com.r3.common.Loc.t("Unknown");
             // A VIP row is gold as a whole: the card, the name and the line under it.
-            h.row.setBackground(vip ? Vip.card(DialerActivity.this, 20) : T.card(DialerActivity.this, 20));
+            h.row.setBackground(RowSkin.card(DialerActivity.this, vip, missed, 20));
             h.nm.setText(Vip.name(DialerActivity.this, shown + (r.count > 1 ? "  (" + r.count + ")" : ""),
                     r.number, !G.calm(DialerActivity.this)));
             // The colour comes from the theme's own ink, never a fixed white: on the calm page a
             // fixed white name was invisible on the white row. Missed keeps a red that reads on both.
             h.nm.setTextColor(vip ? Vip.nameInk(DialerActivity.this, false) : nameInk(DialerActivity.this, missed));
+            h.panel.setVisibility(r == openRow ? View.VISIBLE : View.GONE);
+            if (r == openRow) fillExpand(h.panel, r, vip);
             if (r.type == TYPE_CONTACT) {
                 // No call behind this row: the number, no time, no line, no call badge.
                 h.av.setBadge(0, 0);
@@ -1471,7 +1614,7 @@ public class DialerActivity extends Activity {
             h.av.bind(c.name, c.photo, c.number);
             h.av.setRelation(Relations.of(DialerActivity.this, c.id, c.number));
             h.av.setBadge(0, 0);
-            h.row.setBackground(cvip ? Vip.card(DialerActivity.this, 20) : T.card(DialerActivity.this, 20));
+            h.row.setBackground(RowSkin.card(DialerActivity.this, cvip, false, 20));
             h.nm.setText(Vip.name(DialerActivity.this, c.name, c.number, !G.calm(DialerActivity.this)));
             h.nm.setTextColor(cvip ? Vip.nameInk(DialerActivity.this, false) : G.fg(DialerActivity.this, 0xFFFFFFFF));
             int extra = numCount.containsKey(c.id) ? numCount.get(c.id) - 1 : 0;

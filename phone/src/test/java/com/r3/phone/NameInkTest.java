@@ -36,11 +36,23 @@ public class NameInkTest {
         }
     }
 
-    @Test public void missedRedReadsOnTheLightPage() {
+    @Test public void missedRedReadsOnALightPage() {
         int calm = DialerActivity.nameInk(theme(3), true);
-        int dark = DialerActivity.nameInk(theme(0), true);
-        assertNotEquals(calm, dark);
+        int glass = DialerActivity.nameInk(theme(0), true);
+        int dark = DialerActivity.nameInk(theme(2), true);
+        // The glass page is a light wallpaper under translucent cards, so it needs the same deep red.
+        assertEquals("glass and calm share the deep red", calm, glass);
+        assertNotEquals("the dark page keeps the bright red", calm, dark);
         int r = (calm >> 16) & 255, g = (calm >> 8) & 255, b = calm & 255;
-        assertTrue("calm missed red must be deep enough on white", g < 120 && b < 120 && r > 120);
+        assertTrue("the missed red must be deep enough on a light page", g < 120 && b < 120 && r > 120);
+    }
+
+    @Test public void aMissedVipKeepsTheGoldRowAndTheMissedBadge() {
+        Context c = theme(0);
+        c.getSharedPreferences("phone", 0).edit().putString("vip", "015599581").apply();
+        assertEquals("the VIP row stays gold even with a missed call",
+                Vip.card(c, 20).getClass(), RowSkin.card(c, true, true, 20).getClass());
+        assertEquals("a missed row that is not a VIP takes the red card",
+                RowSkin.missedCard(c, 20).getClass(), RowSkin.card(c, false, true, 20).getClass());
     }
 }
