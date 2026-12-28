@@ -237,13 +237,16 @@ public class PrivateActivity extends Activity {
             who.setGravity(Gravity.START);
             names.addView(who, new LinearLayout.LayoutParams(-2, -2));
             boolean hid = Private.MODE_HIDDEN.equals(Private.mode(this, n));
-            TextView mode = G.tv(this, hid ? Loc.t("Hidden completely") : Loc.t("Private Number"),
-                    11, T.accent(this));
+            // The chip speaks the screen's language; the log's own label stays Latin, which is what
+            // the description line explains.
+            String chip = hid ? Loc.t("Hidden completely")
+                    : (Loc.isAr() ? "رقم خاص" : Loc.t("Private Number"));
+            TextView mode = G.tv(this, chip, 11, T.accent(this));
             mode.setTypeface(Loc.bold());
-            mode.setPadding(dp(7), dp(1), dp(7), dp(1));
-            mode.setBackground(G.round(this, 10, (T.accent(this) & 0x00FFFFFF) | 0x1F000000));
+            mode.setPadding(dp(9), dp(3), dp(9), dp(3));
+            mode.setBackground(G.round(this, 11, (T.accent(this) & 0x00FFFFFF) | 0x1F000000));
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
-            cp.topMargin = dp(3);
+            cp.topMargin = dp(4);
             names.addView(mode, cp);
             LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, -2, 1f);
             wp.leftMargin = dp(12);
