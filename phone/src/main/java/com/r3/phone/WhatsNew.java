@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 24) {
+            return new String[]{
+                    Loc.t("The settings are tidied into seven sections now: calls, appearance, nuisance calls, privacy and security, emergency, backup and tools, and one small section about the app at the bottom."),
+                    Loc.t("Nothing was taken away: every setting that existed still exists, it is only in the place it belongs.")};
+        }
         if (code == 23) {
             return new String[]{
                     Loc.t("While you slide to answer, the whole screen tells you where the finger is going: green when it will answer, red when it will decline, so you know before you let go."),
