@@ -89,6 +89,8 @@ public final class T {
 
     public static int accent(Context c) {
         int i = sp(c).getInt("accent", 0);
+        // The calm page is sage and gold; a blue left over from another look is not its palette.
+        if (mode(c) == 3 && i == 0) return ACCENTS[SAGE];
         return ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, i))];
     }
 
@@ -122,6 +124,7 @@ public final class T {
     public static int opaquePage(Context c) {
         int m = mode(c);
         if (m == 3) return 0xFFFAFAF8;
+        if (m == 0) return G.GLASS_PAGE;
         if (m == 2) return 0xFF000000;
         int a = accent(c);
         int r = (0x0B * 9 + ((a >> 16) & 255)) / 10, g = (0x10 * 9 + ((a >> 8) & 255)) / 10, b = (0x1A * 9 + (a & 255)) / 10;
@@ -131,7 +134,7 @@ public final class T {
     public static int overlay(Context c) {
         int m = mode(c);
         if (m == 3) return 0xFFFAFAF8;   // calm: an opaque off-white page, the wallpaper is not used
-        if (m == 0) return 0x22000000;
+        if (m == 0) return G.GLASS_PAGE; // glass: the same, a near-white page
         if (m == 2) return 0xFF000000;
         int a = accent(c);
         int r = (0x0B * 9 + ((a >> 16) & 255)) / 10, g = (0x10 * 9 + ((a >> 8) & 255)) / 10, b = (0x1A * 9 + (a & 255)) / 10;

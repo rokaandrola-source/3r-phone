@@ -202,19 +202,19 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, dl, T.segment(this, com.r3.common.Loc.t("Swipe a name to the right"), new String[]{com.r3.common.Loc.t("Calls"), com.r3.common.Loc.t("Messages")}, sp.getInt("swipeRight", 0),
                 v -> sp.edit().putInt("swipeRight", v).apply()));
         T.add(this, dl, T.switchRow(this, R.drawable.ic_history, 0xFF5E5CE6, com.r3.common.Loc.t("Merge repeated numbers (per day)"), "mergeLog", true));
-        T.add(this, dl, T.switchRow(this, R.drawable.ic_sim, 0xFF0A84FF, com.r3.common.Loc.t("Ask which SIM for every call"), "askSim", false));
+        T.add(this, dl, T.switchRow(this, R.drawable.ic_sim, T.accent(this), com.r3.common.Loc.t("Ask which SIM for every call"), "askSim", false));
         T.add(this, dl, T.row(this, R.drawable.ic_dialpad, 0xFF8E8E93, com.r3.common.Loc.t("Speed dial (hold keys 1-9)"), speedCount() + com.r3.common.Loc.t(" set"), this::speedDialMenu));
 
         LinearLayout cg = cs;
         T.add(this, cg, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Call screen"),
                 com.r3.common.Loc.t("Buttons, order and the photo"), () -> startActivity(new Intent(this, CallScreenActivity.class))));
         T.add(this, cg, T.switchRow(this, R.drawable.ic_sim, 0xFF8E8E93, com.r3.common.Loc.t("Hide phone numbers"), "hideNumbers", false));
-        T.add(this, cg, T.switchRow(this, R.drawable.ic_sim, 0xFF0A84FF, com.r3.common.Loc.t("Show the SIM on every call"), "simBadge", true));
+        T.add(this, cg, T.switchRow(this, R.drawable.ic_sim, T.accent(this), com.r3.common.Loc.t("Show the SIM on every call"), "simBadge", true));
         T.add(this, cg, T.switchRow(this, R.drawable.ic_missed, 0xFFFF453A,
                 com.r3.common.Loc.t("Remind me about a missed call"), Reminder.KEY_ON, true));
         T.add(this, cg, T.switchRow(this, R.drawable.ic_edit, T.accent(this),
                 com.r3.common.Loc.t("Note after a call"), Notes.KEY_ON, false));
-        T.add(this, cg, T.switchRow(this, R.drawable.ic_bluetooth, 0xFF0A84FF,
+        T.add(this, cg, T.switchRow(this, R.drawable.ic_bluetooth, T.accent(this),
                 com.r3.common.Loc.t("Send the call to the car"), EarSwitch.KEY_ON, true));
         T.add(this, cg, T.row(this, R.drawable.ic_person_add, T.accent(this), com.r3.common.Loc.t("Keep in touch"),
                 KeepInTouch.numbers(this).size() + com.r3.common.Loc.t(" people"),
@@ -324,7 +324,7 @@ public class PhoneSettingsActivity extends Activity {
                 com.r3.common.Loc.t("Block the numbers in my list"), "screenBlocked", false));
         T.add(this, nc, T.switchRow(this, R.drawable.ic_info, 0xFFFF9F0A,
                 com.r3.common.Loc.t("Silence unknown numbers that keep calling"), "screenSpam", false));
-        T.add(this, nc, T.switchRow(this, R.drawable.ic_info, 0xFF0A84FF,
+        T.add(this, nc, T.switchRow(this, R.drawable.ic_info, T.accent(this),
                 com.r3.common.Loc.t("Read verification codes"), Otp.KEY_ON, true));
         T.add(this, nc, T.row(this, R.drawable.ic_delete, 0xFF8E8E93, com.r3.common.Loc.t("Blocked numbers"),
                 Blocked.count(this) + com.r3.common.Loc.t(" blocked"), () -> startActivity(new Intent(this, BlockedActivity.class))));
@@ -391,7 +391,7 @@ public class PhoneSettingsActivity extends Activity {
                 () -> SupportUi.showSupporters(this)));
 
         LinearLayout ab = ag;
-        T.add(this, ab, T.row(this, R.drawable.ic_info, 0xFF0A84FF, com.r3.common.Loc.t("About & developer"), "", () -> startActivity(new Intent(this, AboutActivity.class))));
+        T.add(this, ab, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("About & developer"), "", () -> startActivity(new Intent(this, AboutActivity.class))));
         if (!BuildConfig.STORE_BUILD)   // the store version updates through the store only
             T.add(this, ab, T.row(this, R.drawable.ic_download, G.callGreen(this), com.r3.common.Loc.t("Check for updates"),
                 "v" + Edition.versionName(this), () -> Edition.openUpdateScreen(this)));

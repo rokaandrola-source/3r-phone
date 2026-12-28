@@ -78,7 +78,14 @@ public final class G {
         g.setStroke(dp(c, 1), stroke);
         return g;
     }
-    public static Drawable glass(Context c, float r) { return grad(c, r, new int[]{0x5EFFFFFF, 0x26FFFFFF, 0x44FFFFFF}, 0x99FFFFFF); }
+    /** A frosted white surface on the near-white glass page: white, a hairline, no colour cast. */
+    public static Drawable glass(Context c, float r) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(0xF2FFFFFF);
+        g.setCornerRadius(dp(c, r));
+        g.setStroke(Math.max(1, dp(c, 1)), 0xFFEDEFF2);
+        return g;
+    }
     public static Drawable dglass(Context c, float r) { return grad(c, r, new int[]{0x8A3A4A8C, 0x782A3A78}, 0x44FFFFFF); }
     public static Drawable blue(Context c, float r) { return calm(c) ? round(c, r, 0xFF0A7AFF) : grad(c, r, new int[]{0xEE4DA3FF, 0xEE0A7AFF}, 0x99FFFFFF); }
     /** The call green: the bright one in the dark themes, a deeper sage in the calm theme. */
@@ -237,7 +244,16 @@ public final class G {
 
     private static int idx(int line, int pos, int w, boolean horizontal) { return horizontal ? line * w + pos : pos * w + line; }
 
+    /** The near-white page the glass look is built on: light frosted white, no wallpaper. */
+    public static final int GLASS_PAGE = 0xFFF7F8FA;
+
     public static void wall(Activity a) {
+        // The glass look is no longer a picture behind the app: it is a near-white page with frosted
+        // white surfaces on it, so the wallpaper is not drawn at all in that look.
+        if (a.getSharedPreferences("phone", 0).getInt("theme", 0) == 0) {
+            a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(GLASS_PAGE));
+            return;
+        }
         boolean local = a.getPackageName().equals(LAUNCHER_PKG);
         android.content.SharedPreferences sp = a.getSharedPreferences("p", 0);
         int id = 0;
@@ -287,8 +303,9 @@ public final class G {
 
     /** True when the page behind the bars is light, so the bar icons must be dark. */
     public static boolean lightPage(Context c) {
-        // Theme 3 is the calm off-white page; 0 glass, 1 dark and 2 black all paint white ink.
-        return c.getSharedPreferences("phone", 0).getInt("theme", 0) == 3;
+        // The calm page and the glass page are both light; 1 dark and 2 black paint white ink.
+        int m = c.getSharedPreferences("phone", 0).getInt("theme", 0);
+        return m == 3 || m == 0;
     }
 
     /**
@@ -320,6 +337,10 @@ public final class G {
 
     @SuppressWarnings("deprecation")
     public static void insets(View root, View content) {
+        // The app's own language decides which way the screen reads: an Arabic page runs right to
+        // left even on a phone set to English, and an English page runs left to right on an Arabic
+        // phone. Without this the rows flipped but the words did not.
+        root.setLayoutDirection(Loc.isAr() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.setOnApplyWindowInsetsListener((v, i) -> {
             int top, bottom;
             if (Build.VERSION.SDK_INT >= 30) {

@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 36) {
+            return new String[]{
+                    Loc.t("The calm look has its own colours again: the private list, the settings rows and the small icons are sage and gold, with no bright blue anywhere."),
+                    Loc.t("Every number on the private list says what the log does with it, the arrows point the right way in Arabic and English, and the contact page no longer says you talked this month when you did not.")};
+        }
         if (code == 35) {
             return new String[]{
                     Loc.t("The label under the green call button on the contact page was white on white; it is dark now like every other label there, and the small screens in the answer-style choice follow the same rule."),

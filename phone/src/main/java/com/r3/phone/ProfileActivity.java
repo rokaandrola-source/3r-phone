@@ -227,8 +227,12 @@ public class ProfileActivity extends Activity {
         }
 
         if (!in.number.isEmpty()) {
-            TextView tt = G.tv(this, Loc.t("Talked this month") + "  \u2022  "
-                    + TalkTime.text(TalkTime.secondsThisMonth(this, in.number)), 13, 0x991B1B1B);
+            // With nothing talked this month, the line says only that: "you talked this month · no
+            // calls this month" contradicted itself.
+            long secs = TalkTime.secondsThisMonth(this, in.number);
+            String said = TalkTime.text(secs);
+            TextView tt = G.tv(this, secs > 0 ? Loc.t("Talked this month") + "  \u2022  " + said : said,
+                    13, G.pageInk(this, 0x991B1B1B));
             tt.setGravity(Gravity.CENTER);
             tt.setPadding(0, dp(8), 0, 0);
             box.addView(tt);
@@ -314,7 +318,7 @@ public class ProfileActivity extends Activity {
             box.addView(T.section(this, com.r3.common.Loc.t("Email")));
             LinearLayout eg = T.group(this);
             for (String e : in.emails) {
-                T.add(this, eg, T.row(this, R.drawable.ic_mail, 0xFF0A84FF, e, "", () -> {
+                T.add(this, eg, T.row(this, R.drawable.ic_mail, T.accent(this), e, "", () -> {
                     try { startActivity(new Intent(Intent.ACTION_SENDTO, Uri.parse(com.r3.common.Loc.t("mailto:") + e))); } catch (Exception ignored) {}
                 }));
             }
@@ -354,7 +358,7 @@ public class ProfileActivity extends Activity {
                     .setPrimaryClip(android.content.ClipData.newPlainText("number", in.number));
             Toast.makeText(this, com.r3.common.Loc.t("Copied"), Toast.LENGTH_SHORT).show();
         }));
-        T.add(this, cg, T.row(this, known ? R.drawable.ic_edit : R.drawable.ic_person_add, 0xFF0A84FF,
+        T.add(this, cg, T.row(this, known ? R.drawable.ic_edit : R.drawable.ic_person_add, T.accent(this),
                 known ? com.r3.common.Loc.t("Edit contact") : com.r3.common.Loc.t("Add to contacts"), "", this::editContact));
         if (known) {
             View del = T.row(this, R.drawable.ic_delete, 0xFFFF453A, com.r3.common.Loc.t("Delete contact"), "", this::deleteContact);

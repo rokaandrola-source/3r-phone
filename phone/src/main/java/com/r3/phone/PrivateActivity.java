@@ -184,7 +184,7 @@ public class PrivateActivity extends Activity {
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         TextView hint = G.tv(this,
-                Loc.t("These numbers show in the log with no name and no number, and only you see the real name."),
+                Loc.t("These numbers show in the log with no name and no number."),
                 12, G.fg(this, 0x99000000));
         hint.setPadding(dp(4), dp(4), dp(4), dp(12));
         box.addView(hint);
@@ -228,15 +228,31 @@ public class PrivateActivity extends Activity {
             LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(dp(44), dp(44));
             ap.leftMargin = dp(4);
             row.addView(av, ap);
+            LinearLayout names = new LinearLayout(this);
+            names.setOrientation(LinearLayout.VERTICAL);
+            names.setGravity(Gravity.START);
             TextView who = G.tv(this, name.isEmpty() ? n : name, 16, G.fg(this, 0xFF000000));
             who.setTypeface(Loc.bold());
             who.setSingleLine(true);
+            who.setGravity(Gravity.START);
+            names.addView(who, new LinearLayout.LayoutParams(-2, -2));
+            boolean hid = Private.MODE_HIDDEN.equals(Private.mode(this, n));
+            TextView mode = G.tv(this, hid ? Loc.t("Hidden completely") : Loc.t("Private Number"),
+                    11, T.accent(this));
+            mode.setTypeface(Loc.bold());
+            mode.setPadding(dp(7), dp(1), dp(7), dp(1));
+            mode.setBackground(G.round(this, 10, (T.accent(this) & 0x00FFFFFF) | 0x1F000000));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
+            cp.topMargin = dp(3);
+            names.addView(mode, cp);
             LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, -2, 1f);
             wp.leftMargin = dp(12);
-            row.addView(who, wp);
+            row.addView(names, wp);
             row.addView(T.badge(this, R.drawable.ic_call, 40, 19, G.round(this, 20, 0x1A30D158), 0xFF1F9E4B));
             ((View) row.getChildAt(row.getChildCount() - 1)).setOnClickListener(v -> Dial.call(this, n));
-            FrameLayout msg = T.badge(this, R.drawable.ic_sms, 40, 19, G.round(this, 20, 0x1A0A84FF), 0xFF0A6FD8);
+            int acc = T.accent(this);
+            FrameLayout msg = T.badge(this, R.drawable.ic_sms, 40, 19,
+                    G.round(this, 20, (acc & 0x00FFFFFF) | 0x1A000000), acc);
             msg.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW,
                     Uri.parse("smsto:" + Blocked.digits(n)))));
             LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(40), dp(40));
