@@ -134,7 +134,16 @@ final class AnswerPick {
     private static View mini(Activity a, boolean slide) {
         int dp = (int) G.dp(a, 1);
         FrameLayout screen = new FrameLayout(a);
-        screen.setBackground(G.round(a, 16 * dp, G.calm(a) ? 0xFFFAFAF8 : 0xFF11150F));
+        if (slide) {
+            // Both ends of the drag in one still: red on the decline side, green on the answer side.
+            android.graphics.drawable.GradientDrawable wash = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{0x33B3261E, 0x14B3261E, 0x14FAFAF8, 0x142E7D4F, 0x332E7D4F});
+            wash.setCornerRadius(16 * dp);
+            screen.setBackground(wash);
+        } else {
+            screen.setBackground(G.round(a, 16 * dp, G.calm(a) ? 0xFFFAFAF8 : 0xFF11150F));
+        }
 
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -176,7 +185,7 @@ final class AnswerPick {
             right.setGravity(Gravity.CENTER);
             pill.addView(right, new LinearLayout.LayoutParams(0, -2, 1f));
             col.addView(pill, new LinearLayout.LayoutParams(-1, 34 * dp));
-            TextView both = G.tv(a, "يمين للرد · شمال للرفض", 9, 0x991B1B1B);
+            TextView both = G.tv(a, "يمين أخضر · شمال أحمر", 9, 0x991B1B1B);
             both.setGravity(Gravity.CENTER);
             both.setPadding(0, 7 * dp, 0, 0);
             col.addView(both);

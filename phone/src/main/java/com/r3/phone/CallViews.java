@@ -87,7 +87,12 @@ final class CallViews {
 
     /** Pill slider: drag the knob right to answer, left to decline. */
     static class SlideAnswer extends View {
-        interface L { void onAnswer(); void onDecline(); }
+        interface L {
+            void onAnswer();
+            void onDecline();
+            /** -1 (about to decline) .. +1 (about to answer), so the screen can tint with the drag. */
+            default void onDrag(float progress) {}
+        }
 
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -165,12 +170,17 @@ final class CallViews {
                     if (dragging) getParent().requestDisallowInterceptTouchEvent(true);
                     return dragging;
                 case MotionEvent.ACTION_MOVE:
-                    if (dragging) { knobX = Math.max(minX, Math.min(maxX, e.getX())); invalidate(); }
+                    if (dragging) {
+                        knobX = Math.max(minX, Math.min(maxX, e.getX()));
+                        invalidate();
+                        l.onDrag((knobX - w / 2f) / Math.max(1f, w / 2f - r - 6 * dens));
+                    }
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     if (!dragging) return false;
                     dragging = false;
+                    l.onDrag(0f);
                     if (knobX > maxX - r * 0.6f) { l.onAnswer(); }
                     else if (knobX < minX + r * 0.6f) { l.onDecline(); }
                     ValueAnimator va = ValueAnimator.ofFloat(knobX, w / 2f);

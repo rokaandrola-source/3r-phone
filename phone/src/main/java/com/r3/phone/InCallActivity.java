@@ -69,6 +69,8 @@ public class InCallActivity extends Activity {
     private CallViews.WaveView wave;
     private EffectView effect;
     private FrameLayout stage;
+    /** The wash that follows the swipe: green as he drags to answer, red as he drags to decline. */
+    private View answerTint;
     private long contactId = -1;
     private Relations.R rel;
     private ImageView bg;
@@ -151,6 +153,11 @@ public class InCallActivity extends Activity {
             return ins;
         });
         root.addView(fit, new FrameLayout.LayoutParams(-1, -1));
+        answerTint = new View(this);
+        answerTint.setBackgroundColor(0x00000000);
+        answerTint.setClickable(false);
+        answerTint.setFocusable(false);
+        root.addView(answerTint, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -268,6 +275,16 @@ public class InCallActivity extends Activity {
             ended = false; retry = false; keypadOpen = false; lastState = -99; countdown = 10;
             bind(c);
         }
+    }
+
+    /** Paints the whole screen the way the finger is going, before he lets go. */
+    private void tintWith(float progress) {
+        if (answerTint == null) return;
+        float p = Math.min(1f, Math.abs(progress));
+        if (p < 0.02f) { answerTint.setBackgroundColor(0x00000000); return; }
+        int alpha = (int) (p * 0x3D);                       // light, so the name and the buttons stay readable
+        int rgb = progress > 0 ? 0x2E7D4F : 0xB3261E;       // green for answer, red for decline
+        answerTint.setBackgroundColor((alpha << 24) | rgb);
     }
 
     private void bind(Call c) {
@@ -589,6 +606,7 @@ public class InCallActivity extends Activity {
             CallViews.SlideAnswer slide = new CallViews.SlideAnswer(this, new CallViews.SlideAnswer.L() {
                 @Override public void onAnswer() { call.answer(VideoProfile.STATE_AUDIO_ONLY); }
                 @Override public void onDecline() { call.reject(false, null); }
+                @Override public void onDrag(float progress) { tintWith(progress); }
             });
             LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, dp(78));
             sl.setMargins(dp(10), dp(22), dp(10), dp(8));
