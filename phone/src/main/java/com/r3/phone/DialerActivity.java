@@ -37,7 +37,6 @@ import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AbsListView;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -106,7 +105,7 @@ public class DialerActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText display;
     private EditText recSearch;
-    private TextView banner, contactsBanner, recEmpty, contEmpty, pasteTxt, stickyHead;
+    private TextView banner, contactsBanner, recEmpty, contEmpty, pasteTxt;
     private LinearLayout pasteBar;
     private String pasteNum = "";
     /** Set when the call log could not be read, so an empty list is never shown as "no calls". */
@@ -1022,19 +1021,7 @@ public class DialerActivity extends Activity {
         recEmpty = G.tv(this, com.r3.common.Loc.t("No calls"), 15, ink(0xB3FFFFFF));
         recEmpty.setGravity(Gravity.CENTER);
         f.addView(recEmpty, new FrameLayout.LayoutParams(-1, -1));
-        // The heading of the day stays pinned at the top while that day is on screen.
-        stickyHead = G.tv(this, "", 13, G.pageInk(this, 0xFFFFFFFF));
-        stickyHead.setSingleLine(true);
-        stickyHead.setPadding(dp(10), dp(8), dp(10), dp(6));
-        stickyHead.setBackground(G.round(this, 12, G.inkPage(this) ? 0xFFFFFFFF : 0xFF14141A));
-        stickyHead.setVisibility(View.GONE);
-        FrameLayout.LayoutParams shl = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
-        shl.setMargins(dp(14), 0, dp(14), 0);
-        f.addView(stickyHead, shl);
-        recentsList.setOnScrollListener(new AbsListView.OnScrollListener() {
-            @Override public void onScrollStateChanged(AbsListView v, int state) { }
-            @Override public void onScroll(AbsListView v, int first, int visible, int total) { updateSticky(); }
-        });
+
         box.addView(f, new LinearLayout.LayoutParams(-1, 0, 1f));
         refreshChips();
         return box;
@@ -1138,29 +1125,6 @@ public class DialerActivity extends Activity {
         return b.toString();
     }
 
-    /** Pins the heading of the day at the top of the log until the next day pushes it away. */
-    private void updateSticky() {
-        if (stickyHead == null || ra == null || recentsList == null) return;
-        int first = recentsList.getFirstVisiblePosition();
-        int h = -1;
-        for (int i = Math.min(first, ra.getCount() - 1); i >= 0; i--) if (ra.isHead(i)) { h = i; break; }
-        if (h < 0) { stickyHead.setVisibility(View.GONE); return; }
-        View hv = recentsList.getChildAt(h - first);
-        int top = recentsList.getPaddingTop();
-        if (hv != null && hv.getTop() >= top - 1) { stickyHead.setVisibility(View.GONE); return; }
-        stickyHead.setText(ra.headText(h));
-        stickyHead.setVisibility(View.VISIBLE);
-        int stickH = stickyHead.getHeight();
-        float ty = 0;
-        for (int i = h + 1; i < ra.getCount(); i++) {
-            if (!ra.isHead(i)) continue;
-            View nv = recentsList.getChildAt(i - first);
-            if (nv != null && nv.getTop() < top + stickH) ty = nv.getTop() - top - stickH;
-            break;
-        }
-        stickyHead.setTranslationY(ty);
-    }
-
     private static long addDays(long t, int d) {
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(t);
@@ -1249,7 +1213,10 @@ public class DialerActivity extends Activity {
         siml.rightMargin = dp(6);
         row.addView(h.sim, siml);
         h.when = G.tv(this, "", 11, ink(0xB3FFFFFF));
-        h.when.setPadding(0, 0, dp(8), 0);
+        // One line, and air on both sides: the time sits beside the call badge, never under it.
+        h.when.setSingleLine(true);
+        h.when.setGravity(Gravity.CENTER_VERTICAL);
+        h.when.setPadding(dp(10), 0, dp(10), 0);
         if (withTime) row.addView(h.when);
         h.call = T.onAccent(T.badge(this, R.drawable.ic_call, 36, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF));
         row.addView(h.call);
@@ -1504,9 +1471,7 @@ public class DialerActivity extends Activity {
             }
             data = out;
             notifyDataSetChanged();
-            updateSticky();
-            // The rows have no positions yet at this point, so the heading is settled once they do.
-            recentsList.post(DialerActivity.this::updateSticky);
+
             if (recEmpty != null) {
                 boolean problem = logProblem != null && out.isEmpty();
                 recEmpty.setText(problem ? logProblem
@@ -1521,8 +1486,6 @@ public class DialerActivity extends Activity {
         @Override public long getItemId(int i) { return i; }
         @Override public int getViewTypeCount() { return 2; }
         @Override public int getItemViewType(int i) { return data.get(i).type == TYPE_DAY ? 1 : 0; }
-        boolean isHead(int i) { return i >= 0 && i < data.size() && data.get(i).type == TYPE_DAY; }
-        String headText(int i) { return i >= 0 && i < data.size() ? data.get(i).name : ""; }
 
         @Override public View getView(int i, View cv, ViewGroup p) {
             Rec r = data.get(i);

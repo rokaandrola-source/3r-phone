@@ -19,6 +19,17 @@ public class DayGroupShots {
 
     private static int dp(android.content.Context c, float v) { return com.r3.common.G.dp(c, v); }
 
+    private static void dump(View v, String indent, int depth) {
+        if (depth < 0) return;
+        String txt = v instanceof android.widget.TextView ? String.valueOf(((android.widget.TextView) v).getText()) : "";
+        System.out.println("GEO " + indent + v.getClass().getSimpleName() + " l=" + v.getLeft() + " r=" + v.getRight()
+                + " w=" + v.getWidth() + " t=" + v.getTranslationX() + " text=" + txt);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) dump(g.getChildAt(i), indent + "  ", depth - 1);
+        }
+    }
+
     private static View findList(View v) {
         if (v instanceof android.widget.ListView) return v;
         if (v instanceof android.view.ViewGroup) {
@@ -56,6 +67,12 @@ public class DayGroupShots {
             View decor = a.getWindow().getDecorView();
             // what the list actually holds, and in which colour
             android.widget.ListView lv = (android.widget.ListView) findList(decor);
+            // the geometry of one row: where the time sits next to the call badge
+            if (lv != null && lv.getChildCount() > 1) {
+                View rv = lv.getChildAt(1);
+                dump(rv, "  ", 3);
+            }
+
             if (lv != null) {
                 for (int i = 0; i < lv.getChildCount(); i++) {
                     View ch = lv.getChildAt(i);
@@ -79,20 +96,16 @@ public class DayGroupShots {
             bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos);
             fos.close();
             System.out.println("SHOT " + out.getAbsolutePath());
-            // scrolled a little, so the day heading has to stay pinned at the top
+            // scrolled a little, so the heading of the next day can be seen arriving
             if (lv != null) {
                 lv.setSelectionFromTop(2, -dp(a, 30));
                 for (int k = 0; k < 4; k++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
-                java.lang.reflect.Method us = DialerActivity.class.getDeclaredMethod("updateSticky");
-                us.setAccessible(true);
-                us.invoke(a);
-                org.robolectric.shadows.ShadowLooper.idleMainLooper();
                 decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                         View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
                 decor.layout(0, 0, w, h);
                 android.graphics.Bitmap bm2 = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
                 decor.draw(new android.graphics.Canvas(bm2));
-                java.io.File out2 = new java.io.File("/tmp/study/d" + look[1] + "-days-sticky.png");
+                java.io.File out2 = new java.io.File("/tmp/study/d" + look[1] + "-days-scrolled.png");
                 java.io.FileOutputStream fos2 = new java.io.FileOutputStream(out2);
                 bm2.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos2);
                 fos2.close();
