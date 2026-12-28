@@ -329,7 +329,7 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, nc, T.row(this, R.drawable.ic_delete, 0xFF8E8E93, com.r3.common.Loc.t("Blocked numbers"),
                 Blocked.count(this) + com.r3.common.Loc.t(" blocked"), () -> startActivity(new Intent(this, BlockedActivity.class))));
         T.add(this, nc, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Private contacts"),
-                Private.count(this) + com.r3.common.Loc.t(" hidden"), () -> startActivity(new Intent(this, PrivateActivity.class))));
+                com.r3.common.Loc.t("Private list") + "  \u00b7  " + Private.count(this), () -> startActivity(new Intent(this, PrivateActivity.class))));
         box.addView(nc);
         // ---- Privacy and security ----
         box.addView(sec("Privacy and security"));

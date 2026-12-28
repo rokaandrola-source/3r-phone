@@ -142,6 +142,44 @@ public class DialerActivity extends Activity {
     private int ink(int color) { return G.pageInk(this, color); }
 
     /** Acts on touch down, like the call screen: the finger already chose, the ripple is the answer. */
+    /**
+     * The way into the private list: a double tap or a long press on the word Phone, or on any of
+     * the three tabs. The single tap keeps its own meaning and fires at once, so a tab still
+     * switches on the first touch; the gesture only listens alongside it.
+     */
+    private void secretTouch(View v, Runnable onDown) {
+        final long[] last = {0};
+        final Runnable[] hold = new Runnable[1];
+        v.setOnTouchListener((view, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN: {
+                    view.setPressed(true);
+                    view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                    long now = android.os.SystemClock.uptimeMillis();
+                    boolean second = now - last[0] < 420;
+                    last[0] = now;
+                    if (second) { last[0] = 0; openPrivate(); return true; }
+                    if (onDown != null) onDown.run();
+                    hold[0] = () -> { last[0] = 0; openPrivate(); };
+                    view.postDelayed(hold[0], 650);
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    view.setPressed(false);
+                    if (hold[0] != null) view.removeCallbacks(hold[0]);
+                    return true;
+                default:
+                    return true;
+            }
+        });
+    }
+
+    private void openPrivate() {
+        try { startActivity(new android.content.Intent(this, PrivateActivity.class)); }
+        catch (Throwable t) { CrashLog.record(this, t); }
+    }
+
     private static void fireOnDown(View v, Runnable action) {
         v.setOnTouchListener((view, e) -> {
             switch (e.getActionMasked()) {
@@ -257,14 +295,8 @@ public class DialerActivity extends Activity {
         title.setTypeface(com.r3.common.Loc.bold());
         // A double tap on the word Phone is the way into the private list: nothing on the screen
         // says so, which is the point, and a single tap still does nothing.
-        android.view.GestureDetector gate = new android.view.GestureDetector(this,
-                new android.view.GestureDetector.SimpleOnGestureListener() {
-                    @Override public boolean onDoubleTap(android.view.MotionEvent e) {
-                        startActivity(new Intent(DialerActivity.this, PrivateActivity.class));
-                        return true;
-                    }
-                });
-        title.setOnTouchListener((v, e) -> gate.onTouchEvent(e));
+        title.setTag("tour:title");
+        secretTouch(title, null);
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         // The minutes talked today, beside the support star: minutes only, never money.
         minutesBadge = new LinearLayout(this);
@@ -381,7 +413,7 @@ public class DialerActivity extends Activity {
             l.setGravity(Gravity.CENTER);
             l.setPadding(0, dp(2), 0, 0);
             t.addView(l, new LinearLayout.LayoutParams(-1, -2));
-            fireOnDown(t, () -> showTab(idx));
+            secretTouch(t, () -> showTab(idx));
             tabs[i] = t;
             bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         }

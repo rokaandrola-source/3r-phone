@@ -73,6 +73,34 @@ public class PrivateShots {
         com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
     }
 
+    /** The contact page, where the label under the green call circle was white on white. */
+    @Test public void theContactPage() throws Exception {
+        boot("ar", true);
+        FakeContacts.LIST = new String[][]{{"أم ركان", "01002846010"}};
+        FakeContacts.FIRST = null;
+        Robolectric.buildContentProvider(FakeContacts.class).create(android.provider.ContactsContract.AUTHORITY).get();
+        Private.unlock(RuntimeEnvironment.getApplication());
+        android.content.Intent in = new android.content.Intent(RuntimeEnvironment.getApplication(), ProfileActivity.class)
+                .putExtra("number", "01002846010").putExtra("name", "أم ركان");
+        org.robolectric.android.controller.ActivityController<ProfileActivity> c =
+                Robolectric.buildActivity(ProfileActivity.class, in).setup();
+        Activity a = c.get();
+        for (int k = 0; k < 6; k++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
+        View decor = a.getWindow().getDecorView();
+        int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;
+        decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, w, h);
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        decor.draw(new Canvas(bmp));
+        java.io.FileOutputStream fos = new java.io.FileOutputStream(new java.io.File("/tmp/study/prv-profile-ar.png"));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        fos.close();
+        System.out.println("SHOT prv-profile-ar");
+        c.close();
+        com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
+    }
+
     @Test public void theGateAndTheListArabic() throws Exception { shots("ar"); }
     @Test public void theGateAndTheListEnglish() throws Exception { shots("en"); }
 

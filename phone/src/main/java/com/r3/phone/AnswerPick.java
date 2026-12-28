@@ -133,16 +133,25 @@ final class AnswerPick {
     /** One small incoming screen: a face, a name, and the way it is answered. */
     private static View mini(Activity a, boolean slide) {
         int dp = (int) G.dp(a, 1);
+        // This is a small copy of the call screen, so it takes the call screen's own colours: white
+        // type on a dark screen, dark type on the calm one. Hardcoded ink made the name vanish.
+        boolean light = G.calm(a);
+        int ink = light ? 0xFF1B1B1B : 0xFFFFFFFF;
+        int dim = light ? 0x991B1B1B : 0xB3FFFFFF;
+
         FrameLayout screen = new FrameLayout(a);
+        View base = new View(a);
+        base.setBackground(G.round(a, 16 * dp, light ? 0xFFFAFAF8 : 0xFF11150F));
+        screen.addView(base, new FrameLayout.LayoutParams(-1, -1));
         if (slide) {
             // Both ends of the drag in one still: red on the decline side, green on the answer side.
             android.graphics.drawable.GradientDrawable wash = new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[]{0x33B3261E, 0x14B3261E, 0x14FAFAF8, 0x142E7D4F, 0x332E7D4F});
+                    new int[]{0x33B3261E, 0x14B3261E, 0x00000000, 0x142E7D4F, 0x332E7D4F});
             wash.setCornerRadius(16 * dp);
-            screen.setBackground(wash);
-        } else {
-            screen.setBackground(G.round(a, 16 * dp, G.calm(a) ? 0xFFFAFAF8 : 0xFF11150F));
+            View w = new View(a);
+            w.setBackground(wash);
+            screen.addView(w, new FrameLayout.LayoutParams(-1, -1));
         }
 
         LinearLayout col = new LinearLayout(a);
@@ -151,14 +160,16 @@ final class AnswerPick {
         col.setPadding(10 * dp, 14 * dp, 10 * dp, 18 * dp);
 
         FrameLayout face = new FrameLayout(a);
-        face.setBackground(G.circle(0xFFE3EDE3));
-        TextView letter = G.tv(a, "أ", 15, 0xFF3F6B4A);
-        letter.setTypeface(Loc.bold());
-        letter.setGravity(Gravity.CENTER);
-        face.addView(letter, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        face.setBackground(G.circle(light ? 0xFFE3EDE3 : 0xFF26332A));
+        // The real screen shows a person, not a letter, when there is no photo: so does the copy.
+        android.widget.ImageView person = new android.widget.ImageView(a);
+        person.setImageResource(R.drawable.ic_person);
+        person.setColorFilter(light ? 0xFF3F6B4A : 0xFFCFE9D6);
+        face.addView(person, new FrameLayout.LayoutParams(22 * dp, 22 * dp, Gravity.CENTER));
         col.addView(face, new LinearLayout.LayoutParams(40 * dp, 40 * dp));
 
-        TextView name = G.tv(a, "أبو ركان", 11, 0xFF1B1B1B);
+        TextView name = G.tv(a, "أبو ركان", 11, ink);
+        name.setTextColor(ink);
         name.setTypeface(Loc.bold());
         name.setGravity(Gravity.CENTER);
         name.setPadding(0, 8 * dp, 0, 0);
@@ -170,18 +181,19 @@ final class AnswerPick {
             LinearLayout pill = new LinearLayout(a);
             pill.setGravity(Gravity.CENTER_VERTICAL);
             pill.setPadding(4 * dp, 4 * dp, 4 * dp, 4 * dp);
-            pill.setBackground(G.round(a, 20 * dp, 0xFFE8F0E6));
-            TextView left = G.tv(a, "‹", 13, 0x993F6B4A);
+            pill.setBackground(G.round(a, 20 * dp, light ? 0xFFE8F0E6 : 0xFF2B3A2F));
+            TextView left = G.tv(a, "\u2039", 13, light ? 0x993F6B4A : 0xCCCFE9D6);
             left.setGravity(Gravity.CENTER);
             pill.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
             View knob = new View(a);
             knob.setBackground(G.circle(0xFF4E9E6A));
             pill.addView(knob, new LinearLayout.LayoutParams(26 * dp, 26 * dp));
-            TextView right = G.tv(a, "›", 13, 0x993F6B4A);
+            TextView right = G.tv(a, "\u203a", 13, light ? 0x993F6B4A : 0xCCCFE9D6);
             right.setGravity(Gravity.CENTER);
             pill.addView(right, new LinearLayout.LayoutParams(0, -2, 1f));
             col.addView(pill, new LinearLayout.LayoutParams(-1, 34 * dp));
-            TextView both = G.tv(a, "يمين أخضر · شمال أحمر", 9, 0x991B1B1B);
+            TextView both = G.tv(a, "يمين أخضر \u00b7 شمال أحمر", 9, dim);
+            both.setTextColor(dim);
             both.setGravity(Gravity.CENTER);
             both.setPadding(0, 7 * dp, 0, 0);
             col.addView(both);
@@ -197,7 +209,8 @@ final class AnswerPick {
             nlp.leftMargin = 10 * dp;
             pair.addView(no, nlp);
             col.addView(pair);
-            TextView lab = G.tv(a, "رد ورفض", 9, 0x991B1B1B);
+            TextView lab = G.tv(a, "رد ورفض", 9, dim);
+            lab.setTextColor(dim);
             lab.setGravity(Gravity.CENTER);
             lab.setPadding(0, 7 * dp, 0, 0);
             col.addView(lab);

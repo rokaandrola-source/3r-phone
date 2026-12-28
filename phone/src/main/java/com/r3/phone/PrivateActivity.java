@@ -212,6 +212,7 @@ public class PrivateActivity extends Activity {
             TextView none = G.tv(this, Loc.t("No private numbers yet"), 14, G.fg(this, 0x99000000));
             none.setPadding(dp(4), dp(16), dp(4), dp(16));
             list.addView(none);
+            addRow();
             return;
         }
         LinearLayout card = T.group(this);
@@ -241,7 +242,8 @@ public class PrivateActivity extends Activity {
             LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(40), dp(40));
             mp.leftMargin = dp(8);
             row.addView(msg, mp);
-            // Off the list: a long press, so the row keeps only the two things he asked for.
+            row.setOnClickListener(v -> numberMenu(n));
+            // Off the list: a long press too, for whoever tries that first.
             row.setOnLongClickListener(v -> {
                 Private.remove(this, n);
                 Toast.makeText(this, Loc.t("Off the private list"), Toast.LENGTH_SHORT).show();
@@ -251,34 +253,142 @@ public class PrivateActivity extends Activity {
             T.add(this, card, row);
         }
         list.addView(card);
+        addRow();
+    }
+
+    /** The way in to the list: a row of its own, above the lock row, on an empty list too. */
+    private void addRow() {
         TextView add = G.tv(this, Loc.t("+ Add a number"), 15, T.accent(this));
         add.setTypeface(Loc.bold());
         add.setGravity(Gravity.CENTER);
-        add.setPadding(dp(10), dp(16), dp(10), dp(16));
+        add.setPadding(dp(10), dp(18), dp(10), dp(18));
         add.setOnClickListener(v -> askNumber());
         list.addView(add);
     }
 
-    /** A number typed by hand: the list is his, and not every private number is a saved contact. */
+    /** What can be done with one number on the list, in one place. */
+    private void numberMenu(final String n) {
+        final boolean hidden = Private.MODE_HIDDEN.equals(Private.mode(this, n));
+        String[] items = {
+                Loc.t("Call"),
+                Loc.t("Message"),
+                hidden ? Loc.t("Show as Private Number") : Loc.t("Hide completely"),
+                Loc.t("Remove from the list")};
+        new AlertDialog.Builder(this)
+                .setTitle(ContactsCache.find(n) != null && ContactsCache.find(n).name != null
+                        ? ContactsCache.find(n).name : n)
+                .setItems(items, (d, w) -> {
+                    if (w == 0) Dial.call(this, n);
+                    else if (w == 1) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("smsto:" + Blocked.digits(n))));
+                    else if (w == 2) { Private.setMode(this, n, hidden ? Private.MODE_PRIVATE : Private.MODE_HIDDEN); fill(); }
+                    else {
+                        Private.remove(this, n);
+                        Toast.makeText(this, Loc.t("Off the private list"), Toast.LENGTH_SHORT).show();
+                        fill();
+                    }
+                })
+                .show();
+    }
+
+    /**
+     * Adding a number: pick one from the address book, or type it. Either way the row asks what the
+     * log should do with it, so the mode is chosen when it is added and can be changed later.
+     */
     private void askNumber() {
+        final boolean[] hidden = {false};
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+
         final EditText f = Loc.edit(this);
         f.setHint(Loc.t("The number"));
         f.setInputType(InputType.TYPE_CLASS_PHONE);
         f.setSingleLine(true);
+        box.addView(f, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView pick = G.tv(this, Loc.t("Pick from contacts"), 14, T.accent(this));
+        pick.setTypeface(Loc.bold());
+        pick.setPadding(0, dp(12), 0, dp(10));
+        pick.setOnClickListener(v -> pickContact());
+        box.addView(pick);
+
+        LinearLayout modes = new LinearLayout(this);
+        modes.setOrientation(LinearLayout.HORIZONTAL);
+        final TextView asPrivate = modeChip(Loc.t("Private Number"), true);
+        final TextView asHidden = modeChip(Loc.t("Hidden"), false);
+        Runnable paint = () -> {
+            styleMode(asPrivate, !hidden[0]);
+            styleMode(asHidden, hidden[0]);
+        };
+        asPrivate.setOnClickListener(v -> { hidden[0] = false; paint.run(); });
+        asHidden.setOnClickListener(v -> { hidden[0] = true; paint.run(); });
+        LinearLayout.LayoutParams m1 = new LinearLayout.LayoutParams(0, -2, 1f);
+        LinearLayout.LayoutParams m2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        m2.leftMargin = dp(8);
+        modes.addView(asPrivate, m1);
+        modes.addView(asHidden, m2);
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
+        mp.topMargin = dp(4);
+        box.addView(modes, mp);
+        paint.run();
+
         new AlertDialog.Builder(this)
                 .setTitle(Loc.t("Add a private number"))
-                .setMessage(Loc.t("Its calls will show as Private Number, and only you will see the name."))
-                .setView(f)
+                .setView(box)
                 .setPositiveButton(Loc.t("Save"), (d, w) -> {
                     String typed = f.getText().toString().trim();
                     if (Blocked.digits(typed).length() < 6) {
                         Toast.makeText(this, Loc.t("That is not a number"), Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    Private.add(this, typed);
+                    Private.add(this, typed, hidden[0] ? Private.MODE_HIDDEN : Private.MODE_PRIVATE);
                     fill();
                 })
                 .setNegativeButton(Loc.t("Close"), null)
                 .show();
+    }
+
+    private TextView modeChip(String label, boolean selected) {
+        TextView t = G.tv(this, label, 13, G.fg(this, 0xFFFFFFFF));
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(8), dp(10), dp(8), dp(10));
+        t.setTag(selected);
+        return t;
+    }
+
+    private void styleMode(TextView t, boolean selected) {
+        t.setTextColor(selected ? 0xFFFFFFFF : G.fg(this, 0xFF1C1C1E));
+        t.setBackground(selected ? G.round(this, 14, T.accent(this)) : G.round(this, 14, 0x14000000));
+        t.setTypeface(selected ? Loc.bold() : Loc.regular());
+    }
+
+    /** The address book, for a number that is already saved: no typing and no typos. */
+    private void pickContact() {
+        Intent i = new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI);
+        i.setType(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE);
+        try { startActivityForResult(i, PICK_NUMBER); }
+        catch (Exception e) { Toast.makeText(this, Loc.t("That is not a number"), Toast.LENGTH_SHORT).show(); }
+    }
+
+    private static final int PICK_NUMBER = 4701;
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != PICK_NUMBER || res != RESULT_OK || data == null || data.getData() == null) return;
+        String number = "";
+        android.database.Cursor cur = null;
+        try {
+            cur = getContentResolver().query(data.getData(),
+                    new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER}, null, null, null);
+            if (cur != null && cur.moveToFirst()) number = cur.getString(0);
+        } catch (Exception ignored) {
+        } finally { if (cur != null) try { cur.close(); } catch (Exception ignored) {} }
+        if (Blocked.digits(number).length() < 6) {
+            Toast.makeText(this, Loc.t("That is not a number"), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Private.add(this, number);
+        fill();
     }
 }

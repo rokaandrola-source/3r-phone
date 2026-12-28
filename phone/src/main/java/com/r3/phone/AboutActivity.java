@@ -319,8 +319,9 @@ public class AboutActivity extends Activity {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         c.addView(onAccent ? T.onAccent(T.badge(this, icon, 50, 22, G.circle(color), 0xFFFFFFFF)) : T.badge(this, icon, 50, 22, G.circle(color), 0xFFFFFFFF));
-        TextView l = G.tv(this, label, 12, 0xFFFFFFFF);
-        if (onAccent) l.setTextColor(0xFFFFFFFF);
+        // Same rule as the contact page: the label sits on the page, so it follows the page's ink.
+        TextView l = G.tv(this, label, 12, G.pageInk(this, 0xFFFFFFFF));
+        if (onAccent && !G.inkPage(this)) l.setTextColor(0xFFFFFFFF);
         l.setGravity(Gravity.CENTER);
         l.setPadding(0, dp(5), 0, 0);
         c.addView(l, new LinearLayout.LayoutParams(-1, -2));

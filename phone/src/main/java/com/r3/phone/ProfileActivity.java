@@ -370,8 +370,10 @@ public class ProfileActivity extends Activity {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         c.addView(onAccent ? T.onAccent(T.badge(this, icon, 56, 26, bg, 0xFFFFFFFF)) : T.badge(this, icon, 56, 26, bg, 0xFFFFFFFF));
+        // The label sits on the page, not on the circle, so it follows the page's ink: white type
+        // under the green call circle was invisible on the light page.
         TextView l = G.tv(this, label, 12, G.pageInk(this, 0xFFFFFFFF));
-        if (onAccent) l.setTextColor(0xFFFFFFFF);
+        if (onAccent && !G.inkPage(this)) l.setTextColor(0xFFFFFFFF);
         l.setGravity(Gravity.CENTER);
         l.setPadding(0, dp(6), 0, 0);
         c.addView(l, new LinearLayout.LayoutParams(-1, -2));
