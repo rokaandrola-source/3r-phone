@@ -107,15 +107,40 @@ public final class G {
         catch (Exception e) { return false; }
     }
 
+    /** True when the page behind the text is light: the calm page, or the glass wallpaper look. */
+    public static boolean inkPage(Context c) {
+        try {
+            int m = c.getSharedPreferences("phone", 0).getInt("theme", 0);
+            return m == 3 || m == 0;
+        } catch (Exception e) { return false; }
+    }
+
     /** Text and icon colour for the active look: light foregrounds flip to ink on the calm theme. */
     public static int fg(Context c, int color) {
         if (!calm(c)) return color;
+        return inkOn(color);
+    }
+
+    /**
+     * The same rule, but for a page whose surface is light in the glass look too: there the white
+     * ink measured about 1.5:1 against the wallpaper, so every word on it has to be dark.
+     */
+    public static int pageInk(Context c, int color) {
+        if (!inkPage(c)) return color;
+        return inkOn(color);
+    }
+
+    private static int inkOn(int color) {
         int a = color >>> 24, r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
-        if (r < 200 || g < 200 || b < 200) return color;   // accents and coloured icons keep their colour
+        if (r < 200 || g < 200 || b < 200) {
+            // Accents and coloured icons keep their colour; a dark ink that was written faint gets
+            // enough weight to read on a light page.
+            if (a >= 0x70 && a < 0xE0) return 0xE0000000 | (color & 0x00FFFFFF);
+            return color;
+        }
         int ink = 0x1B1B1B;
         if (a >= 0xF0) return 0xFF000000 | ink;
-        if (a >= 0xB0) return 0xB3000000 | ink;
-        if (a >= 0x70) return 0x70000000 | ink;
+        if (a >= 0x70) return 0xE0000000 | ink;   // a quiet line still has to reach 4.5:1 on a light page
         return (a << 24) | ink;
     }
 

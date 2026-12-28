@@ -190,11 +190,11 @@ public class ProfileActivity extends Activity {
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), 0xFFFFFFFF);
+        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> finish());
         top.addView(back);
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        View edit = T.badge(this, known ? R.drawable.ic_edit : R.drawable.ic_person_add, 44, 22, T.card(this, 22), 0xFFFFFFFF);
+        View edit = T.badge(this, known ? R.drawable.ic_edit : R.drawable.ic_person_add, 44, 22, T.card(this, 22), G.pageInk(this, 0xFFFFFFFF));
         edit.setOnClickListener(v -> editContact());
         top.addView(edit);
         box.addView(top);
@@ -207,19 +207,19 @@ public class ProfileActivity extends Activity {
         al.topMargin = dp(6);
         box.addView(av);
 
-        TextView nm = G.tv(this, in.name.isEmpty() ? (in.number.isEmpty() ? com.r3.common.Loc.t("Unknown") : in.number) : in.name, 28, 0xFFFFFFFF);
+        TextView nm = G.tv(this, in.name.isEmpty() ? (in.number.isEmpty() ? com.r3.common.Loc.t("Unknown") : in.number) : in.name, 28, G.pageInk(this, 0xFFFFFFFF));
         nm.setTypeface(com.r3.common.Loc.bold());
         nm.setGravity(Gravity.CENTER);
         nm.setPadding(0, dp(14), 0, 0);
         box.addView(nm);
         if (!in.name.isEmpty()) {
-            TextView s = G.tv(this, in.number, 15, 0xCCFFFFFF);
+            TextView s = G.tv(this, in.number, 15, G.pageInk(this, 0xCCFFFFFF));
             s.setGravity(Gravity.CENTER);
             box.addView(s);
         }
         String job = in.title.isEmpty() ? in.company : (in.company.isEmpty() ? in.title : in.title + "  \u2022  " + in.company);
         if (!job.isEmpty()) {
-            TextView jt = G.tv(this, job, 15, 0xFFFFFFFF);
+            TextView jt = G.tv(this, job, 15, G.pageInk(this, 0xFFFFFFFF));
             jt.setGravity(Gravity.CENTER);
             jt.setTypeface(com.r3.common.Loc.bold());
             jt.setPadding(0, dp(4), 0, 0);
@@ -264,7 +264,7 @@ public class ProfileActivity extends Activity {
         box.addView(T.section(this, com.r3.common.Loc.t("Recent calls")));
         LinearLayout hg = T.group(this);
         if (in.history.isEmpty()) {
-            TextView e = G.tv(this, com.r3.common.Loc.t("No calls yet"), 14, 0xB3FFFFFF);
+            TextView e = G.tv(this, com.r3.common.Loc.t("No calls yet"), 14, G.pageInk(this, 0xB3FFFFFF));
             e.setPadding(dp(16), dp(14), dp(16), dp(14));
             hg.addView(e);
         } else {
@@ -281,8 +281,8 @@ public class ProfileActivity extends Activity {
         final String nkey = "notes_" + (key().isEmpty() ? "unknown" : key());
         android.widget.EditText et = com.r3.common.Loc.edit(this);
         et.setHint(com.r3.common.Loc.t("Add notes about this person\u2026"));
-        et.setHintTextColor(0x99FFFFFF);
-        et.setTextColor(com.r3.common.G.fg(this, 0xFFFFFFFF));
+        et.setHintTextColor(G.pageInk(this, 0x99FFFFFF));
+        et.setTextColor(com.r3.common.G.pageInk(this, 0xFFFFFFFF));
         et.setTextSize(15);
         et.setMinLines(3);
         et.setGravity(Gravity.TOP);
@@ -370,7 +370,7 @@ public class ProfileActivity extends Activity {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         c.addView(onAccent ? T.onAccent(T.badge(this, icon, 56, 26, bg, 0xFFFFFFFF)) : T.badge(this, icon, 56, 26, bg, 0xFFFFFFFF));
-        TextView l = G.tv(this, label, 12, 0xFFFFFFFF);
+        TextView l = G.tv(this, label, 12, G.pageInk(this, 0xFFFFFFFF));
         if (onAccent) l.setTextColor(0xFFFFFFFF);
         l.setGravity(Gravity.CENTER);
         l.setPadding(0, dp(6), 0, 0);
@@ -386,10 +386,10 @@ public class ProfileActivity extends Activity {
         row.setPadding(dp(16), dp(10), dp(12), dp(10));
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
-        if (!label.isEmpty()) t.addView(G.tv(this, label, 12, 0xB3FFFFFF));
-        t.addView(G.tv(this, number, 17, 0xFFFFFFFF));
+        if (!label.isEmpty()) t.addView(G.tv(this, label, 12, G.pageInk(this, 0xB3FFFFFF)));
+        t.addView(G.tv(this, number, 17, G.pageInk(this, 0xFFFFFFFF)));
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        View sms = T.badge(this, R.drawable.ic_sms, 38, 18, T.card(this, 19), 0xFFFFFFFF);
+        View sms = T.badge(this, R.drawable.ic_sms, 38, 18, T.card(this, 19), G.pageInk(this, 0xFFFFFFFF));
         sms.setOnClickListener(v -> Dial.sms(this, number));
         row.addView(sms);
         View call = T.onAccent(T.badge(this, R.drawable.ic_call, 38, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF));
@@ -411,10 +411,10 @@ public class ProfileActivity extends Activity {
         t.setOrientation(LinearLayout.VERTICAL);
         t.setPadding(dp(12), 0, 0, 0);
         t.addView(G.tv(this, missed ? com.r3.common.Loc.t("Missed call") : type == CallLog.Calls.OUTGOING_TYPE ? com.r3.common.Loc.t("Outgoing call") : com.r3.common.Loc.t("Incoming call"), 15,
-                missed ? 0xFFFF7B72 : 0xFFFFFFFF));
-        t.addView(G.tv(this, DateUtils.formatDateTime(this, date, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_MONTH), 12, 0xB3FFFFFF));
+                missed ? RowSkin.missedInk(this) : G.pageInk(this, 0xFFFFFFFF)));
+        t.addView(G.tv(this, DateUtils.formatDateTime(this, date, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_MONTH), 12, G.pageInk(this, 0xB3FFFFFF)));
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        if (dur > 0) row.addView(G.tv(this, String.format(Locale.US, com.r3.common.Loc.t("%d:%02d"), dur / 60, dur % 60), 13, 0xCCFFFFFF));
+        if (dur > 0) row.addView(G.tv(this, String.format(Locale.US, com.r3.common.Loc.t("%d:%02d"), dur / 60, dur % 60), 13, G.pageInk(this, 0xCCFFFFFF)));
         return row;
     }
 
@@ -435,7 +435,7 @@ public class ProfileActivity extends Activity {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(14), dp(8), dp(14), dp(8));
         row.addView(T.badge(this, icon, 30, 18, G.round(this, 8, color), 0xFFFFFFFF));
-        TextView t = G.tv(this, title, 16, 0xFFFFFFFF);
+        TextView t = G.tv(this, title, 16, G.pageInk(this, 0xFFFFFFFF));
         t.setPadding(dp(14), 0, dp(6), 0);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         Switch sw = new Switch(this);

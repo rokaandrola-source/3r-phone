@@ -59,10 +59,10 @@ public class PhoneSettingsActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(14), dp(12), dp(16), dp(4));
-        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), 0xFFFFFFFF);
+        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> finish());
         head.addView(back);
-        TextView t = G.tv(this, com.r3.common.Loc.t("Phone settings"), 20, 0xFFFFFFFF);
+        TextView t = G.tv(this, com.r3.common.Loc.t("Phone settings"), 20, G.pageInk(this, 0xFFFFFFFF));
         t.setTypeface(com.r3.common.Loc.bold());
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
@@ -126,9 +126,9 @@ public class PhoneSettingsActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(14), dp(8), dp(14), dp(8));
-        View icon = T.badge(this, R.drawable.ic_shield, 30, 18, G.round(this, 8, 0xFF5E5CE6), 0xFFFFFFFF);
+        View icon = T.badge(this, R.drawable.ic_shield, 30, 18, G.round(this, 8, 0xFF5E5CE6), G.pageInk(this, 0xFFFFFFFF));
         row.addView(icon);
-        TextView t = G.tv(this, com.r3.common.Loc.t("Lock the app with the fingerprint"), 16, 0xFFFFFFFF);
+        TextView t = G.tv(this, com.r3.common.Loc.t("Lock the app with the fingerprint"), 16, G.pageInk(this, 0xFFFFFFFF));
         t.setPadding(dp(14), 0, dp(6), 0);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         row.addView(sw);
@@ -275,7 +275,7 @@ public class PhoneSettingsActivity extends Activity {
         LinearLayout bl = new LinearLayout(this);
         bl.setOrientation(LinearLayout.VERTICAL);
         bl.setPadding(dp(14), dp(10), dp(14), dp(12));
-        TextView bt = G.tv(this, com.r3.common.Loc.t("Background blur: ") + gp.getInt("wallBlur", 0), 15, 0xFFFFFFFF);
+        TextView bt = G.tv(this, com.r3.common.Loc.t("Background blur: ") + gp.getInt("wallBlur", 0), 15, G.pageInk(this, 0xFFFFFFFF));
         bl.addView(bt);
         SeekBar sb = new SeekBar(this);
         sb.setMax(25);
@@ -294,13 +294,13 @@ public class PhoneSettingsActivity extends Activity {
         LinearLayout colors = new LinearLayout(this);
         colors.setOrientation(LinearLayout.VERTICAL);
         colors.setPadding(dp(14), dp(10), dp(14), dp(12));
-        colors.addView(G.tv(this, com.r3.common.Loc.t("Accent colour"), 15, 0xFFFFFFFF));
+        colors.addView(G.tv(this, com.r3.common.Loc.t("Accent colour"), 15, G.pageInk(this, 0xFFFFFFFF)));
         LinearLayout dots = new LinearLayout(this);
         dots.setPadding(0, dp(10), 0, 0);
         int cur = sp.getInt("accent", 0);
         for (int i = 0; i < T.ACCENTS.length; i++) {
             final int idx = i;
-            View c = T.badge(this, i == cur ? R.drawable.ic_check : R.drawable.ic_info, 34, i == cur ? 19 : 1, G.circle(T.ACCENTS[i]), 0xFFFFFFFF);
+            View c = T.badge(this, i == cur ? R.drawable.ic_check : R.drawable.ic_info, 34, i == cur ? 19 : 1, G.circle(T.ACCENTS[i]), G.pageInk(this, 0xFFFFFFFF));
             ((LinearLayout.LayoutParams) c.getLayoutParams()).rightMargin = dp(8);
             c.setOnClickListener(v -> { sp.edit().putInt("accent", idx).apply(); recreate(); });
             dots.addView(c);

@@ -164,16 +164,16 @@ public final class T {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(G.dp(c, 14), G.dp(c, 12), G.dp(c, 14), G.dp(c, 12));
         row.addView(iconBox(c, res, color));
-        TextView t = G.tv(c, title, 16, 0xFFFFFFFF);
+        TextView t = G.tv(c, title, 16, G.pageInk(c, 0xFFFFFFFF));
         t.setPadding(G.dp(c, 14), 0, G.dp(c, 6), 0);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         if (value != null && !value.isEmpty()) {
-            TextView v = G.tv(c, value, 14, 0xCCFFFFFF);
+            TextView v = G.tv(c, value, 14, G.pageInk(c, 0xCCFFFFFF));
             v.setSingleLine(true);
             row.addView(v);
         }
         if (r != null) {
-            row.addView(icon(c, R.drawable.ic_chevron, 20, 0x99FFFFFF));
+            row.addView(icon(c, R.drawable.ic_chevron, 20, G.pageInk(c, 0x99FFFFFF)));
             row.setOnClickListener(v -> r.run());
         }
         return row;
@@ -184,7 +184,7 @@ public final class T {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(G.dp(c, 14), G.dp(c, 8), G.dp(c, 14), G.dp(c, 8));
         row.addView(iconBox(c, res, color));
-        TextView t = G.tv(c, title, 16, 0xFFFFFFFF);
+        TextView t = G.tv(c, title, 16, G.pageInk(c, 0xFFFFFFFF));
         t.setPadding(G.dp(c, 14), 0, G.dp(c, 6), 0);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         Switch sw = new Switch(c);
@@ -203,7 +203,7 @@ public final class T {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(G.dp(c, 14), G.dp(c, 10), G.dp(c, 14), G.dp(c, 12));
         if (title != null) {
-            TextView t = G.tv(c, title, 15, 0xFFFFFFFF);
+            TextView t = G.tv(c, title, 15, G.pageInk(c, 0xFFFFFFFF));
             t.setPadding(0, 0, 0, G.dp(c, 8));
             box.addView(t);
         }
@@ -213,7 +213,7 @@ public final class T {
         final TextView[] pills = new TextView[opts.length];
         for (int i = 0; i < opts.length; i++) {
             final int idx = i;
-            TextView p = G.tv(c, opts[i], 13, 0xFFFFFFFF);
+            TextView p = G.tv(c, opts[i], 13, G.pageInk(c, 0xFFFFFFFF));
             if (i == cur) p.setTextColor(0xFFFFFFFF);   // on the accent pill the label stays white in every theme
             p.setGravity(Gravity.CENTER);
             p.setSingleLine(true);
@@ -222,7 +222,7 @@ public final class T {
             p.setOnClickListener(v -> {
                 for (int k = 0; k < pills.length; k++) {
                     pills[k].setBackground(k == idx ? accentBg(c, 11) : null);
-                    pills[k].setTextColor(k == idx ? 0xFFFFFFFF : G.fg(c, 0xFFFFFFFF));
+                    pills[k].setTextColor(k == idx ? 0xFFFFFFFF : G.pageInk(c, 0xFFFFFFFF));
                 }
                 cb.on(idx);
             });

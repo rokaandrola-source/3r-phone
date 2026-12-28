@@ -197,8 +197,8 @@ public class RowExpandTest {
         int n = 0;
         if (v instanceof TextView) {
             String t = ((TextView) v).getText().toString();
-            if (shown(v) && (t.equals(com.r3.common.Loc.t("Share")) || t.equals(com.r3.common.Loc.t("Copy number"))
-                    || t.equals(com.r3.common.Loc.t("Message")) || t.equals(com.r3.common.Loc.t("Call"))
+            if (shown(v) && (t.equals(com.r3.common.Loc.t("Open profile")) || t.equals(com.r3.common.Loc.t("Share"))
+                    || t.equals(com.r3.common.Loc.t("Copy number")) || t.equals(com.r3.common.Loc.t("Call"))
                     || t.equals(com.r3.common.Loc.t("WhatsApp")))) n++;
         }
         if (v instanceof ViewGroup) {

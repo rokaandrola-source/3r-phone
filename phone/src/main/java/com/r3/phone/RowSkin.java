@@ -55,19 +55,19 @@ final class RowSkin {
     static int nameInk(Context c, boolean vip, boolean missed) {
         if (vip) return Vip.nameInk(c, false);
         if (missed) return missedInk(c);
-        return G.fg(c, 0xFFFFFFFF);
+        return G.pageInk(c, 0xFFFFFFFF);
     }
 
     /** The number, the time and the line under the name: dark inside a tinted row, never white. */
     static int subInk(Context c, boolean vip, boolean missed) {
         if (vip) return Vip.subInk(c);
         if (missed) return Vip.lightSurface(c) ? 0xCC8C2A20 : 0x99FF9A94;
-        return G.fg(c, 0xCCFFFFFF);
+        return G.pageInk(c, 0xCCFFFFFF);
     }
 
     /** The small labels under the action buttons in an open row. */
     static int labelInk(Context c, boolean vip, boolean missed) {
         if (tinted(vip, missed) && Vip.lightSurface(c)) return 0xCC3B2A18;
-        return G.fg(c, 0x991B1B1B);
+        return G.pageInk(c, 0x991B1B1B);
     }
 }

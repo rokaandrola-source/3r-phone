@@ -135,6 +135,9 @@ public class DialerActivity extends Activity {
 
     private int dp(float v) { return G.dp(this, v); }
 
+    /** Ink for this page: on a light look every word has to be dark, not white on a light wallpaper. */
+    private int ink(int color) { return G.pageInk(this, color); }
+
     /** Acts on touch down, like the call screen: the finger already chose, the ripple is the answer. */
     private static void fireOnDown(View v, Runnable action) {
         v.setOnTouchListener((view, e) -> {
@@ -161,7 +164,7 @@ public class DialerActivity extends Activity {
      */
     static int nameInk(android.content.Context c, boolean missed) {
         if (missed) return RowSkin.missedInk(c);
-        return G.fg(c, 0xFFFFFFFF);
+        return G.pageInk(c, 0xFFFFFFFF);
     }
 
     private boolean has(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
@@ -247,7 +250,7 @@ public class DialerActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(22), dp(12), dp(16), dp(4));
-        TextView title = G.tv(this, com.r3.common.Loc.t("Phone"), 32, 0xFFFFFFFF);
+        TextView title = G.tv(this, com.r3.common.Loc.t("Phone"), 32, ink(0xFFFFFFFF));
         title.setTypeface(com.r3.common.Loc.bold());
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         // The minutes talked today, beside the support star: minutes only, never money.
@@ -257,11 +260,11 @@ public class DialerActivity extends Activity {
         minutesBadge.setPadding(dp(12), dp(5), dp(12), dp(5));
         minutesBadge.setBackground(G.round(this, 16, T.mode(this) == 3 ? 0xFFE7EFE7 : 0x22FFFFFF));
         minutesBadge.setVisibility(View.GONE);
-        minutesText = G.tv(this, "", 12, 0xFFFFFFFF);
+        minutesText = G.tv(this, "", 12, ink(0xFFFFFFFF));
         minutesText.setTypeface(com.r3.common.Loc.bold());
         minutesText.setGravity(Gravity.CENTER);
         minutesBadge.addView(minutesText);
-        minutesToday = G.tv(this, "النهاردة", 9, 0xB3FFFFFF);
+        minutesToday = G.tv(this, "النهاردة", 9, ink(0xB3FFFFFF));
         minutesToday.setGravity(Gravity.CENTER);
         minutesBadge.addView(minutesToday);
         LinearLayout.LayoutParams mb = new LinearLayout.LayoutParams(-2, -2);
@@ -280,21 +283,21 @@ public class DialerActivity extends Activity {
         sup.addView(disc, new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER));
         ImageView star = new ImageView(this);
         star.setImageResource(R.drawable.ic_star);
-        star.setColorFilter(0xFFFFFFFF);
+        star.setColorFilter(ink(0xFFFFFFFF));
         sup.addView(star, new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(44), dp(44));
         slp.leftMargin = dp(10);
         sup.setLayoutParams(slp);
         sup.setOnClickListener(v -> startActivity(new Intent(this, SupportersActivity.class)));
         head.addView(sup);
-        View gear = T.badge(this, R.drawable.ic_gear, 44, 22, T.card(this, 22), 0xFFFFFFFF);
+        View gear = T.badge(this, R.drawable.ic_gear, 44, 22, T.card(this, 22), ink(0xFFFFFFFF));
         gear.setTag("tour:gear");
         ((LinearLayout.LayoutParams) gear.getLayoutParams()).leftMargin = dp(10);
         gear.setOnClickListener(v -> startActivity(new Intent(this, PhoneSettingsActivity.class)));
         head.addView(gear);
         col.addView(head);
 
-        banner = G.tv(this, com.r3.common.Loc.t("Set 3R Phone as your default Phone app"), 13, 0xFFFFFFFF);
+        banner = G.tv(this, com.r3.common.Loc.t("Set 3R Phone as your default Phone app"), 13, ink(0xFFFFFFFF));
         banner.setGravity(Gravity.CENTER);
         banner.setPadding(dp(14), dp(10), dp(14), dp(10));
         banner.setBackground(T.accentBg(this, 18));
@@ -321,11 +324,11 @@ public class DialerActivity extends Activity {
         pasteBar.setPadding(dp(14), dp(10), dp(8), dp(10));
         pasteBar.setBackground(G.grad(this, 20, new int[]{0x66FFFFFF, 0x33FFFFFF}, T.accent(this)));
         pasteBar.addView(T.icon(this, R.drawable.ic_paste, 20, 0xFFFFFFFF));
-        pasteTxt = G.tv(this, "", 15, 0xFFFFFFFF);
+        pasteTxt = G.tv(this, "", 15, ink(0xFFFFFFFF));
         pasteTxt.setTypeface(com.r3.common.Loc.bold());
         pasteTxt.setPadding(dp(10), 0, 0, 0);
         pasteBar.addView(pasteTxt, new LinearLayout.LayoutParams(0, -2, 1f));
-        View pasteX = T.badge(this, R.drawable.ic_close, 32, 16, null, 0xCCFFFFFF);
+        View pasteX = T.badge(this, R.drawable.ic_close, 32, 16, null, ink(0xCCFFFFFF));
         pasteX.setOnClickListener(v -> dismissPaste());
         pasteBar.addView(pasteX);
         pasteBar.setOnClickListener(v -> {
@@ -360,8 +363,8 @@ public class DialerActivity extends Activity {
             t.setOrientation(LinearLayout.VERTICAL);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, dp(8), 0, dp(7));
-            t.addView(T.icon(this, icons[i], 22, 0xFFFFFFFF));
-            TextView l = G.tv(this, names[i], 11, 0xFFFFFFFF);
+            t.addView(T.icon(this, icons[i], 22, 0xFFFFFFFF));   // recoloured by showTab
+            TextView l = G.tv(this, names[i], 11, ink(0xFFFFFFFF));
             l.setGravity(Gravity.CENTER);
             l.setPadding(0, dp(2), 0, 0);
             t.addView(l, new LinearLayout.LayoutParams(-1, -2));
@@ -561,7 +564,16 @@ public class DialerActivity extends Activity {
         pageKeys.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
         if (pageRecents != null) pageRecents.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
         if (pageContacts != null) pageContacts.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
-        for (int k = 0; k < 3; k++) tabs[k].setBackground(k == tab ? T.accentBg(this, 20) : null);
+        for (int k = 0; k < 3; k++) {
+            tabs[k].setBackground(k == tab ? T.accentBg(this, 20) : null);
+            // The chosen tab sits on the accent pill, so it keeps white ink in every look; the others
+            // follow the page (dark on a light one).
+            int onPill = k == tab ? 0xFFFFFFFF : ink(0xFFFFFFFF);
+            View ic = tabs[k].getChildAt(0);
+            if (ic instanceof ImageView) ((ImageView) ic).setColorFilter(onPill);
+            View lbl = tabs[k].getChildAt(1);
+            if (lbl instanceof TextView) ((TextView) lbl).setTextColor(onPill);
+        }
         // The keypad has no search box, so the search keyboard must not stay open under the digits.
         if (tab == 0) hideSearchKeyboard();   // the keypad has no field that may take focus, so nothing can open a keyboard
     }
@@ -722,7 +734,7 @@ public class DialerActivity extends Activity {
         display = df;
         display.setTypeface(com.r3.common.Loc.regular());
         display.setBackground(null);
-        display.setTextColor(G.fg(this, 0xFFFFFFFF));
+        display.setTextColor(G.pageInk(this, 0xFFFFFFFF));
         display.setTextSize(34);
         display.setGravity(Gravity.CENTER);
         display.setSingleLine(true);
@@ -746,7 +758,7 @@ public class DialerActivity extends Activity {
         FrameLayout fieldBox = new FrameLayout(this);
         fieldBox.addView(display, new FrameLayout.LayoutParams(-1, dp(60)));
         // One tap wipes the whole number, instead of deleting it digit by digit.
-        View clearX = T.badge(this, R.drawable.ic_close, 34, 16, G.round(this, 17, 0x33FFFFFF), 0xFFFFFFFF);
+        View clearX = T.badge(this, R.drawable.ic_close, 34, 16, G.round(this, 17, 0x33FFFFFF), ink(0xFFFFFFFF));
         FrameLayout.LayoutParams xl = new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.CENTER_VERTICAL | Gravity.END);
         xl.rightMargin = dp(12);
         fireOnDown(clearX, () -> { display.setText(""); display.setSelection(0); });
@@ -776,9 +788,9 @@ public class DialerActivity extends Activity {
                     int st = sb.length();
                     sb.append(com.r3.common.Loc.t("\n")).append(subs[r][c]);
                     sb.setSpan(new AbsoluteSizeSpan(9, true), st, sb.length(), 0);
-                    sb.setSpan(new ForegroundColorSpan(0xCCFFFFFF), st, sb.length(), 0);
+                    sb.setSpan(new ForegroundColorSpan(ink(0xCCFFFFFF)), st, sb.length(), 0);
                 }
-                TextView t = G.tv(this, "", 12, 0xFFFFFFFF);
+                TextView t = G.tv(this, "", 12, ink(0xFFFFFFFF));
                 t.setText(sb);
                 t.setGravity(Gravity.CENTER);
                 t.setBackground(T.card(this, 40));
@@ -795,7 +807,7 @@ public class DialerActivity extends Activity {
         last.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(78), dp(78));
         lp.setMargins(dp(9), dp(6), dp(9), dp(6));
-        addBtn = T.badge(this, R.drawable.ic_person_add, 78, 30, T.card(this, 40), 0xFFFFFFFF);
+        addBtn = T.badge(this, R.drawable.ic_person_add, 78, 30, T.card(this, 40), ink(0xFFFFFFFF));
         addBtn.setLayoutParams(new LinearLayout.LayoutParams(lp));
         addBtn.setVisibility(View.INVISIBLE);
         addBtn.setOnClickListener(v -> startActivity(new Intent(this, ContactEditActivity.class).putExtra("number", number())));
@@ -875,13 +887,13 @@ public class DialerActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(14), dp(5), dp(14), dp(5));
         box.setBackground(T.card(this, 18));
-        TextView t = G.tv(this, title, 13, 0xFFFFFFFF);
+        TextView t = G.tv(this, title, 13, ink(0xFFFFFFFF));
         t.setTypeface(com.r3.common.Loc.bold());
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setMaxWidth(dp(160));
         box.addView(t);
-        TextView s = G.tv(this, sub, 10, 0xCCFFFFFF);
+        TextView s = G.tv(this, sub, 10, ink(0xCCFFFFFF));
         s.setSingleLine(true);
         s.setEllipsize(TextUtils.TruncateAt.END);
         s.setMaxWidth(dp(160));
@@ -925,7 +937,7 @@ public class DialerActivity extends Activity {
 
     // ---------------- recents: filters + one row per number per day ----------------
     private TextView chip(String text, Runnable r) {
-        TextView t = G.tv(this, text, 13, 0xFFFFFFFF);
+        TextView t = G.tv(this, text, 13, ink(0xFFFFFFFF));
         t.setPadding(dp(14), dp(8), dp(14), dp(8));
         t.setOnClickListener(v -> r.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
@@ -939,8 +951,8 @@ public class DialerActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         recSearch = Loc.edit(this);
         recSearch.setHint(com.r3.common.Loc.t("Search calls and contacts"));
-        recSearch.setHintTextColor(G.fg(this, 0x99FFFFFF));
-        recSearch.setTextColor(G.fg(this, 0xFFFFFFFF));
+        recSearch.setHintTextColor(G.pageInk(this, 0x99FFFFFF));
+        recSearch.setTextColor(G.pageInk(this, 0xFFFFFFFF));
         recSearch.setSingleLine(true);
         recSearch.setTextSize(15);
         recSearch.setPadding(dp(18), dp(9), dp(46), dp(9));
@@ -955,7 +967,7 @@ public class DialerActivity extends Activity {
         // Clear the whole search in one tap.
         FrameLayout recBox = new FrameLayout(this);
         recBox.addView(recSearch, new FrameLayout.LayoutParams(-1, -2));
-        View recX = T.badge(this, R.drawable.ic_close, 32, 15, G.round(this, 16, 0x33FFFFFF), 0xFFFFFFFF);
+        View recX = T.badge(this, R.drawable.ic_close, 32, 15, G.round(this, 16, 0x33FFFFFF), ink(0xFFFFFFFF));
         FrameLayout.LayoutParams rxl = new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER_VERTICAL | Gravity.END);
         rxl.rightMargin = dp(8);
         recX.setVisibility(View.GONE);
@@ -1003,7 +1015,7 @@ public class DialerActivity extends Activity {
         recentsList.setPadding(dp(14), dp(2), dp(14), dp(10));
         recentsList.setAdapter(ra);
         f.addView(recentsList);
-        recEmpty = G.tv(this, com.r3.common.Loc.t("No calls"), 15, 0xB3FFFFFF);
+        recEmpty = G.tv(this, com.r3.common.Loc.t("No calls"), 15, ink(0xB3FFFFFF));
         recEmpty.setGravity(Gravity.CENTER);
         f.addView(recEmpty, new FrameLayout.LayoutParams(-1, -1));
         box.addView(f, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -1151,11 +1163,11 @@ public class DialerActivity extends Activity {
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setPadding(dp(12), 0, dp(6), 0);
-        h.nm = G.tv(this, "", 16, 0xFFFFFFFF);
+        h.nm = G.tv(this, "", 16, ink(0xFFFFFFFF));
         h.nm.setTypeface(com.r3.common.Loc.bold());
         h.nm.setSingleLine(true);
         h.nm.setEllipsize(TextUtils.TruncateAt.END);
-        h.sub = G.tv(this, "", 12, 0xCCFFFFFF);
+        h.sub = G.tv(this, "", 12, ink(0xCCFFFFFF));
         h.sub.setSingleLine(true);
         mid.addView(h.nm);
         mid.addView(h.sub);
@@ -1165,7 +1177,7 @@ public class DialerActivity extends Activity {
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(dp(16), dp(16));
         sl.rightMargin = dp(8);
         row.addView(h.star, sl);
-        h.sim = G.tv(this, "", 10, 0xB3FFFFFF);
+        h.sim = G.tv(this, "", 10, ink(0xB3FFFFFF));
         h.sim.setTypeface(com.r3.common.Loc.bold());
         h.sim.setGravity(Gravity.CENTER);
         h.sim.setPadding(dp(5), dp(2), dp(5), dp(2));
@@ -1173,7 +1185,7 @@ public class DialerActivity extends Activity {
         LinearLayout.LayoutParams siml = new LinearLayout.LayoutParams(-2, -2);
         siml.rightMargin = dp(6);
         row.addView(h.sim, siml);
-        h.when = G.tv(this, "", 11, 0xB3FFFFFF);
+        h.when = G.tv(this, "", 11, ink(0xB3FFFFFF));
         h.when.setPadding(0, 0, dp(8), 0);
         if (withTime) row.addView(h.when);
         h.call = T.onAccent(T.badge(this, R.drawable.ic_call, 36, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF));
@@ -1193,7 +1205,7 @@ public class DialerActivity extends Activity {
     /** The open part of a recents row: when you last spoke, and the five things you can do with the person. */
     private void fillExpand(LinearLayout panel, Rec r, boolean vip, boolean missed) {
         panel.removeAllViews();
-        int ink = RowSkin.tinted(vip, missed) ? RowSkin.nameInk(this, vip, missed) : G.fg(this, 0xCCFFFFFF);
+        int ink = RowSkin.tinted(vip, missed) ? RowSkin.nameInk(this, vip, missed) : G.pageInk(this, ink(0xCCFFFFFF));
         View rule = new View(this);
         rule.setBackgroundColor(vip ? 0x33B98C2E : missed ? 0x33C0392B
                 : (Vip.lightSurface(this) ? 0x0F000000 : 0x1FFFFFFF));
@@ -1217,14 +1229,14 @@ public class DialerActivity extends Activity {
         LinearLayout acts = new LinearLayout(this);
         acts.setGravity(Gravity.CENTER);
         acts.setPadding(dp(6), dp(6), dp(6), dp(12));
-        String[] labels = {com.r3.common.Loc.t("Share"), com.r3.common.Loc.t("Copy number"),
-                com.r3.common.Loc.t("Message"), com.r3.common.Loc.t("Call"), com.r3.common.Loc.t("WhatsApp")};
-        int[] icons = {R.drawable.ic_share, R.drawable.ic_copy, R.drawable.ic_sms, R.drawable.ic_call, R.drawable.ic_sms};
-        int[] cols = {0xFF5E5CE6, 0xFF8A8A85, 0xFF0A84FF, G.callGreen(this), 0xFF25D366};
+        String[] labels = {com.r3.common.Loc.t("Open profile"), com.r3.common.Loc.t("Share"),
+                com.r3.common.Loc.t("Copy number"), com.r3.common.Loc.t("Call"), com.r3.common.Loc.t("WhatsApp")};
+        int[] icons = {R.drawable.ic_person, R.drawable.ic_share, R.drawable.ic_copy, R.drawable.ic_call, R.drawable.ic_sms};
+        int[] cols = {0xFF5E5CE6, 0xFF3B82F6, 0xFF8A8A85, G.callGreen(this), 0xFF25D366};
         Runnable[] runs = {
+                () -> openProfile(r.number, r.name, r.id, r.photo),
                 () -> shareNumber(r.number, r.name),
                 () -> copyNumber(r.number),
-                () -> Dial.sms(this, r.number),
                 () -> Dial.call(this, r.number),
                 () -> openWhatsApp(r.number)
         };
@@ -1232,8 +1244,9 @@ public class DialerActivity extends Activity {
             LinearLayout cell = new LinearLayout(this);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
-            View disc = T.badge(this, icons[k], 34, 17,
-                    G.round(this, dp(17), 0x1F000000 | (cols[k] & 0x00FFFFFF)), cols[k]);
+            // A tinted disc with a strong icon: on a light wallpaper a pale wash read as nothing.
+            int wash = ((Vip.lightSurface(this) ? 0x26 : 0x33) << 24) | (cols[k] & 0x00FFFFFF);
+            View disc = T.badge(this, icons[k], 36, 18, G.round(this, dp(18), wash), cols[k]);
             cell.addView(disc);
             TextView lb = G.tv(this, labels[k], 10, RowSkin.labelInk(this, vip, missed));
             lb.setGravity(Gravity.CENTER);
@@ -1264,7 +1277,11 @@ public class DialerActivity extends Activity {
         String line;
         if (n == 1) line = com.r3.common.Loc.t("You spoke") + " " + com.r3.common.Loc.t("once");
         else if (n == 2) line = com.r3.common.Loc.t("You spoke") + " " + com.r3.common.Loc.t("twice");
-        else line = com.r3.common.Loc.t("You spoke") + " " + n + " " + com.r3.common.Loc.t(n <= 10 ? "times" : "time");
+        else {
+            // Arabic takes the singular after eleven; English keeps "times" for every number above two.
+            boolean singular = com.r3.common.Loc.isAr() && n > 10;
+            line = com.r3.common.Loc.t("You spoke") + " " + n + " " + com.r3.common.Loc.t(singular ? "time" : "times");
+        }
         if (last > 0) line += "  \u00b7  " + com.r3.common.Loc.t("Last time") + " " + ago(last);
         return line;
     }
@@ -1273,8 +1290,8 @@ public class DialerActivity extends Activity {
     private String ago(long t) {
         long today = dayStart(System.currentTimeMillis());
         String clock = DateFormat.getTimeFormat(this).format(new Date(t));
-        if (t >= today) return com.r3.common.Loc.t("Today") + " " + clock;
-        if (t >= addDays(today, -1)) return com.r3.common.Loc.t("Yesterday") + " " + clock;
+        if (t >= today) return com.r3.common.Loc.t("today") + " " + clock;
+        if (t >= addDays(today, -1)) return com.r3.common.Loc.t("yesterday") + " " + clock;
         return new SimpleDateFormat(com.r3.common.Loc.t("d MMM"), Locale.getDefault()).format(new Date(t)) + " " + clock;
     }
 
@@ -1430,6 +1447,11 @@ public class DialerActivity extends Activity {
                 });
                 h.row.setOnLongClickListener(v -> { Rec r = (Rec) fh.row.getTag(); numberMenu(r.number, r.name, r.id, r.photo, true); return true; });
                 h.call.setOnClickListener(v -> Dial.call(DialerActivity.this, ((Rec) fh.row.getTag()).number));
+                // The photo is the person: a tap on it opens their page instead of opening the row.
+                h.av.setOnClickListener(v -> {
+                    Rec r = (Rec) fh.row.getTag();
+                    openProfile(r.number, r.name, r.id, r.photo);
+                });
             } else h = (RowH) cv.getTag();
             Rec r = data.get(i);
             ContactsCache.C c = ContactsCache.find(r.number);
@@ -1460,7 +1482,7 @@ public class DialerActivity extends Activity {
                 // No call behind this row: the number, no time, no line, no call badge.
                 h.av.setBadge(0, 0);
                 h.sub.setText(shown.equals(r.number) ? com.r3.common.Loc.t("Contact") : r.number);
-                h.sub.setTextColor(G.fg(DialerActivity.this, 0xCCFFFFFF));
+                h.sub.setTextColor(G.pageInk(DialerActivity.this, 0xCCFFFFFF));
                 h.when.setText("");
                 h.sim.setVisibility(View.GONE);
                 configSwipe(h, r.number);
@@ -1478,7 +1500,7 @@ public class DialerActivity extends Activity {
             if (slot > 0) {
                 boolean two = SimInfo.activeLines(DialerActivity.this) > 1;
                 h.sim.setText(String.valueOf(slot));
-                h.sim.setTextColor(two ? 0xFFFFFFFF : G.fg(DialerActivity.this, 0x99FFFFFF));
+                h.sim.setTextColor(two ? 0xFFFFFFFF : ink(0x99FFFFFF));
                 h.sim.setBackground(G.round(DialerActivity.this, 7, two ? T.accent(DialerActivity.this) : (T.mode(DialerActivity.this) == 3 ? 0x14000000 : 0x1FFFFFFF)));
                 h.sim.setVisibility(View.VISIBLE);
             } else {
@@ -1499,8 +1521,8 @@ public class DialerActivity extends Activity {
         top.setGravity(Gravity.CENTER_VERTICAL);
         csearch = com.r3.common.Loc.edit(this);
         csearch.setHint(com.r3.common.Loc.t("Search calls and contacts"));
-        csearch.setHintTextColor(G.fg(this, 0xCCFFFFFF));
-        csearch.setTextColor(G.fg(this, 0xFFFFFFFF));
+        csearch.setHintTextColor(G.pageInk(this, 0xCCFFFFFF));
+        csearch.setTextColor(G.pageInk(this, 0xFFFFFFFF));
         csearch.setSingleLine(true);
         csearch.setTextSize(15);
         csearch.setPadding(dp(44), dp(9), dp(46), dp(9));
@@ -1512,11 +1534,11 @@ public class DialerActivity extends Activity {
         });
         FrameLayout sf = new FrameLayout(this);
         sf.addView(csearch, new FrameLayout.LayoutParams(-1, -2));
-        ImageView si = T.icon(this, R.drawable.ic_search, 20, 0xCCFFFFFF);
+        ImageView si = T.icon(this, R.drawable.ic_search, 20, ink(0xCCFFFFFF));
         FrameLayout.LayoutParams sil = new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER_VERTICAL);
         sil.leftMargin = dp(14);
         sf.addView(si, sil);
-        View csX = T.badge(this, R.drawable.ic_close, 32, 15, G.round(this, 16, 0x33FFFFFF), 0xFFFFFFFF);
+        View csX = T.badge(this, R.drawable.ic_close, 32, 15, G.round(this, 16, 0x33FFFFFF), ink(0xFFFFFFFF));
         FrameLayout.LayoutParams cxl = new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER_VERTICAL | Gravity.END);
         cxl.rightMargin = dp(6);
         csX.setVisibility(View.GONE);
@@ -1528,7 +1550,7 @@ public class DialerActivity extends Activity {
         });
         sf.addView(csX, cxl);
         top.addView(sf, new LinearLayout.LayoutParams(0, -2, 1f));
-        View add = T.badge(this, R.drawable.ic_person_add, 42, 20, T.card(this, 21), 0xFFFFFFFF);
+        View add = T.badge(this, R.drawable.ic_person_add, 42, 20, T.card(this, 21), ink(0xFFFFFFFF));
         ((LinearLayout.LayoutParams) add.getLayoutParams()).leftMargin = dp(8);
         add.setOnClickListener(v -> startActivity(new Intent(this, ContactEditActivity.class)));
         top.addView(add);
@@ -1546,7 +1568,7 @@ public class DialerActivity extends Activity {
         contactsList.setPadding(dp(14), dp(2), dp(14), dp(10));
         contactsList.setAdapter(ca);
         f.addView(contactsList);
-        contEmpty = G.tv(this, com.r3.common.Loc.t("Loading contacts\u2026"), 15, 0xB3FFFFFF);
+        contEmpty = G.tv(this, com.r3.common.Loc.t("Loading contacts\u2026"), 15, ink(0xB3FFFFFF));
         contEmpty.setGravity(Gravity.CENTER);
         f.addView(contEmpty, new FrameLayout.LayoutParams(-1, -1));
         box.addView(f, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -1607,6 +1629,10 @@ public class DialerActivity extends Activity {
                 h.row.setOnClickListener(v -> { ContactsCache.C c = (ContactsCache.C) fh.row.getTag(); tap(c.number, c.name, c.id, c.photo); });
                 h.row.setOnLongClickListener(v -> { ContactsCache.C c = (ContactsCache.C) fh.row.getTag(); numberMenu(c.number, c.name, c.id, c.photo, false); return true; });
                 h.call.setOnClickListener(v -> Dial.call(DialerActivity.this, ((ContactsCache.C) fh.row.getTag()).number));
+                h.av.setOnClickListener(v -> {
+                    ContactsCache.C c = (ContactsCache.C) fh.row.getTag();
+                    openProfile(c.number, c.name, c.id, c.photo);
+                });
             } else h = (RowH) cv.getTag();
             ContactsCache.C c = data.get(i);
             h.row.setTag(c);
