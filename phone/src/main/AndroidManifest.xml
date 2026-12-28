@@ -86,6 +86,9 @@
         <activity android:name=".KeepInTouchActivity" android:exported="false" />
         <activity android:name=".NoteSheetActivity" android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity android:name=".MyCardActivity" android:exported="false" />
+        <activity android:name=".CleanupActivity" android:exported="false" />
+        <activity android:name=".EmergencyNumbersActivity" android:exported="false" />
         <activity android:name=".PrivateActivity" android:exported="false" />
         <activity android:name=".StatsActivity" android:exported="false" />
         <activity android:name=".BlockedActivity" android:exported="false" android:screenOrientation="portrait" />

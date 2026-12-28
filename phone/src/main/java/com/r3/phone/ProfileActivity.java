@@ -226,6 +226,14 @@ public class ProfileActivity extends Activity {
             box.addView(jt);
         }
 
+        if (!in.number.isEmpty()) {
+            TextView tt = G.tv(this, Loc.t("Talked this month") + "  \u2022  "
+                    + TalkTime.text(TalkTime.secondsThisMonth(this, in.number)), 13, 0x991B1B1B);
+            tt.setGravity(Gravity.CENTER);
+            tt.setPadding(0, dp(8), 0, 0);
+            box.addView(tt);
+        }
+
         // action buttons
         LinearLayout acts = new LinearLayout(this);
         acts.setPadding(0, dp(18), 0, dp(4));

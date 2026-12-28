@@ -490,6 +490,7 @@ public class DialerActivity extends Activity {
     }
 
     @Override protected void onResume() {
+        AppLock.veil(this);                      // the fingerprint lock, when it is turned on
         try {
             resumeUi();
             updateMinutes();
@@ -526,6 +527,8 @@ public class DialerActivity extends Activity {
     }
 
     @Override protected void onPause() { Tour.detach(this); super.onPause(); }
+
+    @Override protected void onStop() { AppLock.left(); super.onStop(); }
 
     /** The tour walks the tabs in order, so it can open one before it points at it. */
     void tourTab(int i) { showTab(i); }
@@ -1485,6 +1488,7 @@ public class DialerActivity extends Activity {
 
     @Override protected void onActivityResult(int rc, int res, Intent d) {
         super.onActivityResult(rc, res, d);
+        if (AppLock.onResult(this, rc, res)) return;
         if (blockedMode) return;
         banner.setVisibility(isDefault() ? View.GONE : View.VISIBLE);
         if (rc == Tones.REQUEST) { Tones.onResult(this, pendingTone, res, d); return; }

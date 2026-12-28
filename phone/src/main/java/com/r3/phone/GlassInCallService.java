@@ -162,6 +162,8 @@ public class GlassInCallService extends InCallService {
         } catch (Exception ignored) {}
         boolean missed = MissedCalls.countsAsMissed(wasIncoming, wasReal, cause);
         if (missed) CallRules.noteMissed(this, num);        // it rang and nobody picked up
+        // A number that is not in the address book: offer to save it, nothing written until tapped.
+        if (SaveNumber.worth(this, num, wasReal, missed)) SaveNumber.post(this, num);
         synchronized (calls) { calls.remove(call); }
         if (!anyRinging()) {
             // The ringing notification must not vanish: it becomes the missed-call one, which stays

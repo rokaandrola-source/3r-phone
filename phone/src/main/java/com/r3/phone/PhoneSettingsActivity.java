@@ -106,6 +106,35 @@ public class PhoneSettingsActivity extends Activity {
         return v;
     }
 
+    /** The fingerprint lock: the switch only stays on when the phone can actually open it. */
+    private View lockRow() {
+        final android.widget.Switch sw = new android.widget.Switch(this);
+        sw.setChecked(AppLock.on(this));
+        sw.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
+        sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{T.accent(this), T.mode(this) == 3 ? 0x33000000 : 0x66FFFFFF}));
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14), dp(8), dp(14), dp(8));
+        View icon = T.badge(this, R.drawable.ic_shield, 30, 18, G.round(this, 8, 0xFF5E5CE6), 0xFFFFFFFF);
+        row.addView(icon);
+        TextView t = G.tv(this, com.r3.common.Loc.t("Lock the app with the fingerprint"), 16, 0xFFFFFFFF);
+        t.setPadding(dp(14), 0, dp(6), 0);
+        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(sw);
+        sw.setOnCheckedChangeListener((b, on) -> {
+            if (on && !AppLock.possible(this)) {
+                sw.setChecked(false);
+                Toast.makeText(this, com.r3.common.Loc.t("Set a fingerprint or a PIN on the phone first"),
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+            AppLock.set(this, on);
+        });
+        row.setOnClickListener(v -> sw.toggle());
+        return row;
+    }
+
     private void build() {
         box.removeAllViews();
 
@@ -202,6 +231,10 @@ public class PhoneSettingsActivity extends Activity {
         LinearLayout rg = T.group(this);
         T.add(this, rg, T.row(this, R.drawable.ic_heart, 0xFFFF4D8D, com.r3.common.Loc.t("Relations & effects"), com.r3.common.Loc.t("Hearts, frames, colours"),
                 () -> startActivity(new Intent(this, RelationsActivity.class))));
+        T.add(this, rg, T.row(this, R.drawable.ic_person, 0xFF4E9E6A, com.r3.common.Loc.t("My card"),
+                com.r3.common.Loc.t("Your number as a square"), () -> startActivity(new Intent(this, MyCardActivity.class))));
+        T.add(this, rg, T.row(this, R.drawable.ic_people, 0xFFFF9F0A, com.r3.common.Loc.t("Contact cleanup"),
+                com.r3.common.Loc.t("Duplicates and empty names"), () -> startActivity(new Intent(this, CleanupActivity.class))));
         box.addView(rg);
 
         // ---- Call screen ----
@@ -320,11 +353,14 @@ public class PhoneSettingsActivity extends Activity {
                 this::pickEmergency));
         T.add(this, em, T.switchRow(this, R.drawable.ic_alarm, 0xFFFF453A,
                 com.r3.common.Loc.t("Five presses of a volume key"), Emergency.KEY_ON, false));
+        T.add(this, em, T.row(this, R.drawable.ic_shield, 0xFFFF453A, com.r3.common.Loc.t("Emergency numbers"),
+                com.r3.common.Loc.t("One tap each"), () -> startActivity(new Intent(this, EmergencyNumbersActivity.class))));
         box.addView(em);
 
         // ---- Privacy ----
         box.addView(sec("Private"));
         LinearLayout pv = T.group(this);
+        T.add(this, pv, lockRow());
         T.add(this, pv, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Private contacts"),
                 Private.count(this) + com.r3.common.Loc.t(" hidden"), () -> startActivity(new Intent(this, PrivateActivity.class))));
         box.addView(pv);
