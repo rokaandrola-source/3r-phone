@@ -569,6 +569,23 @@ public class InCallActivity extends Activity {
                 } catch (Exception ignored) {}
             }));
             controls.addView(quick, new LinearLayout.LayoutParams(-2, -2));
+            if (AnswerPick.current(this) == AnswerPick.BUTTONS) {
+                LinearLayout pair = new LinearLayout(this);
+                pair.setGravity(Gravity.CENTER);
+                FrameLayout yes = T.badge(this, R.drawable.ic_call, 74, 32, G.green(this, 37), 0xFFFFFFFF);
+                yes.setOnClickListener(v -> call.answer(VideoProfile.STATE_AUDIO_ONLY));
+                FrameLayout no = T.badge(this, R.drawable.ic_call_end, 74, 32, G.red(this, 37), 0xFFFFFFFF);
+                no.setOnClickListener(v -> call.reject(false, null));
+                LinearLayout.LayoutParams yl = new LinearLayout.LayoutParams(dp(74), dp(74));
+                yl.leftMargin = dp(10);
+                yl.rightMargin = dp(10);
+                pair.addView(yes, yl);
+                pair.addView(no, new LinearLayout.LayoutParams(dp(74), dp(74)));
+                LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, -2);
+                pl.setMargins(dp(10), dp(26), dp(10), dp(10));
+                controls.addView(pair, pl);
+                return;
+            }
             CallViews.SlideAnswer slide = new CallViews.SlideAnswer(this, new CallViews.SlideAnswer.L() {
                 @Override public void onAnswer() { call.answer(VideoProfile.STATE_AUDIO_ONLY); }
                 @Override public void onDecline() { call.reject(false, null); }

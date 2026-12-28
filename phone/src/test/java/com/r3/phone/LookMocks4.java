@@ -174,6 +174,7 @@ public class LookMocks4 {
             panel.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             panel.setBackground(glass());
             panel.setPadding(dp(20), dp(14), dp(20), dp(16));
+            panel.setGravity(Gravity.CENTER_HORIZONTAL);
 
             View grab = new View(c);
             grab.setBackground(G.round(c, dp(2), 0x66FFFFFF));
@@ -210,7 +211,8 @@ public class LookMocks4 {
                     cell.addView(letters);
                     line.addView(cell, new LinearLayout.LayoutParams(dp(96), dp(58)));
                 }
-                panel.addView(line);
+                // Full width, so the three keys sit on the panel's own centre line.
+                panel.addView(line, new LinearLayout.LayoutParams(-1, dp(58)));
             }
 
             View call = T.badge(c, R.drawable.ic_call, 56, 26, G.round(c, dp(28), GREEN), TXT);

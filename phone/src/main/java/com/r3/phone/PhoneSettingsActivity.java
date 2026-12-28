@@ -242,6 +242,8 @@ public class PhoneSettingsActivity extends Activity {
         // ---- Call screen ----
         box.addView(sec("Call screen"));
         LinearLayout cs = T.group(this);
+        T.add(this, cs, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Answer style"),
+                AnswerPick.currentName(this), () -> AnswerPick.picker(this)));
         T.add(this, cs, T.switchRow(this, R.drawable.ic_person, 0xFF5E5CE6, com.r3.common.Loc.t("Contact photo on incoming calls"), "photoIn", true));
         T.add(this, cs, T.switchRow(this, R.drawable.ic_person, 0xFF5E5CE6, com.r3.common.Loc.t("Contact photo on outgoing calls"), "photoOut", true));
         T.add(this, cs, T.switchRow(this, R.drawable.ic_palette, 0xFFBF5AF2, com.r3.common.Loc.t("Blur the photo"), "photoBlur", false));

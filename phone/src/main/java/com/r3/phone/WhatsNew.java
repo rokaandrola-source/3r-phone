@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 22) {
+            return new String[]{
+                    Loc.t("Answering a call is your choice now: two round buttons, or one pill you slide right to answer and left to decline. Both are drawn as small screens in Appearance, so you pick by looking."),
+                    Loc.t("You will find it in Appearance, on the answer style row.")};
+        }
         if (code == 21) {
             return new String[]{
                     Loc.t("The app's icon is yours to pick now: three faces, each drawn the way the home screen will show it, and nothing changes until you press «تم»."),
