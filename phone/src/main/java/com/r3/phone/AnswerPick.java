@@ -163,10 +163,6 @@ final class AnswerPick {
         name.setGravity(Gravity.CENTER);
         name.setPadding(0, 8 * dp, 0, 0);
         col.addView(name);
-        TextView sub = G.tv(a, "01002846010", 8, 0x991B1B1B);
-        sub.setGravity(Gravity.CENTER);
-        col.addView(sub);
-
         col.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
 
         if (slide) {
