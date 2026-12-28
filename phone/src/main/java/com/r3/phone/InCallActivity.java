@@ -302,7 +302,7 @@ public class InCallActivity extends Activity {
         }
         contactName = "";
         contactLabel = "";
-        nameT.setText(number.isEmpty() ? com.r3.common.Loc.t("Unknown") : number);
+        nameT.setText(Vip.name(this, number.isEmpty() ? com.r3.common.Loc.t("Unknown") : number, number, true));
         nameT.setTextSize(Math.round((number.length() > 12 ? 30 : 36) * ui));
         avatar.bind("", null, number);
         contactId = -1;
@@ -450,7 +450,7 @@ public class InCallActivity extends Activity {
                 contactName = fn;
                 contactLabel = fl;
                 contactId = fcid;
-                if (!fn.isEmpty()) nameT.setText(fn);
+                if (!fn.isEmpty()) nameT.setText(Vip.name(InCallActivity.this, fn, number, true));
                 avatar.bind(fn, fp, number);
                 applyRelation();
                 refreshSub();

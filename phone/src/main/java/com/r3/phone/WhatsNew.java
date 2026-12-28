@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 26) {
+            return new String[]{
+                    Loc.t("Mark someone as VIP from their page: their whole row turns gold in the call log and in the contacts list, and their name is gold on the call screen."),
+                    Loc.t("A VIP with a photo keeps the photo; without one, their letter sits in a gold coin. The mark stays on your phone with the rest of your settings.")};
+        }
         if (code == 25) {
             return new String[]{
                     Loc.t("Choosing anything in the settings no longer throws the page back to the top: the page stays exactly where you were."),

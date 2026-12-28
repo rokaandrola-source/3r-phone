@@ -1294,6 +1294,8 @@ public class DialerActivity extends Activity {
             if (c != null) { r.name = c.name; r.photo = c.photo; r.id = c.id; }
             h.row.setTag(r);
             boolean missed = r.type == CallLog.Calls.MISSED_TYPE || r.type == CallLog.Calls.REJECTED_TYPE || r.type == CallLog.Calls.BLOCKED_TYPE;
+            final boolean vip = Vip.has(DialerActivity.this, r.number);
+            h.av.setVip(vip);
             h.av.bind(r.name, r.photo, r.number);
             h.av.setRelation(Relations.of(DialerActivity.this, r.id, r.number));
             if (missed) h.av.setBadge(R.drawable.ic_missed, 0xFFFF453A);
@@ -1303,10 +1305,13 @@ public class DialerActivity extends Activity {
             String shown = r.name == null ? "" : r.name.trim();
             if (shown.isEmpty()) shown = r.number == null ? "" : r.number.trim();
             if (shown.isEmpty()) shown = com.r3.common.Loc.t("Unknown");
-            h.nm.setText(shown + (r.count > 1 ? "  (" + r.count + ")" : ""));
+            // A VIP row is gold as a whole: the card, the name and the line under it.
+            h.row.setBackground(vip ? Vip.card(DialerActivity.this, 20) : T.card(DialerActivity.this, 20));
+            h.nm.setText(Vip.name(DialerActivity.this, shown + (r.count > 1 ? "  (" + r.count + ")" : ""),
+                    r.number, !G.calm(DialerActivity.this)));
             // The colour comes from the theme's own ink, never a fixed white: on the calm page a
             // fixed white name was invisible on the white row. Missed keeps a red that reads on both.
-            h.nm.setTextColor(nameInk(DialerActivity.this, missed));
+            h.nm.setTextColor(vip ? Vip.nameInk(DialerActivity.this, false) : nameInk(DialerActivity.this, missed));
             if (r.type == TYPE_CONTACT) {
                 // No call behind this row: the number, no time, no line, no call badge.
                 h.av.setBadge(0, 0);
@@ -1321,9 +1326,9 @@ public class DialerActivity extends Activity {
             String why = DisconnectReasons.recall(DialerActivity.this, r.number, r.date);
             h.sub.setText(rowSubtitle(shown, r.number, sp.getBoolean("hideNumbers", false), kind,
                     SimLines.label(DialerActivity.this, r.acc), why, r.count));
-            h.sub.setTextColor(G.fg(DialerActivity.this, 0xCCFFFFFF));
+            h.sub.setTextColor(vip ? Vip.subInk(DialerActivity.this) : G.fg(DialerActivity.this, 0xCCFFFFFF));
             h.when.setText(when(r.date));
-            h.when.setTextColor(G.fg(DialerActivity.this, 0xB3FFFFFF));
+            h.when.setTextColor(vip ? Vip.subInk(DialerActivity.this) : G.fg(DialerActivity.this, 0xB3FFFFFF));
             // Which line the call used, right beside the time: "1" or "2" on a small SIM chip.
             int slot = sp.getBoolean("simBadge", true) ? SimLines.slot(DialerActivity.this, r.acc) : 0;
             if (slot > 0) {
@@ -1461,13 +1466,17 @@ public class DialerActivity extends Activity {
             } else h = (RowH) cv.getTag();
             ContactsCache.C c = data.get(i);
             h.row.setTag(c);
+            final boolean cvip = Vip.has(DialerActivity.this, c.number);
+            h.av.setVip(cvip);
             h.av.bind(c.name, c.photo, c.number);
             h.av.setRelation(Relations.of(DialerActivity.this, c.id, c.number));
             h.av.setBadge(0, 0);
-            h.nm.setText(c.name);
-            h.nm.setTextColor(G.fg(DialerActivity.this, 0xFFFFFFFF));
+            h.row.setBackground(cvip ? Vip.card(DialerActivity.this, 20) : T.card(DialerActivity.this, 20));
+            h.nm.setText(Vip.name(DialerActivity.this, c.name, c.number, !G.calm(DialerActivity.this)));
+            h.nm.setTextColor(cvip ? Vip.nameInk(DialerActivity.this, false) : G.fg(DialerActivity.this, 0xFFFFFFFF));
             int extra = numCount.containsKey(c.id) ? numCount.get(c.id) - 1 : 0;
             h.sub.setText(c.number + (extra > 0 ? "  \u2022  +" + extra + " " + com.r3.common.Loc.t("more") : ""));
+            h.sub.setTextColor(cvip ? Vip.subInk(DialerActivity.this) : G.fg(DialerActivity.this, 0xCCFFFFFF));
             h.star.setVisibility(c.starred ? View.VISIBLE : View.GONE);
             configSwipe(h, c.number);
             return cv;

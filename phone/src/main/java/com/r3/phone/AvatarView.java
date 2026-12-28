@@ -14,6 +14,7 @@ public class AvatarView extends FrameLayout {
     private final ShapeImageView face;
     private final ImageView badgeIc;
     private final FrameLayout badge;
+    private boolean vip;
 
     public AvatarView(Context c, int sizeDp) {
         super(c);
@@ -29,10 +30,19 @@ public class AvatarView extends FrameLayout {
         setLayoutParams(new LinearLayout.LayoutParams(G.dp(c, sizeDp), G.dp(c, sizeDp)));
     }
 
+    /**
+     * A VIP keeps their photo when they have one; without a photo the letter sits in gold
+     * instead of the usual accent colour, so the row reads gold all the way across.
+     */
+    public void setVip(boolean on) { vip = on; }
+
     public void bind(String name, String photo, String seed) {
         boolean has = name != null && !name.isEmpty();
         String s = has ? name : (seed == null ? "" : seed);
-        face.setLabel(has ? name.substring(0, 1).toUpperCase() : "", !has, (T.mode(getContext()) == 3 ? T.accent(getContext()) : T.PALETTE[Math.abs(s.hashCode()) % T.PALETTE.length]));
+        int fill = vip ? Vip.AVATAR_FILL
+                : (T.mode(getContext()) == 3 ? T.accent(getContext()) : T.PALETTE[Math.abs(s.hashCode()) % T.PALETTE.length]);
+        face.setLabel(has ? name.substring(0, 1).toUpperCase() : "", !has, fill);
+        face.setLabelInk(vip ? Vip.AVATAR_INK : 0xFFFFFFFF);
         ContactsCache.photo(getContext(), face, photo);
     }
 

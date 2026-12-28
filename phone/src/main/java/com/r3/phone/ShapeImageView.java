@@ -42,6 +42,13 @@ public class ShapeImageView extends ImageView {
         invalidate();
     }
 
+    /** The colour of the initial and of the person icon inside the shape. */
+    public void setLabelInk(int color) {
+        textP.setColor(color);
+        personIc.setTint(color);
+        invalidate();
+    }
+
     public void setLabel(String initial, boolean person, int fill) {
         this.initial = initial == null ? "" : initial;
         this.person = person;

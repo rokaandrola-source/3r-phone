@@ -346,6 +346,8 @@ public class ProfileActivity extends Activity {
         TextView ringNote = G.tv(this, Consent.warningLine(), 12, Consent.muted(this));
         ringNote.setPadding(dp(58), 0, dp(14), dp(10));
         T.add(this, cg, ringNote);
+        T.add(this, cg, toggle(R.drawable.ic_star, Vip.GOLD, com.r3.common.Loc.t("VIP contact"),
+                Vip.has(this, in.number), on -> Vip.set(this, in.number, on)));
         T.add(this, cg, toggle(R.drawable.ic_block, 0xFFFF453A, com.r3.common.Loc.t("Block this number"), in.blocked, on -> setBlocked(on)));
         T.add(this, cg, T.row(this, R.drawable.ic_copy, 0x998A8A85, com.r3.common.Loc.t("Copy number"), "", () -> {
             ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
