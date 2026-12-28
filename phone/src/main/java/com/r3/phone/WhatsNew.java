@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 29) {
+            return new String[]{
+                    Loc.t("The call log is split into days: today, yesterday, then the weekday with its date, and the heading of the day stays at the top while you scroll through it."),
+                    Loc.t("Every word on the light page is dark and readable now, in the settings and the contact page too, and an off switch is grey instead of blue.")};
+        }
         if (code == 28) {
             return new String[]{
                     Loc.t("The gold VIP row and the red missed row: everything written inside them is dark and clear now, on every look."),

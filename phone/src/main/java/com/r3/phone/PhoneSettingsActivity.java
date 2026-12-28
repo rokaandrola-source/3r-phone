@@ -118,11 +118,8 @@ public class PhoneSettingsActivity extends Activity {
 
     /** The fingerprint lock: the switch only stays on when the phone can actually open it. */
     private View lockRow() {
-        final android.widget.Switch sw = new android.widget.Switch(this);
+        final T.Toggle sw = new T.Toggle(this);
         sw.setChecked(AppLock.on(this));
-        sw.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
-        sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{T.accent(this), T.mode(this) == 3 ? 0x33000000 : 0x66FFFFFF}));
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(14), dp(8), dp(14), dp(8));
@@ -132,14 +129,14 @@ public class PhoneSettingsActivity extends Activity {
         t.setPadding(dp(14), 0, dp(6), 0);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         row.addView(sw);
-        sw.setOnCheckedChangeListener((b, on) -> {
-            if (on && !AppLock.possible(this)) {
+        sw.setOnChange(v -> {
+            if (v == 1 && !AppLock.possible(this)) {
                 sw.setChecked(false);
                 Toast.makeText(this, com.r3.common.Loc.t("Set a fingerprint or a PIN on the phone first"),
                         Toast.LENGTH_LONG).show();
                 return;
             }
-            AppLock.set(this, on);
+            AppLock.set(this, v == 1);
         });
         row.setOnClickListener(v -> sw.toggle());
         return row;

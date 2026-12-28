@@ -438,14 +438,11 @@ public class ProfileActivity extends Activity {
         TextView t = G.tv(this, title, 16, G.pageInk(this, 0xFFFFFFFF));
         t.setPadding(dp(14), 0, dp(6), 0);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        Switch sw = new Switch(this);
+        T.Toggle sw = new T.Toggle(this);
         sw.setChecked(checked);
-        sw.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
-        sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{T.accent(this), 0x66FFFFFF}));
-        sw.setOnClickListener(v -> cb.on(sw.isChecked()));
+        sw.setOnChange(v -> cb.on(v == 1));
         row.addView(sw);
-        row.setOnClickListener(v -> { sw.toggle(); cb.on(sw.isChecked()); });
+        row.setOnClickListener(v -> sw.toggle());
         return row;
     }
 

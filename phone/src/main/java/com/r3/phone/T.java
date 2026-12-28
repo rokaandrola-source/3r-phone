@@ -7,6 +7,8 @@ import android.app.ActivityManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
@@ -21,6 +23,51 @@ import com.r3.common.G;
 /** Theme (glass / dark / black + accent colour) and small UI builders shared by every screen. */
 public final class T {
     public interface IntCb { void on(int v); }
+
+    /**
+     * A switch drawn here rather than by the platform, so off is a quiet grey and on is the accent
+     * colour in every look, on every phone, and in every render of it.
+     */
+    public static class Toggle extends View {
+        private boolean on;
+        private IntCb cb;
+
+        public Toggle(Context c) {
+            super(c);
+            setLayoutParams(new LinearLayout.LayoutParams(G.dp(c, 46), G.dp(c, 26)));
+        }
+
+        public boolean isChecked() { return on; }
+
+        /** Sets the state without telling the listener: used for the value that comes from the phone. */
+        public void setChecked(boolean v) { setChecked(v, false); }
+
+        public void setChecked(boolean v, boolean notify) {
+            boolean changed = on != v;
+            on = v;
+            invalidate();
+            if (notify && changed && cb != null) cb.on(v ? 1 : 0);
+        }
+
+        public void toggle() { setChecked(!on, true); }
+
+        public void setOnChange(IntCb c) { cb = c; }
+
+        @Override protected void onDraw(Canvas cv) {
+            Context c = getContext();
+            int w = getWidth(), h = getHeight();
+            float r = h / 2f;
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setColor(on ? accent(c) : (G.inkPage(c) ? 0xFFCFD2D8 : 0xFF3A3D45));
+            cv.drawRoundRect(0, 0, w, h, r, r, p);
+            float inset = G.dp(c, 2);
+            float d = h - inset * 2;
+            float x = on ? w - inset - d : inset;
+            if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) x = w - x - d;
+            p.setColor(0xFFFFFFFF);
+            cv.drawCircle(x + d / 2f, h / 2f, d / 2f, p);
+        }
+    }
 
     public static final int[] ACCENTS = {0xFF0A84FF, 0xFF30D158, 0xFFFF375F, 0xFFFF9F0A, 0xFFBF5AF2, 0xFF64D2FF, 0xFF7EA69B};
     /** Sage, the calm look's own accent: the last dot. */
@@ -131,7 +178,8 @@ public final class T {
     // ---------- settings-style builders ----------
     public static TextView section(Context c, String t) {
         String x = com.r3.common.Loc.t(t);
-        TextView v = G.tv(c, com.r3.common.Loc.isAr() ? x : x.toUpperCase(), 12, 0xB3FFFFFF);
+        // Every section heading follows the page: dark ink on the light looks, exactly like the rows.
+        TextView v = G.tv(c, com.r3.common.Loc.isAr() ? x : x.toUpperCase(), 12, G.pageInk(c, 0xB3FFFFFF));
         v.setPadding(G.dp(c, 8), G.dp(c, 18), 0, G.dp(c, 6));
         return v;
     }
@@ -187,12 +235,9 @@ public final class T {
         TextView t = G.tv(c, title, 16, G.pageInk(c, 0xFFFFFFFF));
         t.setPadding(G.dp(c, 14), 0, G.dp(c, 6), 0);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        Switch sw = new Switch(c);
+        Toggle sw = new Toggle(c);
         sw.setChecked(sp(c).getBoolean(key, def));
-        sw.setThumbTintList(ColorStateList.valueOf(0xFFFFFFFF));
-        sw.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{accent(c), mode(c) == 3 ? 0x33000000 : 0x66FFFFFF}));
-        sw.setOnCheckedChangeListener((b, on) -> sp(c).edit().putBoolean(key, on).apply());
+        sw.setOnChange(v -> sp(c).edit().putBoolean(key, v == 1).apply());
         row.addView(sw);
         row.setOnClickListener(v -> sw.toggle());
         return row;

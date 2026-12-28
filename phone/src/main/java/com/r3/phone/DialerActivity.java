@@ -37,6 +37,7 @@ import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AbsListView;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -74,6 +75,9 @@ public class DialerActivity extends Activity {
     /** A row that is a saved contact with no call behind it: shown by the search, not by the log. */
     static final int TYPE_CONTACT = -99;
 
+    /** A day heading in the log: not a call, just the name of the day the calls under it happened. */
+    static final int TYPE_DAY = -98;
+
     /** One query for both tabs, so a search typed in the log keeps working in the contacts list. */
     private String searchQ = "";
     private boolean mirroring;
@@ -102,7 +106,7 @@ public class DialerActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText display;
     private EditText recSearch;
-    private TextView banner, contactsBanner, recEmpty, contEmpty, pasteTxt;
+    private TextView banner, contactsBanner, recEmpty, contEmpty, pasteTxt, stickyHead;
     private LinearLayout pasteBar;
     private String pasteNum = "";
     /** Set when the call log could not be read, so an empty list is never shown as "no calls". */
@@ -1018,6 +1022,19 @@ public class DialerActivity extends Activity {
         recEmpty = G.tv(this, com.r3.common.Loc.t("No calls"), 15, ink(0xB3FFFFFF));
         recEmpty.setGravity(Gravity.CENTER);
         f.addView(recEmpty, new FrameLayout.LayoutParams(-1, -1));
+        // The heading of the day stays pinned at the top while that day is on screen.
+        stickyHead = G.tv(this, "", 13, G.pageInk(this, 0xFFFFFFFF));
+        stickyHead.setSingleLine(true);
+        stickyHead.setPadding(dp(10), dp(8), dp(10), dp(6));
+        stickyHead.setBackground(G.round(this, 12, G.inkPage(this) ? 0xFFFFFFFF : 0xFF14141A));
+        stickyHead.setVisibility(View.GONE);
+        FrameLayout.LayoutParams shl = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        shl.setMargins(dp(14), 0, dp(14), 0);
+        f.addView(stickyHead, shl);
+        recentsList.setOnScrollListener(new AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(AbsListView v, int state) { }
+            @Override public void onScroll(AbsListView v, int first, int visible, int total) { updateSticky(); }
+        });
         box.addView(f, new LinearLayout.LayoutParams(-1, 0, 1f));
         refreshChips();
         return box;
@@ -1096,6 +1113,52 @@ public class DialerActivity extends Activity {
         c.set(Calendar.SECOND, 0);
         c.set(Calendar.MILLISECOND, 0);
         return c.getTimeInMillis();
+    }
+
+    /** A day heading: the words for today and yesterday, then the weekday with its date. */
+    private String dayLabel(long day) {
+        long today = dayStart(System.currentTimeMillis());
+        if (day >= today) return com.r3.common.Loc.t("today");
+        if (day >= addDays(today, -1)) return com.r3.common.Loc.t("yesterday");
+        if (com.r3.common.Loc.isAr()) {
+            String wd = new SimpleDateFormat("EEEE", new Locale("ar")).format(new Date(day));
+            String md = latin(new SimpleDateFormat("d MMMM", new Locale("ar")).format(new Date(day)));
+            return wd + " " + md;
+        }
+        return new SimpleDateFormat("EEE d MMM", Locale.US).format(new Date(day));
+    }
+
+    /** An Arabic date comes back in Arabic-Indic digits; the log always shows Latin ones. */
+    private static String latin(String s) {
+        StringBuilder b = new StringBuilder(s.length());
+        for (int k = 0; k < s.length(); k++) {
+            char ch = s.charAt(k);
+            b.append(ch >= '\u0660' && ch <= '\u0669' ? (char) ('0' + (ch - '\u0660')) : ch);
+        }
+        return b.toString();
+    }
+
+    /** Pins the heading of the day at the top of the log until the next day pushes it away. */
+    private void updateSticky() {
+        if (stickyHead == null || ra == null || recentsList == null) return;
+        int first = recentsList.getFirstVisiblePosition();
+        int h = -1;
+        for (int i = Math.min(first, ra.getCount() - 1); i >= 0; i--) if (ra.isHead(i)) { h = i; break; }
+        if (h < 0) { stickyHead.setVisibility(View.GONE); return; }
+        View hv = recentsList.getChildAt(h - first);
+        int top = recentsList.getPaddingTop();
+        if (hv != null && hv.getTop() >= top - 1) { stickyHead.setVisibility(View.GONE); return; }
+        stickyHead.setText(ra.headText(h));
+        stickyHead.setVisibility(View.VISIBLE);
+        int stickH = stickyHead.getHeight();
+        float ty = 0;
+        for (int i = h + 1; i < ra.getCount(); i++) {
+            if (!ra.isHead(i)) continue;
+            View nv = recentsList.getChildAt(i - first);
+            if (nv != null && nv.getTop() < top + stickH) ty = nv.getTop() - top - stickH;
+            break;
+        }
+        stickyHead.setTranslationY(ty);
     }
 
     private static long addDays(long t, int d) {
@@ -1417,8 +1480,33 @@ public class DialerActivity extends Activity {
                     out.add(r);
                 }
             }
+            // Days are told apart: today, yesterday, then the weekday with its date. A search that
+            // names a person keeps a flat list, because there the day is not what he is looking for.
+            boolean group = !plain.narrows() && (searchQ == null || searchQ.trim().isEmpty());
+            if (group) {
+                List<Rec> withHeads = new ArrayList<>();
+                long last = Long.MIN_VALUE;
+                for (Rec r : out) {
+                    if (r.type != TYPE_CONTACT) {
+                        long d = dayStart(r.date);
+                        if (d != last) {
+                            Rec hd = new Rec();
+                            hd.type = TYPE_DAY;
+                            hd.date = d;
+                            hd.name = dayLabel(d);
+                            withHeads.add(hd);
+                            last = d;
+                        }
+                    }
+                    withHeads.add(r);
+                }
+                out = withHeads;
+            }
             data = out;
             notifyDataSetChanged();
+            updateSticky();
+            // The rows have no positions yet at this point, so the heading is settled once they do.
+            recentsList.post(DialerActivity.this::updateSticky);
             if (recEmpty != null) {
                 boolean problem = logProblem != null && out.isEmpty();
                 recEmpty.setText(problem ? logProblem
@@ -1431,29 +1519,45 @@ public class DialerActivity extends Activity {
         @Override public int getCount() { return data.size(); }
         @Override public Object getItem(int i) { return data.get(i); }
         @Override public long getItemId(int i) { return i; }
+        @Override public int getViewTypeCount() { return 2; }
+        @Override public int getItemViewType(int i) { return data.get(i).type == TYPE_DAY ? 1 : 0; }
+        boolean isHead(int i) { return i >= 0 && i < data.size() && data.get(i).type == TYPE_DAY; }
+        String headText(int i) { return i >= 0 && i < data.size() ? data.get(i).name : ""; }
+
         @Override public View getView(int i, View cv, ViewGroup p) {
+            Rec r = data.get(i);
+            if (r.type == TYPE_DAY) {
+                TextView t;
+                if (cv instanceof TextView) t = (TextView) cv;
+                else {
+                    t = G.tv(DialerActivity.this, "", 13, G.pageInk(DialerActivity.this, 0xFFFFFFFF));
+                    t.setSingleLine(true);
+                    t.setPadding(dp(10), dp(14), dp(10), dp(6));
+                }
+                t.setText(r.name);
+                return t;
+            }
             RowH h;
             if (cv == null) {
                 h = newRow(true);
                 cv = h.sw;
                 final RowH fh = h;
                 h.row.setOnClickListener(v -> {
-                    Rec r = (Rec) fh.row.getTag();
-                    if (r == null) return;
+                    Rec rr = (Rec) fh.row.getTag();
+                    if (rr == null) return;
                     // A contact with no call behind it has nothing to open: the tap keeps its old meaning.
-                    if (r.type == TYPE_CONTACT) { tap(r.number, r.name, r.id, r.photo); return; }
-                    openRow = openRow == r ? null : r;
+                    if (rr.type == TYPE_CONTACT) { tap(rr.number, rr.name, rr.id, rr.photo); return; }
+                    openRow = openRow == rr ? null : rr;
                     ra.notifyDataSetChanged();
                 });
-                h.row.setOnLongClickListener(v -> { Rec r = (Rec) fh.row.getTag(); numberMenu(r.number, r.name, r.id, r.photo, true); return true; });
+                h.row.setOnLongClickListener(v -> { Rec rr = (Rec) fh.row.getTag(); numberMenu(rr.number, rr.name, rr.id, rr.photo, true); return true; });
                 h.call.setOnClickListener(v -> Dial.call(DialerActivity.this, ((Rec) fh.row.getTag()).number));
                 // The photo is the person: a tap on it opens their page instead of opening the row.
                 h.av.setOnClickListener(v -> {
-                    Rec r = (Rec) fh.row.getTag();
-                    openProfile(r.number, r.name, r.id, r.photo);
+                    Rec rr = (Rec) fh.row.getTag();
+                    openProfile(rr.number, rr.name, rr.id, rr.photo);
                 });
             } else h = (RowH) cv.getTag();
-            Rec r = data.get(i);
             ContactsCache.C c = ContactsCache.find(r.number);
             if (c != null) { r.name = c.name; r.photo = c.photo; r.id = c.id; }
             h.row.setTag(r);

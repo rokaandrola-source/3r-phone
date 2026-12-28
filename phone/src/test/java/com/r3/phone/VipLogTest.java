@@ -57,7 +57,7 @@ public class VipLogTest {
             for (int k = 0; k < 5; k++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
             ListView list = recents(a.getWindow().getDecorView());
             BaseAdapter ad = (BaseAdapter) list.getAdapter();
-            View row = ad.getView(0, null, list);
+            View row = ad.getView(firstRow(ad), null, list);
             TextView name = name(row);
             android.graphics.drawable.Drawable bg = card(row).getBackground();
             String desc = bg == null ? "null" : bg.getClass().getSimpleName();
@@ -163,6 +163,12 @@ public class VipLogTest {
             for (int i = 0; i < g.getChildCount(); i++) b.append(sub(g.getChildAt(i)));
         }
         return b.toString();
+    }
+
+    /** The log opens with the heading of its first day, so a row is the first view that is not one. */
+    private static int firstRow(BaseAdapter ad) {
+        for (int i = 0; i < ad.getCount(); i++) if (ad.getItemViewType(i) == 0) return i;
+        return 0;
     }
 
     private static View card(View v) {

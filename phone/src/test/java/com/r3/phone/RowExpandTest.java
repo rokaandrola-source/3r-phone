@@ -42,20 +42,21 @@ public class RowExpandTest {
         BaseAdapter ad = (BaseAdapter) list.getAdapter();
         assertTrue("the fake log has rows", ad.getCount() >= 2);
 
-        assertFalse("rows start closed", hasHistory(ad.getView(0, null, list)));
+        int r0 = firstRow(ad), r1 = nextRow(ad, r0);
+        assertFalse("rows start closed", hasHistory(ad.getView(r0, null, list)));
 
-        card(ad.getView(0, null, list)).performClick();
+        card(ad.getView(r0, null, list)).performClick();
         idle();
-        assertTrue("a tap opens the row", hasHistory(ad.getView(0, null, list)));
+        assertTrue("a tap opens the row", hasHistory(ad.getView(r0, null, list)));
 
-        card(ad.getView(1, null, list)).performClick();
+        card(ad.getView(r1, null, list)).performClick();
         idle();
-        assertFalse("another row closes the first", hasHistory(ad.getView(0, null, list)));
-        assertTrue("and opens itself", hasHistory(ad.getView(1, null, list)));
+        assertFalse("another row closes the first", hasHistory(ad.getView(r0, null, list)));
+        assertTrue("and opens itself", hasHistory(ad.getView(r1, null, list)));
 
-        card(ad.getView(1, null, list)).performClick();
+        card(ad.getView(r1, null, list)).performClick();
         idle();
-        assertFalse("a second tap on the same row closes it", hasHistory(ad.getView(1, null, list)));
+        assertFalse("a second tap on the same row closes it", hasHistory(ad.getView(r1, null, list)));
     }
 
     @Test public void theOpenRowSaysHowOftenAndWhen() throws Exception {
@@ -64,13 +65,14 @@ public class RowExpandTest {
         DialerActivity a = ctl.get();
         ListView list = recentsList(a);
         BaseAdapter ad = (BaseAdapter) list.getAdapter();
-        card(ad.getView(0, null, list)).performClick();
+        int r0 = firstRow(ad);
+        card(ad.getView(r0, null, list)).performClick();
         idle();
-        String line = history(ad.getView(0, null, list));
+        String line = history(ad.getView(r0, null, list));
         System.out.println("HISTORY " + line);
         assertTrue("the count and the last time are both there: " + line, line.contains("\u00b7"));
         assertTrue("it says when we last spoke: " + line, line.contains(com.r3.common.Loc.t("Last time")));
-        assertTrue("the five actions are under it", actions(ad.getView(0, null, list)) >= 5);
+        assertTrue("the five actions are under it", actions(ad.getView(r0, null, list)) >= 5);
     }
 
     @Test public void theOpenRowOnTheGlassPage() throws Exception {
@@ -83,7 +85,8 @@ public class RowExpandTest {
             DialerActivity a = ctl.get();
             ListView list = recentsList(a);
             BaseAdapter ad = (BaseAdapter) list.getAdapter();
-            card(ad.getView(0, null, list)).performClick();
+            int r0 = firstRow(ad);
+            card(ad.getView(r0, null, list)).performClick();
             idle();
             View decor = a.getWindow().getDecorView();
             int w = a.getResources().getDisplayMetrics().widthPixels;
@@ -181,6 +184,17 @@ public class RowExpandTest {
     private static boolean hasHistory(View v) { return history(v) != null; }
 
     /** The card inside the swipe wrapper is the view that carries the row's tag and takes the tap. */
+    /** The log opens with the heading of its first day, so a row is the first view that is not one. */
+    private static int firstRow(BaseAdapter ad) {
+        for (int i = 0; i < ad.getCount(); i++) if (ad.getItemViewType(i) == 0) return i;
+        return 0;
+    }
+
+    private static int nextRow(BaseAdapter ad, int after) {
+        for (int i = after + 1; i < ad.getCount(); i++) if (ad.getItemViewType(i) == 0) return i;
+        return after;
+    }
+
     private static View card(View v) {
         if (v.getTag() instanceof DialerActivity.Rec) return v;
         if (v instanceof ViewGroup) {
