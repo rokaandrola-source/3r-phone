@@ -924,7 +924,7 @@ public class DialerActivity extends Activity {
                 if (r.digits == null || r.digits.isEmpty() || !r.digits.contains(typed)) continue;
                 if (!seen.add(r.key)) continue;
                 ContactsCache.C ct = ContactsCache.find(r.number);
-                String sub = com.r3.common.Loc.t("Called before") + "  \u2022  " + kindOf(r) + "  \u2022  " + when(r.date);
+                String sub = com.r3.common.Loc.t("Called before") + "  \u2022  " + kindOf(r) + "  \u2022  " + whenFull(r.date);
                 smartRow.addView(smartChip(ct != null ? ct.name : r.number, sub, r.number));
                 if (++hist >= 3) break;
             }
@@ -1169,11 +1169,18 @@ public class DialerActivity extends Activity {
         }).start();
     }
 
+    /**
+     * The hour of a call, always in Latin digits: the day is already said by the heading above the
+     * row, so the row itself carries the time and nothing else.
+     */
     private String when(long t) {
-        long today = dayStart(System.currentTimeMillis());
-        if (t >= today) return DateFormat.getTimeFormat(this).format(new Date(t));
-        if (t >= addDays(today, -1)) return com.r3.common.Loc.t("Yesterday");
-        return new SimpleDateFormat(com.r3.common.Loc.t("d MMM"), Locale.getDefault()).format(new Date(t));
+        return latin(DateFormat.getTimeFormat(this).format(new Date(t)));
+    }
+
+    /** The day and the hour together, for the lines that are not under a day heading. */
+    private String whenFull(long t) {
+        return latin(new SimpleDateFormat(com.r3.common.Loc.t("d MMM"), Locale.getDefault()).format(new Date(t)))
+                + "  " + when(t);
     }
 
     private RowH newRow(boolean withTime) {
@@ -1319,10 +1326,10 @@ public class DialerActivity extends Activity {
     /** A past moment the way a person says it: the hour today, the hour yesterday, then the date. */
     private String ago(long t) {
         long today = dayStart(System.currentTimeMillis());
-        String clock = DateFormat.getTimeFormat(this).format(new Date(t));
+        String clock = latin(DateFormat.getTimeFormat(this).format(new Date(t)));
         if (t >= today) return com.r3.common.Loc.t("today") + " " + clock;
         if (t >= addDays(today, -1)) return com.r3.common.Loc.t("yesterday") + " " + clock;
-        return new SimpleDateFormat(com.r3.common.Loc.t("d MMM"), Locale.getDefault()).format(new Date(t)) + " " + clock;
+        return latin(new SimpleDateFormat(com.r3.common.Loc.t("d MMM"), Locale.getDefault()).format(new Date(t))) + " " + clock;
     }
 
     private void shareNumber(String number, String name) {
