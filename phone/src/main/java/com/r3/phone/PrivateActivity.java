@@ -37,7 +37,7 @@ public class PrivateActivity extends Activity {
         super.onCreate(b);
         G.style(this);
         if (!Private.hasPin(this)) { askNewPin(); return; }
-        if (!Private.unlocked()) { askPin(); return; }
+        if (!Private.unlocked(this)) { askPin(); return; }
         frame();
     }
 
@@ -59,7 +59,7 @@ public class PrivateActivity extends Activity {
                         return;
                     }
                     Private.setPin(this, pin);
-                    Private.unlock();
+                    Private.unlock(this);
                     frame();
                 })
                 .setNegativeButton(Loc.t("Close"), (d, w) -> finish())
@@ -76,7 +76,7 @@ public class PrivateActivity extends Activity {
                 .setTitle(Loc.t("Private contacts"))
                 .setView(f)
                 .setPositiveButton(Loc.t("Open"), (d, w) -> {
-                    if (Private.check(this, f.getText().toString())) { Private.unlock(); frame(); }
+                    if (Private.check(this, f.getText().toString())) { Private.unlock(this); frame(); }
                     else { Toast.makeText(this, Loc.t("Wrong secret"), Toast.LENGTH_SHORT).show(); finish(); }
                 })
                 .setNegativeButton(Loc.t("Close"), (d, w) -> finish())
@@ -95,7 +95,7 @@ public class PrivateActivity extends Activity {
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(14), dp(12), dp(16), dp(8));
         View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), 0xFFFFFFFF);
-        back.setOnClickListener(v -> { Private.lock(); finish(); });
+        back.setOnClickListener(v -> { Private.lock(this); finish(); });
         head.addView(back);
         TextView title = G.tv(this, Loc.t("Private contacts"), 20, G.fg(this, 0xFF000000));
         title.setTypeface(Loc.bold());
@@ -163,7 +163,7 @@ public class PrivateActivity extends Activity {
 
         LinearLayout tools = T.group(this);
         T.add(this, tools, T.row(this, R.drawable.ic_close, 0xFF8E8E93, Loc.t("Lock now"), "",
-                () -> { Private.lock(); finish(); }));
+                () -> { Private.lock(this); finish(); }));
         T.add(this, tools, T.row(this, R.drawable.ic_person_add, T.accent(this), Loc.t("Change the secret"), "", this::askNewPin));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
         tl.topMargin = dp(14);
