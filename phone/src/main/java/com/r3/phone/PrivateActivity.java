@@ -2,11 +2,14 @@ package com.r3.phone;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -183,18 +186,60 @@ public class PrivateActivity extends Activity {
         for (String n : all) {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(14), dp(12), dp(10), dp(12));
+            row.setPadding(dp(14), dp(10), dp(10), dp(10));
             ContactsCache.C c = ContactsCache.find(n);
             String name = c == null || c.name == null ? "" : c.name;
-            TextView num = G.tv(this, name.isEmpty() ? n : name + "\n" + n, 15, G.fg(this, 0xFF000000));
-            row.addView(num, new LinearLayout.LayoutParams(0, -2, 1f));
-            TextView show = G.tv(this, Loc.t("Show again"), 13, T.accent(this));
-            show.setTypeface(Loc.bold());
-            show.setPadding(dp(12), dp(8), dp(12), dp(8));
-            show.setOnClickListener(v -> { Private.remove(this, n); fill(); });
-            row.addView(show);
+            // The name only: the number under it is what the list is hiding from everyone else.
+            TextView who = G.tv(this, name.isEmpty() ? n : name, 16, G.fg(this, 0xFF000000));
+            who.setTypeface(Loc.bold());
+            who.setSingleLine(true);
+            row.addView(who, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(T.badge(this, R.drawable.ic_call, 40, 19, G.round(this, 20, 0x1A30D158), 0xFF1F9E4B));
+            ((View) row.getChildAt(row.getChildCount() - 1)).setOnClickListener(v -> Dial.call(this, n));
+            FrameLayout msg = T.badge(this, R.drawable.ic_sms, 40, 19, G.round(this, 20, 0x1A0A84FF), 0xFF0A6FD8);
+            msg.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("smsto:" + Blocked.digits(n)))));
+            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(40), dp(40));
+            mp.leftMargin = dp(8);
+            row.addView(msg, mp);
+            // Off the list: a long press, so the row keeps only the two things he asked for.
+            row.setOnLongClickListener(v -> {
+                Private.remove(this, n);
+                Toast.makeText(this, Loc.t("Off the private list"), Toast.LENGTH_SHORT).show();
+                fill();
+                return true;
+            });
             T.add(this, card, row);
         }
         list.addView(card);
+        TextView add = G.tv(this, Loc.t("+ Add a number"), 15, T.accent(this));
+        add.setTypeface(Loc.bold());
+        add.setGravity(Gravity.CENTER);
+        add.setPadding(dp(10), dp(16), dp(10), dp(16));
+        add.setOnClickListener(v -> askNumber());
+        list.addView(add);
+    }
+
+    /** A number typed by hand: the list is his, and not every private number is a saved contact. */
+    private void askNumber() {
+        final EditText f = Loc.edit(this);
+        f.setHint(Loc.t("The number"));
+        f.setInputType(InputType.TYPE_CLASS_PHONE);
+        f.setSingleLine(true);
+        new AlertDialog.Builder(this)
+                .setTitle(Loc.t("Add a private number"))
+                .setMessage(Loc.t("Its calls will show as Private Number, and only you will see the name."))
+                .setView(f)
+                .setPositiveButton(Loc.t("Save"), (d, w) -> {
+                    String typed = f.getText().toString().trim();
+                    if (Blocked.digits(typed).length() < 6) {
+                        Toast.makeText(this, Loc.t("That is not a number"), Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Private.add(this, typed);
+                    fill();
+                })
+                .setNegativeButton(Loc.t("Close"), null)
+                .show();
     }
 }
