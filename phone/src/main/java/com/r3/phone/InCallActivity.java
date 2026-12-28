@@ -64,6 +64,8 @@ public class InCallActivity extends Activity {
     private boolean incoming = false, ended = false, retry = false, keypadOpen = false;
     private int lastState = -99, countdown = 10;
     private TextView nameT, subT, statusT, simChip, relChip, dtmfT, cancelLabel;
+    /** True while the number on the line is on the private list and the list is locked. */
+    private boolean priv;
     private AvatarView avatar;
     private CallViews.PulseView pulse;
     private CallViews.WaveView wave;
@@ -126,7 +128,7 @@ public class InCallActivity extends Activity {
         root.addView(bg, new FrameLayout.LayoutParams(-1, -1));
         View dim = new View(this);
         int calm = T.mode(this) == 3 ? 1 : 0;
-        int ov = calm == 1 ? 0x00FAFAF8 : T.mode(this) == 0 ? 0x77101A3A : 0xDD080B14;
+        int ov = calm == 1 ? 0x00FAFAF8 : T.mode(this) == 0 ? 0x99101A3A : 0xDD080B14;
         if (calm == 1) {
             dim.setBackgroundColor(0xFFFAFAF8);   // calm: a plain off-white call screen, no wallpaper, no darkening
         } else {
@@ -302,9 +304,12 @@ public class InCallActivity extends Activity {
         }
         contactName = "";
         contactLabel = "";
-        nameT.setText(Vip.name(this, number.isEmpty() ? com.r3.common.Loc.t("Unknown") : number, number, true));
+        // A private number says nothing on the call screen either: no name, no number, no photo.
+        priv = Private.masked(this, number);
+        nameT.setText(priv ? com.r3.common.Loc.t("Private Number")
+                : Vip.name(this, number.isEmpty() ? com.r3.common.Loc.t("Unknown") : number, number, true));
         nameT.setTextSize(Math.round((number.length() > 12 ? 30 : 36) * ui));
-        avatar.bind("", null, number);
+        avatar.bind("", null, priv ? "" : number);
         contactId = -1;
         applyRelation();
         bg.setVisibility(View.GONE);
@@ -312,7 +317,7 @@ public class InCallActivity extends Activity {
         simChip.setText(simLabel);
         simChip.setVisibility(simLabel.isEmpty() ? View.GONE : View.VISIBLE);
         refreshSub();
-        lookup();
+        if (!priv) lookup();
         render();
     }
 
@@ -395,6 +400,7 @@ public class InCallActivity extends Activity {
 
 
     private void refreshSub() {
+        if (priv) { subT.setText(""); subT.setVisibility(View.GONE); return; }
         String s = contactLabel;
         boolean named = !contactName.isEmpty() && !number.isEmpty() && !contactName.trim().equals(number.trim());
         boolean hideNumber = named && sp.getBoolean("hideNumbers", false);
