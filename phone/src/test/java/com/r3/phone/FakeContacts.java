@@ -12,6 +12,8 @@ public class FakeContacts extends ContentProvider {
 
     /** A row a single render wants on top of the usual four: name, number, and a photo URI. */
     static String[] FIRST = null;
+    /** When set, this is the address book instead of the fixed test rows. */
+    static String[][] LIST = null;
 
     static final String[][] ROWS = {
             {"تجربة واحدة", "01000000000"},
@@ -32,7 +34,7 @@ public class FakeContacts extends ContentProvider {
                 ContactsContract.Contacts.STARRED});
         long id = 1;
         if (FIRST != null) c.addRow(new Object[]{FIRST[0], FIRST[1], FIRST.length > 2 ? FIRST[2] : null, id++, "lookup" + id, 0});
-        for (String[] r : ROWS) c.addRow(new Object[]{r[0], r[1], null, id++, "lookup" + id, 0});
+        for (String[] r : (LIST == null ? ROWS : LIST)) c.addRow(new Object[]{r[0], r[1], null, id++, "lookup" + id, 0});
         return c;
     }
 

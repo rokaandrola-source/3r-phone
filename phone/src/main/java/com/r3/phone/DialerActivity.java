@@ -538,6 +538,25 @@ public class DialerActivity extends Activity {
         if (csearch != null) ca.filter(csearch.getText().toString());
     }
 
+    /** The grey coin a private row wears instead of a photo or a letter. */
+    private android.graphics.Bitmap privateCoin(int px) {
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas cv = new android.graphics.Canvas(b);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        // Opaque on purpose: a translucent coin would let the avatar's own colour show through,
+        // and a private row must not wear a colour of its own.
+        p.setColor(0xFFE9EDF2);
+        cv.drawCircle(px / 2f, px / 2f, px / 2f, p);
+        android.graphics.drawable.Drawable d = getDrawable(R.drawable.ic_shield);
+        if (d != null) {
+            int ip = Math.round(px * 0.46f);
+            d.setBounds((px - ip) / 2, (px - ip) / 2, (px + ip) / 2, (px + ip) / 2);
+            d.setTint(0xFF6B7280);
+            d.draw(cv);
+        }
+        return b;
+    }
+
     /**
      * The private rows follow the lock: open, they show their real names; the moment the two
      * minutes are up they close again, without waiting for the next redraw of the whole log.
@@ -1602,7 +1621,12 @@ public class DialerActivity extends Activity {
             boolean missed = r.type == CallLog.Calls.MISSED_TYPE || r.type == CallLog.Calls.REJECTED_TYPE || r.type == CallLog.Calls.BLOCKED_TYPE;
             final boolean vip = Vip.has(DialerActivity.this, r.number);
             h.av.setVip(vip);
-            h.av.bind(priv ? "" : r.name, priv ? null : r.photo, priv ? "" : r.number);
+            if (priv) {
+                // A neutral coin with a lock on it: no letter, no photo, and not a colour of its own.
+                h.av.setCoin(0xFFE9EDF2, R.drawable.ic_shield, 0xFF6B7280);
+            } else {
+                h.av.bind(r.name, r.photo, r.number);
+            }
             if (!priv) h.av.setRelation(Relations.of(DialerActivity.this, r.id, r.number));
             if (missed) h.av.setBadge(R.drawable.ic_missed, 0xFFFF453A);
             else if (r.type == CallLog.Calls.OUTGOING_TYPE) h.av.setBadge(R.drawable.ic_out, T.accent(DialerActivity.this));

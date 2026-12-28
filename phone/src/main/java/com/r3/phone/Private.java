@@ -126,6 +126,18 @@ final class Private {
         if (changed) save(c, m);
     }
 
+    /** A password the app accepts: four to six digits, nothing else. */
+    static boolean usable(String password) {
+        if (password == null) return false;
+        int n = password.length();
+        if (n < 4 || n > 6) return false;
+        for (int i = 0; i < n; i++) {
+            char ch = password.charAt(i);
+            if (ch < '0' || ch > '9') return false;
+        }
+        return true;
+    }
+
     static boolean hasPin(Context c) { return !sp(c).getString(KEY_PIN, "").isEmpty(); }
 
     /**

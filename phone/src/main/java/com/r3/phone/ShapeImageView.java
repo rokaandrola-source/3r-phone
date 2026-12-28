@@ -19,7 +19,7 @@ public class ShapeImageView extends ImageView {
     private final Path path = new Path();
     private final Paint fillP = new Paint(Paint.ANTI_ALIAS_FLAG), strokeP = new Paint(Paint.ANTI_ALIAS_FLAG),
             textP = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Drawable personIc;
+    private Drawable personIc;
     private final float stroke;
 
     public ShapeImageView(Context c) {
@@ -33,6 +33,14 @@ public class ShapeImageView extends ImageView {
         textP.setTextAlign(Paint.Align.CENTER);
         personIc = c.getDrawable(R.drawable.ic_person).mutate();
         personIc.setTint(0xFFFFFFFF);
+    }
+
+    /** Swaps the icon drawn in an empty coin: the person by default, a lock for a private row. */
+    public void setIconRes(int res) {
+        personIc = getContext().getDrawable(res).mutate();
+        personIc.setTint(textP.getColor());
+        rebuild();
+        invalidate();
     }
 
     public void setShape(int shape, int frameColor) {

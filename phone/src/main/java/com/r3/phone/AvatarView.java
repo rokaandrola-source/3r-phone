@@ -46,6 +46,14 @@ public class AvatarView extends FrameLayout {
         ContactsCache.photo(getContext(), face, photo);
     }
 
+    /** A plain coin with a symbol in it, for a row that shows no name and no photo. */
+    public void setCoin(int fill, int iconRes, int ink) {
+        vip = false;
+        face.setLabel("", true, fill);
+        face.setLabelInk(ink);
+        face.setIconRes(iconRes);
+    }
+
     public void setBitmap(Bitmap b) {
         face.setTag(null);
         face.setImageBitmap(b);

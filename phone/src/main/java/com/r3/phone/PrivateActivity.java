@@ -45,46 +45,114 @@ public class PrivateActivity extends Activity {
     }
 
     /** First time: choose the secret. Nothing is stored until it is typed twice the same. */
-    private void askNewPin() {
-        final EditText f = Loc.edit(this);
-        f.setHint(Loc.t("Four digits"));
-        f.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        f.setSingleLine(true);
-        new AlertDialog.Builder(this)
-                .setTitle(Loc.t("Set a secret for private contacts"))
-                .setMessage(Loc.t("Four digits. You will type them to see these numbers."))
-                .setView(f)
-                .setPositiveButton(Loc.t("Save"), (d, w) -> {
-                    String pin = f.getText().toString().trim();
-                    if (pin.length() < 4) {
-                        Toast.makeText(this, Loc.t("Four digits at least"), Toast.LENGTH_SHORT).show();
-                        finish();
-                        return;
-                    }
-                    Private.setPin(this, pin);
-                    Private.unlock(this);
-                    frame();
-                })
-                .setNegativeButton(Loc.t("Close"), (d, w) -> finish())
-                .setCancelable(false)
-                .show();
+    private void askNewPin() { gate(true); }
+
+    private void askPin() { gate(false); }
+
+    /**
+     * The way in: a page of its own, not a dialog. A lock, the name of the list, one field and one
+     * button, with the auto-lock said in plain words underneath.
+     */
+    private void gate(final boolean first) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setBackgroundColor(T.opaquePage(this));
+        G.insets(col, col);
+        setContentView(col);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(dp(14), dp(12), dp(14), 0);
+        View back = T.badge(this, R.drawable.ic_back, 44, 22, T.card(this, 22), G.fg(this, 0xFFFFFFFF));
+        back.setOnClickListener(v -> finish());
+        top.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        col.addView(top, new LinearLayout.LayoutParams(-1, -2));
+
+        col.addView(space(0.9f));
+
+        FrameLayout disc = new FrameLayout(this);
+        disc.setBackground(G.round(this, 38, 0x14000000));
+        disc.addView(T.icon(this, R.drawable.ic_shield, 34, T.accent(this)),
+                new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        col.addView(disc, new LinearLayout.LayoutParams(dp(76), dp(76)));
+
+        TextView title = G.tv(this, Loc.t("Private"), 24, G.fg(this, 0xFF000000));
+        title.setTypeface(Loc.bold());
+        title.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
+        tp.topMargin = dp(14);
+        col.addView(title, tp);
+
+        TextView sub = G.tv(this, first
+                ? Loc.t("Choose 4 to 6 digits. You will type them to open the list.")
+                : Loc.t("A locked list. Enter the password to open it."), 13, G.fg(this, 0x99000000));
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(dp(24), dp(6), dp(24), 0);
+        col.addView(sub);
+
+        final EditText field = Loc.edit(this);
+        field.setHint(first ? Loc.t("The password") : Loc.t("The password"));
+        field.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        field.setSingleLine(true);
+        field.setGravity(Gravity.CENTER);
+        field.setTextSize(20);
+        field.setBackground(G.round(this, 16, 0x14000000));
+        field.setPadding(dp(18), 0, dp(18), 0);
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, dp(58));
+        fp.topMargin = dp(26);
+        fp.leftMargin = dp(22);
+        fp.rightMargin = dp(22);
+        col.addView(field, fp);
+
+        TextView open = G.tv(this, first ? Loc.t("Save") : Loc.t("Open"), 17, 0xFFFFFFFF);
+        open.setTextColor(0xFFFFFFFF);
+        open.setTypeface(Loc.bold());
+        open.setGravity(Gravity.CENTER);
+        open.setBackground(G.blue(this, 18));
+        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-1, dp(54));
+        op.topMargin = dp(14);
+        op.leftMargin = dp(22);
+        op.rightMargin = dp(22);
+        col.addView(open, op);
+
+        final TextView note = G.tv(this, Loc.t("Locks itself after two minutes without use"), 11, G.fg(this, 0x80000000));
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(dp(24), dp(12), dp(24), 0);
+        col.addView(note);
+
+        col.addView(space(1.2f));
+
+        Runnable submit = () -> {
+            String typed = field.getText().toString().trim();
+            if (first) {
+                if (!Private.usable(typed)) {
+                    note.setText(Loc.t("4 to 6 digits"));
+                    note.setTextColor(0xFFD93025);
+                    return;
+                }
+                Private.setPin(this, typed);
+                Private.unlock(this);
+                frame();
+                return;
+            }
+            if (Private.check(this, typed)) { Private.unlock(this); frame(); }
+            else {
+                field.setText("");
+                note.setText(Loc.t("Wrong password"));
+                note.setTextColor(0xFFD93025);
+            }
+        };
+        open.setOnClickListener(v -> submit.run());
+        field.setOnEditorActionListener((v, action, e) -> { submit.run(); return true; });
+        field.requestFocus();
     }
 
-    private void askPin() {
-        final EditText f = Loc.edit(this);
-        f.setHint(Loc.t("The secret"));
-        f.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        f.setSingleLine(true);
-        new AlertDialog.Builder(this)
-                .setTitle(Loc.t("Private contacts"))
-                .setView(f)
-                .setPositiveButton(Loc.t("Open"), (d, w) -> {
-                    if (Private.check(this, f.getText().toString())) { Private.unlock(this); frame(); }
-                    else { Toast.makeText(this, Loc.t("Wrong secret"), Toast.LENGTH_SHORT).show(); finish(); }
-                })
-                .setNegativeButton(Loc.t("Close"), (d, w) -> finish())
-                .setCancelable(false)
-                .show();
+    private View space(float weight) {
+        View v = new View(this);
+        v.setLayoutParams(new LinearLayout.LayoutParams(1, 0, weight));
+        return v;
     }
 
     private void frame() {
@@ -116,7 +184,7 @@ public class PrivateActivity extends Activity {
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         TextView hint = G.tv(this,
-                Loc.t("These numbers stay out of the log, the contacts and the search. They still ring, and their name still shows when they call."),
+                Loc.t("These numbers show in the log with no name and no number, and only you see the real name."),
                 12, G.fg(this, 0x99000000));
         hint.setPadding(dp(4), dp(4), dp(4), dp(12));
         box.addView(hint);
@@ -190,10 +258,17 @@ public class PrivateActivity extends Activity {
             ContactsCache.C c = ContactsCache.find(n);
             String name = c == null || c.name == null ? "" : c.name;
             // The name only: the number under it is what the list is hiding from everyone else.
+            AvatarView av = new AvatarView(this, dp(44));
+            av.bind(name, null, n);
+            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(dp(44), dp(44));
+            ap.leftMargin = dp(4);
+            row.addView(av, ap);
             TextView who = G.tv(this, name.isEmpty() ? n : name, 16, G.fg(this, 0xFF000000));
             who.setTypeface(Loc.bold());
             who.setSingleLine(true);
-            row.addView(who, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, -2, 1f);
+            wp.leftMargin = dp(12);
+            row.addView(who, wp);
             row.addView(T.badge(this, R.drawable.ic_call, 40, 19, G.round(this, 20, 0x1A30D158), 0xFF1F9E4B));
             ((View) row.getChildAt(row.getChildCount() - 1)).setOnClickListener(v -> Dial.call(this, n));
             FrameLayout msg = T.badge(this, R.drawable.ic_sms, 40, 19, G.round(this, 20, 0x1A0A84FF), 0xFF0A6FD8);
