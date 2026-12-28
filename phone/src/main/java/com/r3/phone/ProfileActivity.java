@@ -34,7 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Full contact profile: actions, numbers, history, recordings and per-contact controls. */
+/** Full contact profile: actions, numbers, history and per-contact controls. */
 public class ProfileActivity extends Activity {
     @Override protected void attachBaseContext(android.content.Context base) {
         super.attachBaseContext(com.r3.common.Loc.wrap(base));
