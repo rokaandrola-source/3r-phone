@@ -64,18 +64,30 @@ public class Features1017Test {
 
     // ---------- the private numbers ----------
 
-    @Test public void aPrivateNumberIsHiddenOnlyWhileTheSecretIsSet() {
+    @Test public void aPrivateNumberSaysNothingWhileTheSecretIsSet() {
         Private.add(app, "01002846010");
-        assertFalse("no secret yet: nothing to hide", Private.hidden(app, "01002846010"));
+        assertFalse("no secret yet: nothing to hide", Private.masked(app, "01002846010"));
 
         Private.setPin(app, "1234");
-        assertTrue(Private.hidden(app, "01002846010"));
-        assertFalse("another number is not hidden", Private.hidden(app, "01001112222"));
+        assertTrue("the row shows as Private Number", Private.masked(app, "01002846010"));
+        assertFalse("another number is not private", Private.masked(app, "01001112222"));
 
-        Private.unlock();
-        assertFalse("unlocked for this run", Private.hidden(app, "01002846010"));
-        Private.lock();
+        Private.unlock(RuntimeEnvironment.getApplication());
+        assertFalse("unlocked for this run", Private.masked(app, "01002846010"));
+        Private.lock(RuntimeEnvironment.getApplication());
+        assertTrue("locked again", Private.masked(app, "01002846010"));
+    }
+
+    @Test public void aNumberCanAlsoBeHiddenOutright() {
+        Private.setPin(app, "1234");
+        Private.add(app, "01002846010", Private.MODE_HIDDEN);
+        assertEquals(Private.MODE_HIDDEN, Private.mode(app, "01002846010"));
         assertTrue(Private.hidden(app, "01002846010"));
+        assertFalse(Private.masked(app, "01002846010"));
+
+        Private.setMode(app, "01002846010", Private.MODE_PRIVATE);
+        assertFalse(Private.hidden(app, "01002846010"));
+        assertTrue(Private.masked(app, "01002846010"));
     }
 
     @Test public void theSecretIsComparedAsAHashNotAsText() {
@@ -84,7 +96,8 @@ public class Features1017Test {
         assertFalse(Private.check(app, "1234"));
         String saved = T.sp(app).getString(Private.KEY_PIN, "");
         assertFalse("the digits are never stored", saved.contains("4321"));
-        assertEquals(64, saved.length());
+        assertTrue("a salted PBKDF2 hash, not the bare digest", saved.length() > 20);
+        assertFalse("and it carries its own salt", T.sp(app).getString(Private.KEY_SALT, "").isEmpty());
     }
 
     @Test public void aPrivateNumberCanComeBack() {

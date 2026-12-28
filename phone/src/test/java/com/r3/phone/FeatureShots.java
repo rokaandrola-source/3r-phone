@@ -181,7 +181,7 @@ public class FeatureShots {
 
         prefs("ar");
         Private.setPin(RuntimeEnvironment.getApplication(), "1234");
-        Private.unlock();
+        Private.unlock(RuntimeEnvironment.getApplication());
         Private.add(RuntimeEnvironment.getApplication(), "01002846010");
         Private.add(RuntimeEnvironment.getApplication(), "01198765432");
         Activity b = Robolectric.buildActivity(PrivateActivity.class).setup().get();
