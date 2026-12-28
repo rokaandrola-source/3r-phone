@@ -454,6 +454,7 @@ final class EgDict {
         m.put("Search", "\u0628\u062d\u062b");
         m.put("Search by name or number", "\u062f\u0648\u0651\u0631 \u0628\u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0627\u0644\u0631\u0642\u0645");
         m.put("Search contacts", "\u062f\u0648\u0651\u0631 \u0641\u064a \u062c\u0647\u0627\u062a \u0627\u0644\u0627\u062a\u0635\u0627\u0644");
+        m.put("Search calls and contacts", "ابحث في المكالمات وجهات الاتصال");
         m.put("Search recent calls", "\u062f\u0648\u0651\u0631 \u0641\u064a \u0627\u0644\u0645\u0643\u0627\u0644\u0645\u0627\u062a \u0627\u0644\u0623\u062e\u064a\u0631\u0629");
         m.put("See which line every call came through", "\u0634\u0648\u0641 \u0623\u064a \u062e\u0637 \u0627\u062a\u0635\u0644 \u0645\u0646\u0647 \u0643\u0644 \u0645\u0643\u0627\u0644\u0645\u0629");
         m.put("Send", "\u0625\u0631\u0633\u0627\u0644");

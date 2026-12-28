@@ -13,11 +13,12 @@ public class FakeCallLog extends ContentProvider {
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] args, String sort) {
         MatrixCursor c = new MatrixCursor(new String[]{
                 android.provider.CallLog.Calls.NUMBER, android.provider.CallLog.Calls.CACHED_NAME,
-                android.provider.CallLog.Calls.TYPE, android.provider.CallLog.Calls.DATE});
+                android.provider.CallLog.Calls.TYPE, android.provider.CallLog.Calls.DATE,
+                android.provider.CallLog.Calls.PHONE_ACCOUNT_ID});
         long now = System.currentTimeMillis();
-        c.addRow(new Object[]{"01002846010", "أبو ركان", android.provider.CallLog.Calls.INCOMING_TYPE, now - 600000});
-        c.addRow(new Object[]{"01001112222", "منى", android.provider.CallLog.Calls.OUTGOING_TYPE, now - 3600000});
-        c.addRow(new Object[]{"01009998888", "", android.provider.CallLog.Calls.MISSED_TYPE, now - 7200000});
+        c.addRow(new Object[]{"01002846010", "أبو ركان", android.provider.CallLog.Calls.INCOMING_TYPE, now - 600000, null});
+        c.addRow(new Object[]{"01001112222", "منى", android.provider.CallLog.Calls.OUTGOING_TYPE, now - 3600000, null});
+        c.addRow(new Object[]{"01009998888", "", android.provider.CallLog.Calls.MISSED_TYPE, now - 7200000, null});
         return c;
     }
 

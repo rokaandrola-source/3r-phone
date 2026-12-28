@@ -70,6 +70,13 @@ public class DialerActivity extends Activity {
 
 
     static class Rec { String number, name, photo, digits, key, acc; long id = -1; int type, count = 1; long date; }
+
+    /** A row that is a saved contact with no call behind it: shown by the search, not by the log. */
+    static final int TYPE_CONTACT = -99;
+
+    /** One query for both tabs, so a search typed in the log keeps working in the contacts list. */
+    private String searchQ = "";
+    private boolean mirroring;
     /**
      * What a recents row says under the name: the number (unless it is hidden and there is a name),
      * the kind of call, the line it used, why it failed, and how many calls it stands for.
@@ -798,7 +805,7 @@ public class DialerActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         recSearch = Loc.edit(this);
-        recSearch.setHint(com.r3.common.Loc.t("Search recent calls"));
+        recSearch.setHint(com.r3.common.Loc.t("Search calls and contacts"));
         recSearch.setHintTextColor(G.fg(this, 0x99FFFFFF));
         recSearch.setTextColor(G.fg(this, 0xFFFFFFFF));
         recSearch.setSingleLine(true);
@@ -807,7 +814,7 @@ public class DialerActivity extends Activity {
         recSearch.setBackground(T.card(this, 22));
         recSearch.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence a, int b, int c, int d) {}
-            public void onTextChanged(CharSequence a, int b, int c, int d) { ra.filter(); }
+            public void onTextChanged(CharSequence a, int b, int c, int d) { setSearch(a.toString()); }
             public void afterTextChanged(Editable e) {}
         });
         LinearLayout.LayoutParams rsl = new LinearLayout.LayoutParams(-1, -2);
@@ -872,11 +879,44 @@ public class DialerActivity extends Activity {
     }
 
     private boolean matchRecent(Rec r) {
-        String q = recSearch == null ? "" : recSearch.getText().toString().trim().toLowerCase();
+        String q = searchQ == null ? "" : searchQ.trim().toLowerCase();
         if (q.isEmpty()) return true;
         String name = r.name == null ? "" : r.name.toLowerCase();
         String digits = q.replaceAll("[^0-9]", "");
         return name.contains(q) || (!digits.isEmpty() && r.number != null && r.number.replaceAll("[^0-9]", "").contains(digits));
+    }
+
+    /** Typing in either box fills the other and filters both lists: the search follows him across tabs. */
+    private void setSearch(String q) {
+        if (mirroring) return;
+        searchQ = q;
+        mirroring = true;
+        if (recSearch != null && !recSearch.getText().toString().equals(q)) recSearch.setText(q);
+        if (csearch != null && !csearch.getText().toString().equals(q)) csearch.setText(q);
+        mirroring = false;
+        if (ra != null) ra.filter();
+        if (ca != null) ca.filter(q);
+    }
+
+    /**
+     * Address book matches for a query, in the same order the contacts tab uses: names that start
+     * with it, then names that contain it, then numbers. A contact he never called is found here.
+     */
+    private List<ContactsCache.C> contactHits(String q) {
+        String lower = q.toLowerCase(Locale.getDefault());
+        boolean letters = false;
+        for (char ch : lower.toCharArray()) if (Character.isLetter(ch)) { letters = true; break; }
+        String dq = ContactsCache.digits(lower);
+        List<ContactsCache.C> starts = new ArrayList<>(), inside = new ArrayList<>();
+        for (ContactsCache.C c : ContactsCache.all) {
+            if (letters) {
+                String n = c.name == null ? "" : c.name.toLowerCase(Locale.getDefault());
+                if (n.startsWith(lower)) starts.add(c);
+                else if (n.contains(lower)) inside.add(c);
+            } else if (!dq.isEmpty() && c.digits != null && c.digits.contains(dq)) inside.add(c);
+        }
+        starts.addAll(inside);
+        return starts;
     }
 
     private void refreshChips() {
@@ -1072,6 +1112,21 @@ public class DialerActivity extends Activity {
                     prev = c;
                 }
             }
+            // Searching from the log reaches the address book too: a name he never called still
+            // shows, so he never has to switch tabs and type it a second time.
+            String q = searchQ == null ? "" : searchQ.trim();
+            if (!q.isEmpty() && ContactsCache.loaded) {
+                java.util.Set<String> called = new java.util.HashSet<>();
+                for (Rec r : all) called.add(G.key(r.number));
+                for (ContactsCache.C c : contactHits(q)) {
+                    String k = G.key(c.number);
+                    if (k.isEmpty() || called.contains(k)) continue;
+                    Rec r = new Rec();
+                    r.number = c.number; r.name = c.name; r.photo = c.photo; r.id = c.id;
+                    r.digits = c.digits; r.key = k; r.type = TYPE_CONTACT; r.date = 0;
+                    out.add(r);
+                }
+            }
             data = out;
             notifyDataSetChanged();
             if (recEmpty != null) {
@@ -1114,6 +1169,16 @@ public class DialerActivity extends Activity {
             // The colour comes from the theme's own ink, never a fixed white: on the calm page a
             // fixed white name was invisible on the white row. Missed keeps a red that reads on both.
             h.nm.setTextColor(nameInk(DialerActivity.this, missed));
+            if (r.type == TYPE_CONTACT) {
+                // No call behind this row: the number, no time, no line, no call badge.
+                h.av.setBadge(0, 0);
+                h.sub.setText(shown.equals(r.number) ? com.r3.common.Loc.t("Contact") : r.number);
+                h.sub.setTextColor(G.fg(DialerActivity.this, 0xCCFFFFFF));
+                h.when.setText("");
+                h.sim.setVisibility(View.GONE);
+                configSwipe(h, r.number);
+                return cv;
+            }
             String kind = r.type == CallLog.Calls.OUTGOING_TYPE ? com.r3.common.Loc.t("Outgoing") : missed ? com.r3.common.Loc.t("Missed") : com.r3.common.Loc.t("Incoming");
             String why = DisconnectReasons.recall(DialerActivity.this, r.number, r.date);
             h.sub.setText(rowSubtitle(shown, r.number, sp.getBoolean("hideNumbers", false), kind,
@@ -1146,7 +1211,7 @@ public class DialerActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         csearch = com.r3.common.Loc.edit(this);
-        csearch.setHint(com.r3.common.Loc.t("Search contacts"));
+        csearch.setHint(com.r3.common.Loc.t("Search calls and contacts"));
         csearch.setHintTextColor(G.fg(this, 0xCCFFFFFF));
         csearch.setTextColor(G.fg(this, 0xFFFFFFFF));
         csearch.setSingleLine(true);
@@ -1155,7 +1220,7 @@ public class DialerActivity extends Activity {
         csearch.setBackground(T.card(this, 22));
         csearch.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b2, int c) {}
-            public void onTextChanged(CharSequence s, int a, int b2, int c) { ca.filter(s.toString()); }
+            public void onTextChanged(CharSequence s, int a, int b2, int c) { setSearch(s.toString()); }
             public void afterTextChanged(Editable e) {}
         });
         FrameLayout sf = new FrameLayout(this);
