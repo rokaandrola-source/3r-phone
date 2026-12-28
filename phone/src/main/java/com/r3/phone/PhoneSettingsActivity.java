@@ -37,6 +37,7 @@ public class PhoneSettingsActivity extends Activity {
 
     private SharedPreferences sp, gp;
     private LinearLayout box;
+    private boolean askedSos;
     private int dp(float v) { return G.dp(this, v); }
 
     @Override
@@ -77,7 +78,24 @@ public class PhoneSettingsActivity extends Activity {
         build();
     }
 
-    @Override protected void onResume() { super.onResume(); build(); Tour.attach(this, Tour.SETTINGS); }
+    @Override protected void onResume() { super.onResume(); build(); syncEmergency(); Tour.attach(this, Tour.SETTINGS); }
+
+    /** The listener only runs while the switch is on: turning it on starts it, off stops it. */
+    private void syncEmergency() {
+        if (!Emergency.on(this)) { EmergencyService.stop(this); return; }
+        // The switch is the moment the person asks for this: the two permissions it needs are asked
+        // here, once, and the service only starts when they are actually there.
+        java.util.List<String> need = new java.util.ArrayList<>();
+        if (checkSelfPermission(android.Manifest.permission.SEND_SMS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            need.add(android.Manifest.permission.SEND_SMS);
+        if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            need.add(android.Manifest.permission.ACCESS_FINE_LOCATION);
+        if (!need.isEmpty()) {
+            if (!askedSos) { askedSos = true; requestPermissions(need.toArray(new String[0]), 63); }
+            return;
+        }
+        EmergencyService.start(this);
+    }
 
     @Override protected void onPause() { Tour.detach(this); super.onPause(); }
 
@@ -262,6 +280,13 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, cg, T.switchRow(this, R.drawable.ic_sim, 0xFF0A84FF, com.r3.common.Loc.t("Show the SIM on every call"), "simBadge", true));
         T.add(this, cg, T.switchRow(this, R.drawable.ic_missed, 0xFFFF453A,
                 com.r3.common.Loc.t("Remind me about a missed call"), Reminder.KEY_ON, true));
+        T.add(this, cg, T.switchRow(this, R.drawable.ic_edit, T.accent(this),
+                com.r3.common.Loc.t("Note after a call"), Notes.KEY_ON, false));
+        T.add(this, cg, T.switchRow(this, R.drawable.ic_bluetooth, 0xFF0A84FF,
+                com.r3.common.Loc.t("Send the call to the car"), EarSwitch.KEY_ON, true));
+        T.add(this, cg, T.row(this, R.drawable.ic_person_add, T.accent(this), com.r3.common.Loc.t("Keep in touch"),
+                KeepInTouch.numbers(this).size() + com.r3.common.Loc.t(" people"),
+                () -> startActivity(new Intent(this, KeepInTouchActivity.class))));
         T.add(this, cg, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Call statistics"),
                 com.r3.common.Loc.t("Who you talk to most, and the last seven days"), () -> startActivity(new Intent(this, StatsActivity.class))));
         T.add(this, cg, T.row(this, R.drawable.ic_missed, 0xFFFF453A, com.r3.common.Loc.t("How long after"),
@@ -285,6 +310,17 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, nc, T.row(this, R.drawable.ic_delete, 0xFF8E8E93, com.r3.common.Loc.t("Blocked numbers"),
                 Blocked.count(this) + com.r3.common.Loc.t(" blocked"), () -> startActivity(new Intent(this, BlockedActivity.class))));
         box.addView(nc);
+
+        // ---- Emergency ----
+        box.addView(sec("Emergency"));
+        LinearLayout em = T.group(this);
+        T.add(this, em, T.row(this, R.drawable.ic_call, 0xFFFF453A, com.r3.common.Loc.t("Emergency contact"),
+                Emergency.number(this).isEmpty() ? com.r3.common.Loc.t("Not set")
+                        : (Emergency.name(this).isEmpty() ? Emergency.number(this) : Emergency.name(this)),
+                this::pickEmergency));
+        T.add(this, em, T.switchRow(this, R.drawable.ic_alarm, 0xFFFF453A,
+                com.r3.common.Loc.t("Five presses of a volume key"), Emergency.KEY_ON, false));
+        box.addView(em);
 
         // ---- Privacy ----
         box.addView(sec("Private"));
@@ -393,6 +429,7 @@ public class PhoneSettingsActivity extends Activity {
         if (rc == Backup.EXPORT || rc == Backup.IMPORT) { Backup.onResult(this, rc, res, d); return; }
         if (rc == Export.REQUEST) { Export.onResult(this, rc, res, d); return; }
         if (rc == 43) { recreate(); return; }
+        if (rc == 62) { emergencyPicked(rc, res, d); return; }
         if (rc != 31 || res != RESULT_OK || d == null || d.getData() == null) return;
         try {
             int W = getResources().getDisplayMetrics().widthPixels, H = getResources().getDisplayMetrics().heightPixels;
@@ -475,6 +512,31 @@ public class PhoneSettingsActivity extends Activity {
     }
 
     /** The last error, the version and the phone, ready to send or copy. */
+    /** Who the five presses write to. */
+    private void pickEmergency() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_PICK,
+                    android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI), 62);
+        } catch (Exception e) {
+            Toast.makeText(this, com.r3.common.Loc.t("No contacts on this phone"), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void emergencyPicked(int rc, int res, Intent d) {
+        if (rc != 62 || res != RESULT_OK || d == null || d.getData() == null) return;
+        android.database.Cursor c = null;
+        try {
+            c = getContentResolver().query(d.getData(), new String[]{
+                    android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
+                    android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME}, null, null, null);
+            if (c != null && c.moveToFirst()) {
+                Emergency.setTarget(this, c.getString(0), c.getString(1));
+                recreate();
+            }
+        } catch (Exception ignored) {
+        } finally { if (c != null) c.close(); }
+    }
+
     /** Five minutes, or an hour: the wait before a missed call comes back as a nudge. */
     private void remindMinutes() {
         final int[] choices = Reminder.CHOICES;

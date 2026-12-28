@@ -543,7 +543,12 @@ public class InCallActivity extends Activity {
         buildStrip();
         pulse.setActive(s != Call.STATE_HOLDING);
         wave.setActive(s == Call.STATE_ACTIVE);
-        if (s == Call.STATE_DISCONNECTED) { onDisconnected(); return; }
+        if (s == Call.STATE_DISCONNECTED) { EarSwitch.stop(); onDisconnected(); return; }
+        if (s == Call.STATE_ACTIVE && lastState != Call.STATE_ACTIVE) {
+            // The call is up: the car kit takes it if one is linked, and the ear can take it back.
+            EarSwitch.callStarted(this, as);
+            EarSwitch.watch(this);
+        }
         if (s == lastState) { updateStatus(); return; }
         lastState = s;
         updateStatus();
@@ -745,8 +750,23 @@ public class InCallActivity extends Activity {
             row.addView(auto);
             controls.addView(row, new LinearLayout.LayoutParams(-1, -2));
         } else {
-            h.postDelayed(this::finish, 900);
+            final String ended = number;
+            final long seconds = connectedSeconds();
+            final String who = G.name(this, ended);
+            h.postDelayed(() -> {
+                if (Notes.on(this)) NoteSheetActivity.open(this, ended, who, seconds);
+                finish();
+            }, 900);
         }
+    }
+
+    /** How long the call was actually up, for the line under the sheet's title. */
+    private long connectedSeconds() {
+        try {
+            long t = call.getDetails().getConnectTimeMillis();
+            if (t > 0) return Math.max(0, (System.currentTimeMillis() - t) / 1000);
+        } catch (Exception ignored) {}
+        return 0;
     }
 
     /** The keypad only matters while the call screen is on top; behind the bubble it must not hold the sensor off. */

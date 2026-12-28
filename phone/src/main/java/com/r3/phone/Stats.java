@@ -115,6 +115,21 @@ final class Stats {
         return days;
     }
 
+    /** The talk time of today alone, in seconds: what the little badge in the header shows. */
+    static long todaySeconds(Context c) {
+        long today = dayStart(System.currentTimeMillis());
+        Cursor cur = null;
+        long s = 0;
+        try {
+            cur = c.getContentResolver().query(CallLog.Calls.CONTENT_URI,
+                    new String[]{CallLog.Calls.DURATION},
+                    CallLog.Calls.DATE + ">?", new String[]{String.valueOf(today)}, null);
+            while (cur != null && cur.moveToNext()) s += Math.max(0, cur.getLong(0));
+        } catch (Exception ignored) {
+        } finally { if (cur != null) cur.close(); }
+        return s;
+    }
+
     static long totalSeconds(List<Day> days) {
         long s = 0;
         for (Day d : days) s += d.seconds;

@@ -129,6 +129,46 @@ public class FeatureShots {
     }
 
 
+
+
+    /** 1.0.18: the minutes badge as it really draws, in the app's own header. */
+    @Test public void theMinutesBadge() throws Exception {
+        prefs("ar");
+        org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication())
+                .grantPermissions(android.Manifest.permission.READ_CALL_LOG, android.Manifest.permission.READ_CONTACTS,
+                        android.Manifest.permission.READ_PHONE_STATE);
+        Robolectric.buildContentProvider(Features1018Test.FakeLog.class).create("call_log").get();
+        long now = System.currentTimeMillis();
+        Features1018Test.FakeLog.rows = new long[][]{{now - 3600_000L, 2520L}};
+        Activity a = Robolectric.buildActivity(DialerActivity.class).setup().get();
+        for (int i = 0; i < 5; i++) { Thread.sleep(90); ShadowLooper.idleMainLooper(); }
+        View decor = a.getWindow().getDecorView();
+        lay(a, decor);
+        save(a, decor, "31-minutes-badge");
+    }
+
+    /** 1.0.18: the sheet that comes up when a call ends, drawn from the real activity. */
+    @Test public void theNoteSheet() throws Exception {
+        prefs("ar");
+        T.sp(RuntimeEnvironment.getApplication()).edit().putBoolean(Notes.KEY_ON, true).apply();
+        android.content.Intent i = new android.content.Intent(RuntimeEnvironment.getApplication(), NoteSheetActivity.class)
+                .putExtra("number", "01002846010").putExtra("name", "أبو ركان").putExtra("seconds", 134L);
+        Activity a = Robolectric.buildActivity(NoteSheetActivity.class, i).setup().get();
+        ShadowLooper.idleMainLooper();
+        View decor = a.getWindow().getDecorView();
+        lay(a, decor);
+        Bitmap bmp = Bitmap.createBitmap(a.getResources().getDisplayMetrics().widthPixels,
+                a.getResources().getDisplayMetrics().heightPixels, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bmp);
+        cv.drawColor(0xFFEDEFE9);
+        decor.draw(cv);
+        File out = new File("/tmp/study/30-note-sheet.png");
+        out.getParentFile().mkdirs();
+        FileOutputStream fos = new FileOutputStream(out);
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        fos.close();
+    }
+
     /** 1.0.17: the statistics page and the private numbers page, drawn from the real activities. */
     @Test public void theStatsAndPrivateScreens() throws Exception {
         prefs("ar");

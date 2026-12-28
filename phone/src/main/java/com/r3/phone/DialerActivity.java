@@ -117,6 +117,8 @@ public class DialerActivity extends Activity {
     private final RecAdapter ra = new RecAdapter();
     private final ContAdapter ca = new ContAdapter();
     private ToneGenerator tone;
+    private LinearLayout minutesBadge;
+    private TextView minutesText, minutesToday;
     private int tab = 1, pendingSpeed = -1;
     /** The number whose ringtone the picker is open for, kept across the trip. */
     private String pendingTone;
@@ -246,6 +248,24 @@ public class DialerActivity extends Activity {
         TextView title = G.tv(this, com.r3.common.Loc.t("Phone"), 32, 0xFFFFFFFF);
         title.setTypeface(com.r3.common.Loc.bold());
         head.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        // The minutes talked today, beside the support star: minutes only, never money.
+        minutesBadge = new LinearLayout(this);
+        minutesBadge.setOrientation(LinearLayout.VERTICAL);
+        minutesBadge.setGravity(Gravity.CENTER);
+        minutesBadge.setPadding(dp(12), dp(5), dp(12), dp(5));
+        minutesBadge.setBackground(G.round(this, 16, T.mode(this) == 3 ? 0xFFE7EFE7 : 0x22FFFFFF));
+        minutesBadge.setVisibility(View.GONE);
+        minutesText = G.tv(this, "", 12, 0xFFFFFFFF);
+        minutesText.setTypeface(com.r3.common.Loc.bold());
+        minutesText.setGravity(Gravity.CENTER);
+        minutesBadge.addView(minutesText);
+        minutesToday = G.tv(this, "النهاردة", 9, 0xB3FFFFFF);
+        minutesToday.setGravity(Gravity.CENTER);
+        minutesBadge.addView(minutesToday);
+        LinearLayout.LayoutParams mb = new LinearLayout.LayoutParams(-2, -2);
+        mb.leftMargin = dp(10);
+        head.addView(minutesBadge, mb);
+
         // Supporters badge, as rendered and approved: a 28dp gold disc inside a 44dp touch box,
         // with the gear's 10dp gap. Gold is the About card's sparkle gold, deepened for the bar.
         FrameLayout sup = new FrameLayout(this);
@@ -457,9 +477,27 @@ public class DialerActivity extends Activity {
         if (!blockedMode) applyIntent(i);
     }
 
+    /** The badge says the minutes of today; with nothing talked yet it stays out of the way. */
+    private void updateMinutes() {
+        if (minutesBadge == null) return;
+        long seconds = Stats.todaySeconds(this);
+        if (seconds < 60) { minutesBadge.setVisibility(View.GONE); return; }
+        // Latin digits on purpose: Arabic-Indic digits break in the Arabic face.
+        boolean ar = com.r3.common.Loc.isAr();
+        minutesText.setText((seconds / 60) + (ar ? " د" : "m"));
+        minutesToday.setText(ar ? "النهاردة" : "today");
+        minutesBadge.setVisibility(View.VISIBLE);
+    }
+
     @Override protected void onResume() {
         try {
             resumeUi();
+            updateMinutes();
+            KeepInTouch.check(this);                 // who has not been called for too long
+            if (getIntent() != null && getIntent().getBooleanExtra("dueCalls", false)) {
+                getIntent().removeExtra("dueCalls");
+                KeepInTouch.choose(this);
+            }
         } catch (Throwable t) {
             CrashLog.record(this, t);
             showStartupError(t);

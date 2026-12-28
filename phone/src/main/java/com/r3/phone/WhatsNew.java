@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 19) {
+            return new String[]{
+                    Loc.t("A sheet after every call, off until you turn it on, keeps a note on the number and can remind you in an hour, tomorrow morning or in a week. A small badge at the top shows the minutes you talked today."),
+                    Loc.t("The call goes to the car kit by itself and comes back to your ear when you lift the phone. «Keep in touch» reminds you to call the people you choose, and five presses of a volume key send your place to one contact.")};
+        }
         if (code == 18) {
             return new String[]{
                     Loc.t("A code that arrives by text comes up with a copy button, private numbers hide behind a secret, and an unknown number shows its network, its governorate and how often it called."),
