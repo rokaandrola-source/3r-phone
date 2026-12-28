@@ -77,12 +77,12 @@ final class Vip {
     /** Gold on the dark call screen, a deeper gold on a light page: both have to read. */
     static int nameInk(Context c, boolean onDark) {
         if (onDark) return 0xFFE8C46A;
-        return lightSurface(c) ? 0xFF8A6415 : 0xFFE8C46A;
+        return lightSurface(c) ? 0xFF553C08 : 0xFFE8C46A;
     }
 
     /** The quieter gold for the line under the name on a VIP row. */
     static int subInk(Context c) {
-        return lightSurface(c) ? 0xBB8A6415 : 0x99E8C46A;
+        return lightSurface(c) ? 0xCC5A4008 : 0x99E8C46A;
     }
 
     /** The whole row of a VIP: a soft gold card, so the row stands out among the others. */

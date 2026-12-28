@@ -1191,11 +1191,12 @@ public class DialerActivity extends Activity {
     }
 
     /** The open part of a recents row: when you last spoke, and the five things you can do with the person. */
-    private void fillExpand(LinearLayout panel, Rec r, boolean vip) {
+    private void fillExpand(LinearLayout panel, Rec r, boolean vip, boolean missed) {
         panel.removeAllViews();
-        int ink = vip ? Vip.subInk(this) : G.fg(this, 0xCCFFFFFF);
+        int ink = RowSkin.tinted(vip, missed) ? RowSkin.nameInk(this, vip, missed) : G.fg(this, 0xCCFFFFFF);
         View rule = new View(this);
-        rule.setBackgroundColor(vip ? 0x33B98C2E : (T.mode(this) == 3 ? 0x0F000000 : 0x1FFFFFFF));
+        rule.setBackgroundColor(vip ? 0x33B98C2E : missed ? 0x33C0392B
+                : (Vip.lightSurface(this) ? 0x0F000000 : 0x1FFFFFFF));
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, 1);
         rl.leftMargin = dp(14);
         rl.rightMargin = dp(14);
@@ -1234,7 +1235,7 @@ public class DialerActivity extends Activity {
             View disc = T.badge(this, icons[k], 34, 17,
                     G.round(this, dp(17), 0x1F000000 | (cols[k] & 0x00FFFFFF)), cols[k]);
             cell.addView(disc);
-            TextView lb = G.tv(this, labels[k], 10, vip ? Vip.subInk(this) : G.fg(this, 0x991B1B1B));
+            TextView lb = G.tv(this, labels[k], 10, RowSkin.labelInk(this, vip, missed));
             lb.setGravity(Gravity.CENTER);
             lb.setPadding(0, dp(5), 0, 0);
             cell.addView(lb);
@@ -1449,12 +1450,12 @@ public class DialerActivity extends Activity {
             // A VIP row is gold as a whole: the card, the name and the line under it.
             h.row.setBackground(RowSkin.card(DialerActivity.this, vip, missed, 20));
             h.nm.setText(Vip.name(DialerActivity.this, shown + (r.count > 1 ? "  (" + r.count + ")" : ""),
-                    r.number, !G.calm(DialerActivity.this)));
+                    r.number, !Vip.lightSurface(DialerActivity.this)));
             // The colour comes from the theme's own ink, never a fixed white: on the calm page a
             // fixed white name was invisible on the white row. Missed keeps a red that reads on both.
-            h.nm.setTextColor(vip ? Vip.nameInk(DialerActivity.this, false) : nameInk(DialerActivity.this, missed));
+            h.nm.setTextColor(RowSkin.nameInk(DialerActivity.this, vip, missed));
             h.panel.setVisibility(r == openRow ? View.VISIBLE : View.GONE);
-            if (r == openRow) fillExpand(h.panel, r, vip);
+            if (r == openRow) fillExpand(h.panel, r, vip, missed);
             if (r.type == TYPE_CONTACT) {
                 // No call behind this row: the number, no time, no line, no call badge.
                 h.av.setBadge(0, 0);
@@ -1469,9 +1470,9 @@ public class DialerActivity extends Activity {
             String why = DisconnectReasons.recall(DialerActivity.this, r.number, r.date);
             h.sub.setText(rowSubtitle(shown, r.number, sp.getBoolean("hideNumbers", false), kind,
                     SimLines.label(DialerActivity.this, r.acc), why, r.count));
-            h.sub.setTextColor(vip ? Vip.subInk(DialerActivity.this) : G.fg(DialerActivity.this, 0xCCFFFFFF));
+            h.sub.setTextColor(RowSkin.subInk(DialerActivity.this, vip, missed));
             h.when.setText(when(r.date));
-            h.when.setTextColor(vip ? Vip.subInk(DialerActivity.this) : G.fg(DialerActivity.this, 0xB3FFFFFF));
+            h.when.setTextColor(RowSkin.subInk(DialerActivity.this, vip, missed));
             // Which line the call used, right beside the time: "1" or "2" on a small SIM chip.
             int slot = sp.getBoolean("simBadge", true) ? SimLines.slot(DialerActivity.this, r.acc) : 0;
             if (slot > 0) {
@@ -1615,11 +1616,11 @@ public class DialerActivity extends Activity {
             h.av.setRelation(Relations.of(DialerActivity.this, c.id, c.number));
             h.av.setBadge(0, 0);
             h.row.setBackground(RowSkin.card(DialerActivity.this, cvip, false, 20));
-            h.nm.setText(Vip.name(DialerActivity.this, c.name, c.number, !G.calm(DialerActivity.this)));
-            h.nm.setTextColor(cvip ? Vip.nameInk(DialerActivity.this, false) : G.fg(DialerActivity.this, 0xFFFFFFFF));
+            h.nm.setText(Vip.name(DialerActivity.this, c.name, c.number, !Vip.lightSurface(DialerActivity.this)));
+            h.nm.setTextColor(RowSkin.nameInk(DialerActivity.this, cvip, false));
             int extra = numCount.containsKey(c.id) ? numCount.get(c.id) - 1 : 0;
             h.sub.setText(c.number + (extra > 0 ? "  \u2022  +" + extra + " " + com.r3.common.Loc.t("more") : ""));
-            h.sub.setTextColor(cvip ? Vip.subInk(DialerActivity.this) : G.fg(DialerActivity.this, 0xCCFFFFFF));
+            h.sub.setTextColor(RowSkin.subInk(DialerActivity.this, cvip, false));
             h.star.setVisibility(c.starred ? View.VISIBLE : View.GONE);
             configSwipe(h, c.number);
             return cv;

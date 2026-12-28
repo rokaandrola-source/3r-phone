@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 28) {
+            return new String[]{
+                    Loc.t("The gold VIP row and the red missed row: everything written inside them is dark and clear now, on every look."),
+                    Loc.t("On the glass page the name and the number used to sink into the light card behind them.")};
+        }
         if (code == 27) {
             return new String[]{
                     Loc.t("Tap any row in the call log and it opens: how many times you spoke and when you last did, with Share, Copy number, Message, Call and WhatsApp under it."),

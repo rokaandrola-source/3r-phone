@@ -64,6 +64,7 @@ public class VipLogTest {
             System.out.println("THEME " + theme + " has=" + Vip.has(a, NUM) + " nameColor=" + Integer.toHexString(name.getCurrentTextColor())
                     + " expected=" + Integer.toHexString(Vip.nameInk(a, false)) + " bg=" + desc
                     + " sub=" + sub(row));
+            if (theme == 0) System.out.println("INKS " + inks(row));
             assertTrue("the name is gold on theme " + theme,
                     name.getCurrentTextColor() == Vip.nameInk(a, false));
             if (true) {
@@ -127,6 +128,19 @@ public class VipLogTest {
             }
         }
         return null;
+    }
+
+    private static String inks(View v) {
+        StringBuilder b = new StringBuilder();
+        if (v instanceof TextView) {
+            b.append("[").append(((TextView) v).getText()).append("=")
+                    .append(Integer.toHexString(((TextView) v).getCurrentTextColor())).append("] ");
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) b.append(inks(g.getChildAt(i)));
+        }
+        return b.toString();
     }
 
     private static TextView name(View v) {

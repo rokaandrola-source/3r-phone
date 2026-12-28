@@ -40,8 +40,34 @@ final class RowSkin {
         return d;
     }
 
-    /** The missed name: a red that holds on a light page, the bright one only on the dark themes. */
+    /** The missed name: a deep red that holds on a light page, the bright one only on the dark themes. */
     static int missedInk(Context c) {
-        return Vip.lightSurface(c) ? 0xFFC0392B : 0xFFFF7B72;
+        return Vip.lightSurface(c) ? 0xFF9E1B12 : 0xFFFF7B72;
+    }
+
+    /** True when the row itself is tinted, so everything written on it has to hold against that tint. */
+    static boolean tinted(boolean vip, boolean missed) { return vip || missed; }
+
+    /**
+     * The name on a row. A tinted row carries a dark name on a light page: a gold name on a gold card
+     * and a red name on a red card both read as one block, and he could not tell them apart.
+     */
+    static int nameInk(Context c, boolean vip, boolean missed) {
+        if (vip) return Vip.nameInk(c, false);
+        if (missed) return missedInk(c);
+        return G.fg(c, 0xFFFFFFFF);
+    }
+
+    /** The number, the time and the line under the name: dark inside a tinted row, never white. */
+    static int subInk(Context c, boolean vip, boolean missed) {
+        if (vip) return Vip.subInk(c);
+        if (missed) return Vip.lightSurface(c) ? 0xCC8C2A20 : 0x99FF9A94;
+        return G.fg(c, 0xCCFFFFFF);
+    }
+
+    /** The small labels under the action buttons in an open row. */
+    static int labelInk(Context c, boolean vip, boolean missed) {
+        if (tinted(vip, missed) && Vip.lightSurface(c)) return 0xCC3B2A18;
+        return G.fg(c, 0x991B1B1B);
     }
 }
