@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
@@ -77,6 +78,8 @@
             android:screenOrientation="portrait" />
 
         <activity android:name=".ProfileActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".PrivateActivity" android:exported="false" />
+        <activity android:name=".StatsActivity" android:exported="false" />
         <activity android:name=".BlockedActivity" android:exported="false" android:screenOrientation="portrait" />
         <!-- Answers the phone system before a call rings. Only used when the person gives the
              call-screening role; the app works exactly the same without it. -->
@@ -92,6 +95,12 @@
 
         <receiver android:name=".CallActionReceiver" android:exported="false" />
         <receiver android:name=".ReminderReceiver" android:exported="false" />
+        <receiver android:name=".ScheduledReceiver" android:exported="false" />
+        <receiver android:name=".OtpReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".MissedCalls" android:exported="true">
             <intent-filter>
                 <action android:name="android.telecom.action.SHOW_MISSED_CALLS_NOTIFICATION" />

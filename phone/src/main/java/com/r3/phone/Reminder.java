@@ -108,6 +108,13 @@ final class Reminder {
         return false;
     }
 
+    /** «تمام»: the person has seen it and does not want it again. */
+    private static PendingIntent done(Context c) {
+        return PendingIntent.getBroadcast(c, 12,
+                new Intent(c, ReminderReceiver.class).setAction(ReminderReceiver.ACTION_DISMISS),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     private static void post(Context c, String number) {
         try {
             android.app.NotificationManager nm =
@@ -143,10 +150,10 @@ final class Reminder {
                     .setContentIntent(open)
                     .addAction(new android.app.Notification.Action.Builder(
                             android.graphics.drawable.Icon.createWithResource(c, android.R.drawable.sym_action_call),
-                            Loc.t("Call back"), back).build())
+                            Loc.t("Call them"), back).build())
                     .addAction(new android.app.Notification.Action.Builder(
-                            android.graphics.drawable.Icon.createWithResource(c, android.R.drawable.ic_menu_view),
-                            Loc.t("Open"), open).build())
+                            android.graphics.drawable.Icon.createWithResource(c, android.R.drawable.ic_menu_close_clear_cancel),
+                            Loc.t("Done"), done(c)).build())
                     .build();
             nm.notify(NID, n);
         } catch (Exception ignored) {}

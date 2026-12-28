@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 18) {
+            return new String[]{
+                    Loc.t("A code that arrives by text comes up with a copy button, private numbers hide behind a secret, and an unknown number shows its network, its governorate and how often it called."),
+                    Loc.t("Block a whole prefix at once, see the call statistics, book a call for a time you choose, and search the log in plain words.")};
+        }
         if (code == 17) {
             return new String[]{
                     Loc.t("A missed call comes back as a reminder after a quarter of an hour if nobody was called back. Change the wait or turn it off in Settings."),

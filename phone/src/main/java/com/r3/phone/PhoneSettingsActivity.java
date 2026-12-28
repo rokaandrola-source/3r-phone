@@ -262,6 +262,8 @@ public class PhoneSettingsActivity extends Activity {
         T.add(this, cg, T.switchRow(this, R.drawable.ic_sim, 0xFF0A84FF, com.r3.common.Loc.t("Show the SIM on every call"), "simBadge", true));
         T.add(this, cg, T.switchRow(this, R.drawable.ic_missed, 0xFFFF453A,
                 com.r3.common.Loc.t("Remind me about a missed call"), Reminder.KEY_ON, true));
+        T.add(this, cg, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Call statistics"),
+                com.r3.common.Loc.t("Who you talk to most, and the last seven days"), () -> startActivity(new Intent(this, StatsActivity.class))));
         T.add(this, cg, T.row(this, R.drawable.ic_missed, 0xFFFF453A, com.r3.common.Loc.t("How long after"),
                 Reminder.minutes(this) + " " + com.r3.common.Loc.t("min"), this::remindMinutes));
         box.addView(cg);
@@ -278,9 +280,18 @@ public class PhoneSettingsActivity extends Activity {
                 com.r3.common.Loc.t("Block the numbers in my list"), "screenBlocked", false));
         T.add(this, nc, T.switchRow(this, R.drawable.ic_info, 0xFFFF9F0A,
                 com.r3.common.Loc.t("Silence unknown numbers that keep calling"), "screenSpam", false));
+        T.add(this, nc, T.switchRow(this, R.drawable.ic_info, 0xFF0A84FF,
+                com.r3.common.Loc.t("Read verification codes"), Otp.KEY_ON, true));
         T.add(this, nc, T.row(this, R.drawable.ic_delete, 0xFF8E8E93, com.r3.common.Loc.t("Blocked numbers"),
                 Blocked.count(this) + com.r3.common.Loc.t(" blocked"), () -> startActivity(new Intent(this, BlockedActivity.class))));
         box.addView(nc);
+
+        // ---- Privacy ----
+        box.addView(sec("Private"));
+        LinearLayout pv = T.group(this);
+        T.add(this, pv, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Private contacts"),
+                Private.count(this) + com.r3.common.Loc.t(" hidden"), () -> startActivity(new Intent(this, PrivateActivity.class))));
+        box.addView(pv);
 
         // ---- Backup and problems ----
         box.addView(sec("Backup and problems"));

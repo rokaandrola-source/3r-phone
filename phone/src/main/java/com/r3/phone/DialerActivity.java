@@ -370,6 +370,7 @@ public class DialerActivity extends Activity {
             req.add(Manifest.permission.READ_PHONE_STATE);
             req.add(Manifest.permission.ANSWER_PHONE_CALLS);
             req.add(com.r3.common.Loc.t("android.permission.POST_NOTIFICATIONS"));
+            req.add(android.Manifest.permission.RECEIVE_SMS);
         }
         if (android.os.Build.VERSION.SDK_INT >= 31 && !has(android.Manifest.permission.BLUETOOTH_CONNECT))
             req.add(android.Manifest.permission.BLUETOOTH_CONNECT);
@@ -385,7 +386,16 @@ public class DialerActivity extends Activity {
 
     /** Where to land: explicit request first, otherwise the tab chosen in settings (Recents by default). */
     private void applyIntent(Intent i) {
-        Uri d = i.getData();
+        // A verification code tapped in the shade lands here: copy it and say so.
+        String code = i == null ? null : i.getStringExtra("copyCode");
+        if (code != null && !code.isEmpty()) {
+            try {
+                ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                        .setPrimaryClip(android.content.ClipData.newPlainText("code", code));
+                Toast.makeText(this, com.r3.common.Loc.t("The code is copied"), Toast.LENGTH_SHORT).show();
+            } catch (Exception ignored) {}
+        }
+        Uri d = i == null ? null : i.getData();
         if (d != null && "tel".equals(d.getScheme())) {
             display.setText(Uri.decode(d.getSchemeSpecificPart()));
             display.setSelection(display.length());
@@ -550,6 +560,9 @@ public class DialerActivity extends Activity {
         boolean blocked = Blocked.is(this, number);
         items.add(blocked ? com.r3.common.Loc.t("Unblock this number") : com.r3.common.Loc.t("Block this number"));
         items.add(com.r3.common.Loc.t("Ringtone for this person"));
+        items.add(com.r3.common.Loc.t("Number card"));
+        items.add(Private.is(this, number) ? com.r3.common.Loc.t("Show in the lists again") : com.r3.common.Loc.t("Keep out of the lists"));
+        items.add(com.r3.common.Loc.t("Schedule a call"));
         if (fromRecents) items.add(com.r3.common.Loc.t("Delete from history"));
         new AlertDialog.Builder(this).setTitle(name == null || name.isEmpty() ? number : name)
                 .setItems(items.toArray(new String[0]), (d, w) -> {
@@ -562,17 +575,82 @@ public class DialerActivity extends Activity {
                     } else if (w == 4) {
                         startActivity(new Intent(this, ContactEditActivity.class).putExtra("id", id).putExtra("number", number).putExtra("name", name));
                     } else if (w == 5) {
-                        if (blocked) Blocked.unblock(this, number); else Blocked.block(this, number);
+                        if (blocked) Blocked.unblock(this, number);
+                        else {
+                            Blocked.block(this, number);
+                            Blocked.offerPrefix(this, number);
+                        }
                         Toast.makeText(this, blocked ? com.r3.common.Loc.t("Unblocked") : com.r3.common.Loc.t("Blocked"), Toast.LENGTH_SHORT).show();
                     } else if (w == 6) {
                         pendingTone = number;
                         Tones.pick(this, number);
+                    } else if (w == 7) {
+                        NumberCard.show(this, number, name);
+                    } else if (w == 9) {
+                        scheduleCall(number, name);
+                    } else if (w == 8) {
+                        if (Private.is(this, number)) {
+                            Private.remove(this, number);
+                            Toast.makeText(this, com.r3.common.Loc.t("Back in the lists"), Toast.LENGTH_SHORT).show();
+                        } else {
+                            Private.add(this, number);
+                            Toast.makeText(this, com.r3.common.Loc.t("Kept out of the lists"), Toast.LENGTH_SHORT).show();
+                        }
+                        loadRecents();
                     } else {
                         try { getContentResolver().delete(CallLog.Calls.CONTENT_URI, CallLog.Calls.NUMBER + "=?", new String[]{number}); }
                         catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("Allow call-log access first"), Toast.LENGTH_SHORT).show(); }
                         loadRecents();
                     }
                 }).show();
+    }
+
+    /** When should the app call this person: soon, or at a time he picks. */
+    private void scheduleCall(final String number, final String name) {
+        final long booked = Scheduled.when(this, number);
+        String[] items = booked > 0
+                ? new String[]{com.r3.common.Loc.t("In 5 minutes"), com.r3.common.Loc.t("In 15 minutes"),
+                        com.r3.common.Loc.t("In 30 minutes"), com.r3.common.Loc.t("In an hour"),
+                        com.r3.common.Loc.t("Pick a time"), com.r3.common.Loc.t("Cancel the scheduled call")}
+                : new String[]{com.r3.common.Loc.t("In 5 minutes"), com.r3.common.Loc.t("In 15 minutes"),
+                        com.r3.common.Loc.t("In 30 minutes"), com.r3.common.Loc.t("In an hour"),
+                        com.r3.common.Loc.t("Pick a time")};
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(com.r3.common.Loc.t("Schedule a call"))
+                .setItems(items, (d, w) -> {
+                    long at;
+                    switch (w) {
+                        case 0: at = System.currentTimeMillis() + 5 * 60_000L; break;
+                        case 1: at = System.currentTimeMillis() + 15 * 60_000L; break;
+                        case 2: at = System.currentTimeMillis() + 30 * 60_000L; break;
+                        case 3: at = System.currentTimeMillis() + 60 * 60_000L; break;
+                        case 4: pickTime(number, name); return;
+                        default:
+                            Scheduled.cancel(this, number);
+                            Toast.makeText(this, com.r3.common.Loc.t("The scheduled call is off"), Toast.LENGTH_SHORT).show();
+                            return;
+                    }
+                    Scheduled.book(this, number, name, at);
+                    Toast.makeText(this, com.r3.common.Loc.t("A call is booked for") + " " + Scheduled.describe(at),
+                            Toast.LENGTH_LONG).show();
+                })
+                .show();
+    }
+
+    private void pickTime(final String number, final String name) {
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        new android.app.TimePickerDialog(this, (v, hour, minute) -> {
+            java.util.Calendar at = java.util.Calendar.getInstance();
+            at.set(java.util.Calendar.HOUR_OF_DAY, hour);
+            at.set(java.util.Calendar.MINUTE, minute);
+            at.set(java.util.Calendar.SECOND, 0);
+            if (at.getTimeInMillis() <= System.currentTimeMillis() + 60_000L) {
+                at.add(java.util.Calendar.DAY_OF_MONTH, 1);   // a time that has passed means tomorrow
+            }
+            Scheduled.book(this, number, name, at.getTimeInMillis());
+            Toast.makeText(this, com.r3.common.Loc.t("A call is booked for") + " " + Scheduled.describe(at.getTimeInMillis()),
+                    Toast.LENGTH_LONG).show();
+        }, now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE), false).show();
     }
 
     // ---------------- keypad (with a movable cursor) ----------------
@@ -1102,11 +1180,17 @@ public class DialerActivity extends Activity {
                 case 3: from = addDays(today, -6); to = addDays(today, 1); break;
                 case 4: from = customDay; to = addDays(customDay, 1); break;
             }
+            // A sentence in the search box is read as words: a day, and a person.
+            PlainSearch plain = PlainSearch.parse(searchQ);
+            if (plain.day != null) { from = plain.day[0]; to = plain.day[1]; }
             List<Rec> out = new ArrayList<>();
             Map<String, Rec> idx = new HashMap<>();
             Rec prev = null;
             for (Rec r : all) {
-                if (r.date < from || r.date >= to || !typeOk(r) || !matchRecent(r)) continue;
+                if (r.date < from || r.date >= to || !typeOk(r)) continue;
+                if (!plain.narrows() && !matchRecent(r)) continue;
+                if (plain.narrows() && !plain.whoOk(r.name, r.number)) continue;
+                if (Private.hidden(DialerActivity.this, r.number)) continue;   // kept out of every list
                 if (merge) {
                     // same number on the SAME day = one row; other days stay separate
                     String k = G.key(r.number);
@@ -1126,13 +1210,14 @@ public class DialerActivity extends Activity {
             }
             // Searching from the log reaches the address book too: a name he never called still
             // shows, so he never has to switch tabs and type it a second time.
-            String q = searchQ == null ? "" : searchQ.trim();
+            String q = plain.narrows() ? plain.person() : (searchQ == null ? "" : searchQ.trim());
             if (!q.isEmpty() && ContactsCache.loaded) {
                 java.util.Set<String> called = new java.util.HashSet<>();
                 for (Rec r : all) called.add(G.key(r.number));
                 for (ContactsCache.C c : contactHits(q)) {
                     String k = G.key(c.number);
                     if (k.isEmpty() || called.contains(k)) continue;
+                    if (Private.hidden(DialerActivity.this, c.number)) continue;
                     Rec r = new Rec();
                     r.number = c.number; r.name = c.name; r.photo = c.photo; r.id = c.id;
                     r.digits = c.digits; r.key = k; r.type = TYPE_CONTACT; r.date = 0;
@@ -1289,6 +1374,7 @@ public class DialerActivity extends Activity {
             String dq = ContactsCache.digits(q);
             List<ContactsCache.C> starts = new ArrayList<>(), inside = new ArrayList<>();
             for (ContactsCache.C c : ContactsCache.all) {
+                if (Private.hidden(DialerActivity.this, c.number)) continue;
                 if (q.isEmpty()) { inside.add(c); continue; }
                 if (letters) {
                     String n = c.name.toLowerCase();

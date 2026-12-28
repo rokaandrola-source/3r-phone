@@ -31,7 +31,7 @@ final class Backup {
             "theme", "accent", "wall", "lang",
             "photoIn", "photoOut", "photoBlur", "vibConnect", "proximity", "hideNumbers",
             "boxes", "inStyle", "thumb", "thumbY", "capsule", "mergeLog", "askSim", "simBadge",
-            "screenBlocked", "screenSpam", "blocked", "remindOn", "remindMin");
+            "screenBlocked", "screenSpam", "blocked", "remindOn", "remindMin", "readOtp", "blockedPrefixes", "privateNumbers", "privatePin");
 
     private Backup() {}
 

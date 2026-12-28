@@ -37,9 +37,97 @@ final class Blocked {
 
     static int count(Context c) { return set(c).size(); }
 
+    /** True for a blocked number, and for any number that starts with a blocked prefix. */
     static boolean is(Context c, String number) {
         String k = G.key(number);
-        return !k.isEmpty() && set(c).contains(k);
+        if (k.isEmpty()) return false;
+        if (set(c).contains(k)) return true;
+        String raw = digits(number);
+        for (String p : prefixes(c)) {
+            if (!p.isEmpty() && (raw.startsWith(p) || k.startsWith(p))) return true;
+        }
+        return false;
+    }
+
+    /** Every digit as dialled, with the country code taken off: +20 101 234 5678 -> 01012345678. */
+    static String digits(String n) {
+        if (n == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < n.length(); i++) {
+            char ch = n.charAt(i);
+            if (ch >= '0' && ch <= '9') b.append(ch);
+        }
+        String d = b.toString();
+        if (d.startsWith("0020")) d = d.substring(4);
+        else if (d.startsWith("20") && d.length() > 10) d = "0" + d.substring(2);
+        return d;
+    }
+
+    /** The first seven digits: in Egypt a spam run comes from one exchange, not one number. */
+    static String prefixOf(String number) {
+        String d = digits(number);
+        return d.length() >= 7 ? d.substring(0, 7) : d;
+    }
+
+    static List<String> prefixes(Context c) {
+        List<String> out = new ArrayList<>();
+        for (String s : T.sp(c).getString("blockedPrefixes", "").split(",")) {
+            String k = digits(s);
+            if (!k.isEmpty()) out.add(k);
+        }
+        return out;
+    }
+
+    static void addPrefix(Context c, String prefix) {
+        String k = digits(prefix);
+        if (k.isEmpty()) return;
+        List<String> now = prefixes(c);
+        if (now.contains(k)) return;
+        now.add(k);
+        StringBuilder b = new StringBuilder();
+        for (String x : now) { if (b.length() > 0) b.append(','); b.append(x); }
+        T.sp(c).edit().putString("blockedPrefixes", b.toString()).apply();
+    }
+
+    static void removePrefix(Context c, String prefix) {
+        List<String> now = prefixes(c);
+        if (!now.remove(digits(prefix))) return;
+        StringBuilder b = new StringBuilder();
+        for (String x : now) { if (b.length() > 0) b.append(','); b.append(x); }
+        T.sp(c).edit().putString("blockedPrefixes", b.toString()).apply();
+    }
+
+    /** How many calls in the log came from numbers starting with this prefix. */
+    static int callsFromPrefix(Context c, String prefix) {
+        android.database.Cursor cur = null;
+        int n = 0;
+        try {
+            cur = c.getContentResolver().query(android.provider.CallLog.Calls.CONTENT_URI,
+                    new String[]{android.provider.CallLog.Calls._ID},
+                    android.provider.CallLog.Calls.NUMBER + " LIKE ?", new String[]{prefix + "%"}, null);
+            if (cur != null) n = cur.getCount();
+        } catch (Throwable ignored) {
+        } finally { if (cur != null) try { cur.close(); } catch (Exception ignored) {} }
+        return n;
+    }
+
+    /** Offers to block the whole exchange once one of its numbers is blocked. */
+    static void offerPrefix(android.app.Activity a, String number) {
+        if (a == null || a.isFinishing()) return;
+        final String prefix = prefixOf(number);
+        if (prefix.length() < 7) return;
+        final int calls = callsFromPrefix(a, prefix);
+        new android.app.AlertDialog.Builder(a)
+                .setTitle(com.r3.common.Loc.t("Block the whole prefix?"))
+                .setMessage(com.r3.common.Loc.t("Every number that starts with") + " " + prefix
+                        + (calls > 0 ? "\n" + calls + " " + com.r3.common.Loc.t("calls in the log") : ""))
+                .setPositiveButton(com.r3.common.Loc.t("Block them all"), (d, w) -> {
+                    addPrefix(a, prefix);
+                    android.widget.Toast.makeText(a, com.r3.common.Loc.t("The whole prefix is blocked"),
+                            android.widget.Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(com.r3.common.Loc.t("This number only"), null)
+                .show();
     }
 
     static void block(Context c, String number) {

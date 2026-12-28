@@ -128,6 +128,29 @@ public class FeatureShots {
         return null;
     }
 
+
+    /** 1.0.17: the statistics page and the private numbers page, drawn from the real activities. */
+    @Test public void theStatsAndPrivateScreens() throws Exception {
+        prefs("ar");
+        Robolectric.buildContentProvider(Features1017Test.FakeStatsLog.class).create("call_log").get();
+        Activity a = Robolectric.buildActivity(StatsActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        View decor = a.getWindow().getDecorView();
+        lay(a, decor);
+        save(a, decor, "26-stats");
+
+        prefs("ar");
+        Private.setPin(RuntimeEnvironment.getApplication(), "1234");
+        Private.unlock();
+        Private.add(RuntimeEnvironment.getApplication(), "01002846010");
+        Private.add(RuntimeEnvironment.getApplication(), "01198765432");
+        Activity b = Robolectric.buildActivity(PrivateActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        View decor2 = b.getWindow().getDecorView();
+        lay(b, decor2);
+        save(b, decor2, "27-private");
+    }
+
     /** 1.0.16: the missed-call reminder rows, and the Excel export row. */
     @Test public void theReminderAndExportRows() throws Exception {
         prefs("ar");
