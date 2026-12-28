@@ -254,7 +254,9 @@ public final class T {
         }
         LinearLayout row = new LinearLayout(c);
         row.setPadding(G.dp(c, 3), G.dp(c, 3), G.dp(c, 3), G.dp(c, 3));
-        row.setBackground(G.round(c, 14, mode(c) == 3 ? 0x11000000 : 0x33000000));
+        // On a light page the strip has to be lighter than the page, not darker: a dark wash under
+        // dark ink is what made Missed / Incoming / Outgoing unreadable on the glass look.
+        row.setBackground(G.round(c, 14, mode(c) == 3 ? 0x11000000 : (G.inkPage(c) ? 0x40FFFFFF : 0x33000000)));
         final TextView[] pills = new TextView[opts.length];
         for (int i = 0; i < opts.length; i++) {
             final int idx = i;

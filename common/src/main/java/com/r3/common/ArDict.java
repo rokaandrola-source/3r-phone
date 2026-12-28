@@ -8,7 +8,7 @@ final class ArDict {
 
     static void fill(Map<String, String> m) {
         m.put("  (stopped)", "  (\u0645\u062a\u0648\u0642\u0641)");
-        m.put(" EGP", " \u062c.\u0645");
+        m.put(" EGP", " \u062c\u0646\u064a\u0647");
         m.put(" assigned", " \u0645\u064f\u0633\u0646\u064e\u062f");
         m.put(" calls", " \u0645\u0643\u0627\u0644\u0645\u0627\u062a");
         m.put(" contacts", " \u062c\u0647\u0629 \u0627\u062a\u0635\u0627\u0644");
@@ -1054,5 +1054,7 @@ final class ArDict {
         m.put("Mark someone as VIP from their page, and their name turns gold with a small VIP label in the call screen and in the call log.", "علّم أي حد إنه VIP من صفحته: صفه كله يبقى دهبي في سجل المكالمات وفي الأسماء، واسمه دهبي في شاشة المكالمة.");
         m.put("The mark stays on your phone with the rest of your settings.", "ولو عنده صورة، الصورة هي اللي بتبان؛ ولو مفيش صورة، الحرف بتاعه يبقى في عملة دهبية. والعلامة بتتحفظ على موبايلك مع باقي إعداداتك.");
         m.put("This is how it looks on your home screen", "هكذا شكلها على الشاشة الرئيسية");
+        m.put("On the supporters page the names are light and readable, every amount is one clear colour, and the back arrow sits at the top of the page like every other screen.", "\u0641\u064a \u0635\u0641\u062d\u0629 \u0623\u0641\u0636\u0644 \u0627\u0644\u062f\u0627\u0639\u0645\u064a\u0646: \u0627\u0644\u0623\u0633\u0645\u0627\u0621 \u0628\u0642\u062a \u0641\u0627\u062a\u062d\u0629 \u0648\u0645\u0642\u0631\u0648\u0621\u0629\u060c \u0648\u0627\u0644\u0645\u0628\u0644\u063a \u0628\u0644\u0648\u0646 \u0648\u0627\u062d\u062f \u0648\u0627\u0636\u062d\u060c \u0648\u0633\u0647\u0645 \u0627\u0644\u0631\u062c\u0648\u0639 \u0631\u062c\u0639 \u0644\u0623\u0639\u0644\u0649 \u0627\u0644\u0635\u0641\u062d\u0629 \u0632\u064a \u0628\u0627\u0642\u064a \u0627\u0644\u0634\u0627\u0634\u0627\u062a.");
+        m.put("The glass look has real depth now: the wallpaper is frosted behind the cards, and Missed, Incoming and Outgoing are dark on a light strip instead of sinking into it.", "\u0648\u0627\u0644\u062b\u064a\u0645 \u0627\u0644\u0632\u062c\u0627\u062c\u064a \u0628\u0642\u0649 \u0644\u0647 \u0639\u0645\u0642 \u062d\u0642\u064a\u0642\u064a: \u0627\u0644\u062e\u0644\u0641\u064a\u0629 \u0645\u0641\u0644\u062a\u0631\u0629 \u0648\u0631\u0627 \u0627\u0644\u0643\u0631\u0648\u062a\u060c \u0648\u0634\u0631\u064a\u0637 \u0641\u0627\u062a\u062d \u062a\u062d\u062a \u00ab\u0641\u0627\u0626\u062a\u0629 / \u0648\u0627\u0631\u062f\u0629 / \u0635\u0627\u062f\u0631\u0629\u00bb \u0639\u0634\u0627\u0646 \u0627\u0644\u0643\u0644\u0627\u0645 \u064a\u0628\u0627\u0646 \u0639\u0644\u064a\u0647.");
     }
 }

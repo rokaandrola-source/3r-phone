@@ -78,7 +78,7 @@ public final class G {
         g.setStroke(dp(c, 1), stroke);
         return g;
     }
-    public static Drawable glass(Context c, float r) { return grad(c, r, new int[]{0x55FFFFFF, 0x22FFFFFF, 0x3DFFFFFF}, 0x88FFFFFF); }
+    public static Drawable glass(Context c, float r) { return grad(c, r, new int[]{0x5EFFFFFF, 0x26FFFFFF, 0x44FFFFFF}, 0x99FFFFFF); }
     public static Drawable dglass(Context c, float r) { return grad(c, r, new int[]{0x8A3A4A8C, 0x782A3A78}, 0x44FFFFFF); }
     public static Drawable blue(Context c, float r) { return calm(c) ? round(c, r, 0xFF0A7AFF) : grad(c, r, new int[]{0xEE4DA3FF, 0xEE0A7AFF}, 0x99FFFFFF); }
     /** The call green: the bright one in the dark themes, a deeper sage in the calm theme. */
@@ -242,7 +242,9 @@ public final class G {
         android.content.SharedPreferences sp = a.getSharedPreferences("p", 0);
         int id = 0;
         long ver = 0;
-        int blur = sp.getInt("wallBlur", 0);
+        // Frosted by default: a sharp wallpaper behind translucent cards reads as a flat colour,
+        // not as glass. The slider in the settings moves it either way.
+        int blur = sp.getInt("wallBlur", 14);
         if (local) {
             id = sp.getInt("wall", 0);
             if (id == 3) ver = new File(a.getFilesDir(), "wall.jpg").lastModified();

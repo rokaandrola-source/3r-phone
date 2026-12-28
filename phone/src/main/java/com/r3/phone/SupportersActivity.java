@@ -56,8 +56,8 @@ public class SupportersActivity extends Activity {
     private static final int[] TIER_INK = {0xFF8A5E0C, 0xFF5C626E, 0xFF8A4514};
     private static final int[] TIER_PILL = {0xFFF5E6BF, 0xFFE9EBEF, 0xFFF3DFCE};
     private static final int[] TIER_BADGE = {R.drawable.badge_gold, R.drawable.badge_silver, R.drawable.badge_bronze};
-    /** The highlight of each metal, for ink on a dark page. */
-    private static final int[] TIER_BRIGHT = {0xFFF7E294, 0xFFEAECF3, 0xFFF6C692};
+    /** The highlight of each metal: this page is always dark under the trophy art, so names are light. */
+    private static final int[] TIER_BRIGHT = {0xFFFFD86B, 0xFFE6E9EE, 0xFFF0A868};
 
     /** Test hook: when set, the list renders these instead of the backend's. */
     static List<Supporters.Entry> PREVIEW = null;
@@ -131,15 +131,14 @@ public class SupportersActivity extends Activity {
         inner.setPadding(dp(14), dp(8), dp(14), 0);
         box.addView(inner, new LinearLayout.LayoutParams(-1, -2));
 
-        // The picture stays clear: the way back sits in the page's own header, not on a badge.
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        View back = T.badge(this, R.drawable.ic_back, 44, 20, T.card(this, 22), 0xFFFFFFFF);
+        // The way back sits at the top of the page over the picture, where every other screen has it,
+        // instead of floating in the gap under the trophy.
+        View back = T.badge(this, R.drawable.ic_back, 44, 20, G.round(this, 22, 0x66000000), 0xFFFFFFFF);
         back.setOnClickListener(v -> finish());
-        head.addView(back);
-        head.addView(new View(this), new LinearLayout.LayoutParams(0, -2, 1f));
-        head.addView(new View(this), new LinearLayout.LayoutParams(dp(44), dp(1)));
-        inner.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP | Gravity.START);
+        bl.leftMargin = dp(14);
+        bl.topMargin = dp(14);
+        hero.addView(back, bl);
 
         TextView title = G.tv(this, com.r3.common.Loc.t("Top Supporters"), 21, 0xFFFFFFFF);
         title.setTypeface(com.r3.common.Loc.bold());
@@ -153,7 +152,10 @@ public class SupportersActivity extends Activity {
         inner.addView(sub);
 
         // Why support at all: the name shows to everyone who has the app, so say it plainly.
-        TextView why = G.tv(this, com.r3.common.Loc.t("Your support puts your name in front of everyone who has the app."), 14, T.accent(this));
+        // The page is dark under the trophy on every look, so the accent blue of the light page is
+        // too dark to read here: a pale blue of the same family carries the same meaning and reads.
+        int whyInk = G.calm(this) ? T.accent(this) : 0xFFA8C8FF;
+        TextView why = G.tv(this, com.r3.common.Loc.t("Your support puts your name in front of everyone who has the app."), 14, whyInk);
         why.setTypeface(com.r3.common.Loc.bold());
         why.setGravity(Gravity.CENTER);
         why.setPadding(dp(14), dp(10), dp(14), dp(10));
@@ -168,7 +170,8 @@ public class SupportersActivity extends Activity {
         inner.addView(listHost, new LinearLayout.LayoutParams(-1, -2));
 
         TextView sec = T.section(this, com.r3.common.Loc.t("Want to support me?"));
-        sec.setTextColor(dim());
+        // The small heading over the payment rows: a step brighter than the dim body, or it vanishes.
+        sec.setTextColor(G.calm(this) ? 0x99000000 : 0xD9FFFFFF);
         inner.addView(sec);
         LinearLayout pay = T.group(this);
         T.add(this, pay, payRow(true, "Vodafone Cash", "0102 579 6968"));
@@ -240,10 +243,9 @@ public class SupportersActivity extends Activity {
         badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
         row.addView(badge, new LinearLayout.LayoutParams(dp(tier == 0 ? 30 : 27), -2));
 
-        // The name carries its metal: a white name vanished on the light glass card, and gold is
-        // what the page is about.
-        TextView nm = G.tv(this, e.name, tier == 0 ? 17 : 16,
-                G.inkPage(this) ? TIER_INK[tier] : TIER_BRIGHT[tier]);
+        // The name carries its metal, always in its light shade: the trophy art behind it is dark
+        // in every look, so a deep ink name sank into the card.
+        TextView nm = G.tv(this, e.name, tier == 0 ? 17 : 16, TIER_BRIGHT[tier]);
         nm.setTypeface(com.r3.common.Loc.bold());
         nm.setPadding(dp(12), 0, dp(6), 0);
         row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -272,12 +274,15 @@ public class SupportersActivity extends Activity {
         rank.setBackground(G.round(this, 15, 0x1F000000));
         rank.setTextColor(dim());
         row.addView(rank, new LinearLayout.LayoutParams(dp(30), dp(30)));
-        TextView nm = G.tv(this, e.name, 16, G.inkPage(this) ? GOLD_DEEP : 0xFFFFFFFF);
+        TextView nm = G.tv(this, e.name, 16, 0xFFFFD86B);
         nm.setPadding(dp(14), 0, dp(6), 0);
         row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
         if (e.amount > 0) {
-            TextView amt = G.tv(this, money(e.amount) + com.r3.common.Loc.t(" EGP"), 13, T.accent(this));
-            amt.setBackground(G.round(this, 12, 0x1A7EA69B));
+            // One colour for every amount on this page, not the accent: the accent was pale blue on
+            // a grey row and the number could not be read.
+            TextView amt = G.tv(this, money(e.amount) + com.r3.common.Loc.t(" EGP"), 13, 0xFFFFD86B);
+            amt.setTypeface(com.r3.common.Loc.bold());
+            amt.setBackground(G.round(this, 12, 0x1FFFD86B));
             amt.setPadding(dp(10), dp(4), dp(10), dp(4));
             row.addView(amt);
         }
@@ -364,11 +369,12 @@ public class SupportersActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(12), 0, dp(6), 0);
-        TextView nm = G.tv(this, name, 15, 0xFFFFFFFF);
+        // The card behind this row is light in every look, so the name follows the page, not white.
+        TextView nm = G.tv(this, name, 15, G.pageInk(this, 0xFFFFFFFF));
         nm.setTypeface(com.r3.common.Loc.bold());
         col.addView(nm);
         // The digits run left-to-right so a phone number never reverses inside the Arabic layout.
-        TextView num = G.tv(this, number, 13, 0x99000000);
+        TextView num = G.tv(this, number, 13, G.pageInk(this, 0xCCFFFFFF));
         num.setTextDirection(View.TEXT_DIRECTION_LTR);
         num.setPadding(0, dp(2), 0, 0);
         col.addView(num);

@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 32) {
+            return new String[]{
+                    Loc.t("On the supporters page the names are light and readable, every amount is one clear colour, and the back arrow sits at the top of the page like every other screen."),
+                    Loc.t("The glass look has real depth now: the wallpaper is frosted behind the cards, and Missed, Incoming and Outgoing are dark on a light strip instead of sinking into it.")};
+        }
         if (code == 31) {
             return new String[]{
                     Loc.t("WhatsApp opens from an open row again: Android 11 and later hid the app from us, so the tap did nothing even with WhatsApp installed."),
