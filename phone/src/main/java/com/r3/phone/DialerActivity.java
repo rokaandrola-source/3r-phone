@@ -702,9 +702,19 @@ public class DialerActivity extends Activity {
      * The private rows follow the lock: open, they show their real names; the moment the two
      * minutes are up they close again, without waiting for the next redraw of the whole log.
      */
+    /** A list that is being scrolled must not be rebuilt under the finger: notifyDataSetChanged
+     *  cancels the running fling, which is the dead stop the user feels. A refresh that arrives
+     *  while the list moves waits for it to settle. */
+    private boolean listBusy, pendingRecentsRefresh;
+
+    private void refreshRecents() {
+        if (recentsList != null && listBusy) { pendingRecentsRefresh = true; return; }
+        ra.notifyDataSetChanged();
+    }
+
     private void refreshPrivateRows() {
         if (!Private.hasPin(this)) return;
-        ra.notifyDataSetChanged();
+        refreshRecents();
         long until = Private.openUntil(this);
         long wait = until - System.currentTimeMillis();
         if (wait <= 0) return;
@@ -715,7 +725,7 @@ public class DialerActivity extends Activity {
     private final android.os.Handler privateTick = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable relockRows = () -> {
         try {
-            ra.notifyDataSetChanged();
+            refreshRecents();
             // A list still open keeps its own timer; otherwise the rows are closed for good now.
             if (Private.openUntil(this) > System.currentTimeMillis()) refreshPrivateRows();
         } catch (Throwable ignored) {}
@@ -742,7 +752,7 @@ public class DialerActivity extends Activity {
 
     private void startLoads() {
         if (has(Manifest.permission.READ_CONTACTS)) {
-            ContactsCache.load(this, () -> { if (csearch != null) ca.filter(csearch.getText().toString()); updateSmart(); ra.notifyDataSetChanged(); });
+            ContactsCache.load(this, () -> { if (csearch != null) ca.filter(csearch.getText().toString()); updateSmart(); refreshRecents(); });
         }
     }
 
@@ -1668,6 +1678,13 @@ public class DialerActivity extends Activity {
 
         FrameLayout f = new FrameLayout(this);
         recentsList = new ListView(this);
+        recentsList.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(android.widget.AbsListView v, int state) {
+                listBusy = state != android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
+                if (!listBusy && pendingRecentsRefresh) { pendingRecentsRefresh = false; ra.notifyDataSetChanged(); }
+            }
+            @Override public void onScroll(android.widget.AbsListView v, int first, int visible, int total) {}
+        });
         recentsList.setDivider(null);
         recentsList.setSelector(android.R.color.transparent);
         recentsList.setVerticalScrollBarEnabled(false);
@@ -2299,7 +2316,7 @@ public class DialerActivity extends Activity {
                     // Glass rows have no call button: the row places the call, the info button opens it.
                     if (T.mode(DialerActivity.this) == 0) { Dial.call(DialerActivity.this, rr.number); return; }
                     openRow = openRow == rr ? null : rr;
-                    ra.notifyDataSetChanged();
+                    refreshRecents();
                 });
                 h.row.setOnLongClickListener(v -> { Rec rr = (Rec) fh.row.getTag(); numberMenu(rr.number, rr.name, rr.id, rr.photo, true); return true; });
                 h.call.setOnClickListener(v -> {
@@ -2307,7 +2324,7 @@ public class DialerActivity extends Activity {
                     if (rr == null) return;
                     if (T.mode(DialerActivity.this) == 0) {   // the info button opens the row
                         openRow = openRow == rr ? null : rr;
-                        ra.notifyDataSetChanged();
+                        refreshRecents();
                         return;
                     }
                     Dial.call(DialerActivity.this, rr.number);

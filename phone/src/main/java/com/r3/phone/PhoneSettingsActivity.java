@@ -311,8 +311,7 @@ public class PhoneSettingsActivity extends Activity {
             });
             bl.addView(sb);
             T.add(this, ap, bl);
-            T.add(this, ap, T.row(this, R.drawable.ic_palette, 0xFF4E9E6A, com.r3.common.Loc.t("App icon"),
-                    IconPick.currentName(this), () -> IconPick.picker(this)));
+            // No "App icon" row: there is one flat icon now, so a picker would be a dead choice.
             LinearLayout colors = new LinearLayout(this);
             colors.setOrientation(LinearLayout.VERTICAL);
             colors.setPadding(dp(14), dp(10), dp(14), dp(12));
