@@ -1133,5 +1133,7 @@ final class EgDict {
 
         m.put("Words that had gone white on a white page are readable again, in every theme: the settings rows, the supporters page, About and the private password box.", "الكلام اللي كان أبيض على صفحة بيضا بقى مقروء في كل الثيمات: صفوف الإعدادات وصفحة الداعمين وAbout وخانة الباسورد في الخاصة.");
         m.put("The calls list no longer stops under your finger while you scroll, and the app icon is one flat green in every look.", "ليستة المكالمات مابقتش تقف تحت صباعك وأنت بتسحب، وأيقونة التطبيق بقت أخضر سادة في كل الأشكال.");
+        m.put("The contacts list now stops above the tab bar, so the last name is never hidden behind it.", "ليستة جهات الاتصال بقت بتقف فوق شريط التابات، فآخر اسم مش بيتخبى وراه.");
+        m.put("This build records what the calls list does while you drag it, so a stop in the scroll can be found and fixed.", "الإصدار ده بيسجّل اللي بيحصل في ليستة المكالمات وأنت بتسحب، عشان نلاقي وقفة السكرول ونصلحها.");
     }
 }

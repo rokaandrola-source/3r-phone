@@ -59,13 +59,20 @@ public final class T {
             int w = getWidth(), h = getHeight();
             float r = h / 2f;
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setColor(on ? accent(c) : (G.inkPage(c) ? 0xFFCFD2D8 : 0xFF3A3D45));
+            // An off switch has to look like a switch. The old off track sat a shade off the card,
+            // so a row with its switch off looked like a row with no switch at all.
+            final boolean light = G.inkPage(c);
+            int track = on ? (light ? accentDeep(c) : accent(c))
+                    : (light ? 0xFF8E949E : 0xFF8A929D);
+            p.setColor(track);
             cv.drawRoundRect(0, 0, w, h, r, r, p);
             float inset = G.dp(c, 2);
             float d = h - inset * 2;
             float x = on ? w - inset - d : inset;
             if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) x = w - x - d;
-            p.setColor(0xFFFFFFFF);
+            // The knob keeps a real edge on both states: white on the deep sage and on the grey,
+            // dark ink on the sage track of the dark looks.
+            p.setColor(on && !light ? 0xFF10231E : 0xFFFFFFFF);
             cv.drawCircle(x + d / 2f, h / 2f, d / 2f, p);
         }
     }

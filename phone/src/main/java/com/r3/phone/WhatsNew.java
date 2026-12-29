@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 47) {
+            return new String[]{
+                    Loc.t("The contacts list now stops above the tab bar, so the last name is never hidden behind it."),
+                    Loc.t("This build records what the calls list does while you drag it, so a stop in the scroll can be found and fixed.")};
+        }
         if (code == 46) {
             return new String[]{
                     Loc.t("Words that had gone white on a white page are readable again, in every theme: the settings rows, the supporters page, About and the private password box."),

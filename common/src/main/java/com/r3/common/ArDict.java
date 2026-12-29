@@ -1133,5 +1133,7 @@ final class ArDict {
 
         m.put("Words that had gone white on a white page are readable again, in every theme: the settings rows, the supporters page, About and the private password box.", "الكلمات التي كانت بيضاء على صفحة بيضاء صارت مقروءة في كل الثيمات: صفوف الإعدادات وصفحة الداعمين وصفحة حول والتطبيق وخانة كلمة السر الخاصة.");
         m.put("The calls list no longer stops under your finger while you scroll, and the app icon is one flat green in every look.", "قائمة المكالمات لم تعد تتوقف تحت إصبعك أثناء التمرير، وأيقونة التطبيق صارت أخضر سادة في كل الأشكال.");
+        m.put("The contacts list now stops above the tab bar, so the last name is never hidden behind it.", "قائمة جهات الاتصال تقف الآن فوق شريط التبويبات، فلا يختفي آخر اسم خلفه.");
+        m.put("This build records what the calls list does while you drag it, so a stop in the scroll can be found and fixed.", "هذا الإصدار يسجّل ما تفعله قائمة المكالمات أثناء السحب، حتى نجد توقف التمرير ونصلحه.");
     }
 }
