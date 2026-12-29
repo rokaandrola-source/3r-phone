@@ -1131,5 +1131,7 @@ final class ArDict {
         m.put("Your own card with a square another phone can scan, a cleanup for duplicate names, and an offer to save a number you just spoke to for the first time.", "بطاقتك الشخصية بمربع يقرأه هاتف آخر، وتنظيف للأسماء المكررة، وعرض بحفظ رقم كلّمته لأول مرة.");
         m.put("The Egyptian emergency numbers in one place, with a message that sends your place, the minutes you talked this month, and a fingerprint lock for the whole app.", "أرقام الطوارئ المصرية في مكان واحد، ورسالة ترسل مكانك، ووقت الكلام هذا الشهر، وقفل التطبيق بالبصمة.");
 
+        m.put("Words that had gone white on a white page are readable again, in every theme: the settings rows, the supporters page, About and the private password box.", "الكلمات التي كانت بيضاء على صفحة بيضاء صارت مقروءة في كل الثيمات: صفوف الإعدادات وصفحة الداعمين وصفحة حول والتطبيق وخانة كلمة السر الخاصة.");
+        m.put("The calls list no longer stops under your finger while you scroll, and the app icon is one flat green in every look.", "قائمة المكالمات لم تعد تتوقف تحت إصبعك أثناء التمرير، وأيقونة التطبيق صارت أخضر سادة في كل الأشكال.");
     }
 }

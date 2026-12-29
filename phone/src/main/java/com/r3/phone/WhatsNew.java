@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 46) {
+            return new String[]{
+                    Loc.t("Words that had gone white on a white page are readable again, in every theme: the settings rows, the supporters page, About and the private password box."),
+                    Loc.t("The calls list no longer stops under your finger while you scroll, and the app icon is one flat green in every look.")};
+        }
         if (code == 45) {
             return new String[]{
                     Loc.t("The round button beside the tabs now hides the keypad and brings it back, the way the pull does."),

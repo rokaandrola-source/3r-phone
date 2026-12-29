@@ -1131,5 +1131,7 @@ final class EgDict {
         m.put("Your own card with a square another phone can scan, a cleanup for duplicate names, and an offer to save a number you just spoke to for the first time.", "بطاقتك الشخصية بمربع يقرأه موبايل تاني، وتنضيف الأسماء المكررة، وعرض بحفظ رقم كلمته أول مرة.");
         m.put("The Egyptian emergency numbers in one place, with a message that sends your place, the minutes you talked this month, and a fingerprint lock for the whole app.", "أرقام الطوارئ المصرية في مكان واحد، ورسالة تبعت مكانك، ووقت الكلام الشهر ده، وقفل التطبيق بالبصمة.");
 
+        m.put("Words that had gone white on a white page are readable again, in every theme: the settings rows, the supporters page, About and the private password box.", "الكلام اللي كان أبيض على صفحة بيضا بقى مقروء في كل الثيمات: صفوف الإعدادات وصفحة الداعمين وAbout وخانة الباسورد في الخاصة.");
+        m.put("The calls list no longer stops under your finger while you scroll, and the app icon is one flat green in every look.", "ليستة المكالمات مابقتش تقف تحت صباعك وأنت بتسحب، وأيقونة التطبيق بقت أخضر سادة في كل الأشكال.");
     }
 }
