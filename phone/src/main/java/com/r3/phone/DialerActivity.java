@@ -2403,9 +2403,16 @@ public class DialerActivity extends Activity {
             // The hairline that separates flat glass rows sits on the row's last pixels and was
             // covering the bottom of the coloured border. A row with its own border keeps no
             // hairline: the border is the edge.
-            if (T.mode(DialerActivity.this) == 0 && h.row.getParent() instanceof android.view.ViewGroup) {
-                View rule = ((android.view.ViewGroup) h.row.getParent()).findViewWithTag("row:rule");
-                if (rule != null) rule.setVisibility(vip || missed ? View.GONE : View.VISIBLE);
+            if (T.mode(DialerActivity.this) == 0) {
+                View up = h.row;
+                for (int step = 0; step < 4 && up.getParent() instanceof android.view.ViewGroup; step++) {
+                    up = (View) up.getParent();
+                    View rule = ((android.view.ViewGroup) up).findViewWithTag("row:rule");
+                    if (rule != null) {
+                        rule.setVisibility(vip || missed ? View.GONE : View.VISIBLE);
+                        break;
+                    }
+                }
             }
             h.nm.setText(Vip.name(DialerActivity.this, shown + (r.count > 1 ? "  (" + r.count + ")" : ""),
                     r.number, !Vip.lightSurface(DialerActivity.this)));
