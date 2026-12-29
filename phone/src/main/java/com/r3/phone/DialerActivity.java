@@ -1547,23 +1547,32 @@ public class DialerActivity extends Activity {
             chips.addView(dateChips[i]);
         }
         pickChip = chip(com.r3.common.Loc.t("Pick a date"), this::pickDate);
+        hsv.addView(chips);
         if (HEAD == 2) {
-            // One row: the filters, then the dates in the order they are used - today and
-            // yesterday first, so they are on screen without a swipe; picking a date is last.
+            // One row: the call filters are pinned at the start and never move, so the chosen
+            // filter is always on screen. Only the dates scroll, in the space that is left, and
+            // the row is scrolled to whichever date is chosen.
             seg.setPadding(dp(6), dp(2), dp(6), dp(2));
             chips.removeAllViews();
-            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(190), -2);
-            slp.rightMargin = dp(6);
-            chips.addView(seg, slp);
-            chips.addView(chipIcon);
+            chips.setPadding(dp(8), 0, dp(6), 0);
             chips.addView(dateChips[1]);
             chips.addView(dateChips[2]);
             chips.addView(dateChips[3]);
             chips.addView(dateChips[0]);
             chips.addView(pickChip);
+            LinearLayout fixed = new LinearLayout(this);
+            fixed.setGravity(Gravity.CENTER_VERTICAL);
+            fixed.addView(seg, new LinearLayout.LayoutParams(dp(188), -2));
+            fixed.addView(chipIcon);
+            LinearLayout outer = new LinearLayout(this);
+            outer.setGravity(Gravity.CENTER_VERTICAL);
+            outer.setPadding(dp(14), 0, dp(14), dp(8));
+            outer.addView(fixed, new LinearLayout.LayoutParams(-2, -2));
+            outer.addView(hsv, new LinearLayout.LayoutParams(0, -2, 1f));
+            recHeader.addView(outer, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            recHeader.addView(hsv, new LinearLayout.LayoutParams(-1, -2));
         }
-        hsv.addView(chips);
-        recHeader.addView(hsv, new LinearLayout.LayoutParams(-1, -2));
 
         // The date picker gets its own row: a long label never clips at the screen edge.
         LinearLayout chipRow2 = new LinearLayout(this);

@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 42) {
+            return new String[]{
+                    Loc.t("The call filters stay where they are at the top of the list, so the filter in use is always on screen."),
+                    Loc.t("The date row scrolls on its own to the date you picked.")};
+        }
         if (code == 41) {
             return new String[]{
                     Loc.t("Pulling the keypad sheet away no longer moves the calls list: only the sheet moves, and the list stays exactly where it was."),
