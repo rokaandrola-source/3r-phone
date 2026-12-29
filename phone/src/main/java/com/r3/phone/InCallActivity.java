@@ -760,10 +760,13 @@ public class InCallActivity extends Activity {
         DisconnectCause dc = call.getDetails().getDisconnectCause();
         // Say what actually happened. When the cause is unknown we say so instead of guessing.
         String reason = DisconnectReasons.text(dc);
-        String detail = DisconnectReasons.detail(dc);
         retry = !incoming && DisconnectReasons.retryable(dc);
         statusT.setText(reason);
-        if (!detail.isEmpty()) subT.setText(detail);
+        // The platform's own description of the disconnect is untranslated system text ("Local" on an
+        // ordinary hang-up), and our line above already says what happened in the app's language.
+        // Nothing else is put under the name.
+        subT.setText("");
+        subT.setVisibility(View.GONE);
         DisconnectReasons.remember(this, number, System.currentTimeMillis(), dc);
 
         // A second or third call is still alive: it takes the screen over instead of closing it.
