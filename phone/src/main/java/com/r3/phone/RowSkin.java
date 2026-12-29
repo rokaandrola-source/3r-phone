@@ -31,7 +31,9 @@ final class RowSkin {
         if (!vip && !missed) return null;
         // The border is drawn inside the row on all four sides: a stroke on the very bottom edge
         // was half outside the row and the list cut it off, which is what looked broken.
-        int side = Math.round(G.dp(c, 3)), top = Math.round(G.dp(c, 2)), bottom = top;
+        // The glass row keeps a hairline in its last 2dp; the border is lifted above it so the
+        // line is never partly covered and its weight is the same all the way round.
+        int side = Math.round(G.dp(c, 3)), top = Math.round(G.dp(c, 2)), bottom = Math.round(G.dp(c, 4));
         if (vip) return new android.graphics.drawable.InsetDrawable(VipGlow.make(c), side, top, side, bottom);
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.RECTANGLE);
