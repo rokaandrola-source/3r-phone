@@ -119,6 +119,7 @@ public class DialerActivity extends Activity {
     private int frostHeight = -1;
     /** The floating tab bar of the glass look, and the column of keys the sheet has to leave room for. */
     private View barRowRef;
+    private int lastBottomInset;
     /** The bar's own surface carried down to the last pixel of the screen, under the navigation inset. */
     private View barFoot;
     private LinearLayout keypadCol;
@@ -171,9 +172,14 @@ public class DialerActivity extends Activity {
         return h > 0 ? h + dp(18) : 0;
     }
 
-    /** The face of the bottom bar, made solid: the strip under it must not read as a window. */
+    /**
+     * The face of the surface at the bottom of the screen. In the glass look that is the pad's own
+     * sheet, which frosts to white at its foot, so the strip under it is the sheet carrying on and
+     * not a second surface. It is solid: not one pixel of the picture may show in the inset.
+     */
     private int barSurface() {
-        if (T.mode(this) == 0 || T.mode(this) == 3) return 0xFFFFFFFF;
+        if (T.mode(this) == 0) return 0xFFFDFDFD;
+        if (T.mode(this) == 3) return 0xFFFFFFFF;
         int page = T.opaquePage(this);
         int r = (int) (((page >> 16) & 255) * 0.86f + 255 * 0.14f);
         int g = (int) (((page >> 8) & 255) * 0.86f + 255 * 0.14f);
@@ -189,7 +195,11 @@ public class DialerActivity extends Activity {
      */
     private void placeBarFoot(int bottomInset) {
         if (barFoot == null) return;
-        int h = bottomInset + dp(12);
+        // Only the pad's own surface runs to the bottom of the screen. With the pad away there is
+        // no surface there at all: the picture takes the screen whole and the tabs float on it.
+        barFoot.setVisibility(T.mode(this) == 0 && tab == 0 && !padAway ? View.VISIBLE : View.GONE);
+        lastBottomInset = bottomInset;
+        int h = bottomInset + dp(1);
         if (barFoot.getLayoutParams().height != h) {
             barFoot.getLayoutParams().height = h;
             barFoot.requestLayout();
@@ -848,6 +858,7 @@ public class DialerActivity extends Activity {
         float p = padAway ? 1f : Math.min(1f, padPulled / span);
         if (p >= 1f) padAway = true;
         pageKeys.setTranslationY(travel * p);
+        placeBarFoot(lastBottomInset);
         // Option 1: the header only exists once the sheet is out of the way, so the rows get the
         // whole page while the pad is up.
         if (recHeaderBox != null && HEAD == 1 && !padAway) recHeaderBox.setVisibility(View.GONE);
