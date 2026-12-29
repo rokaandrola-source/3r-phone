@@ -41,6 +41,8 @@ public class PhoneSettingsActivity extends Activity {
     /** Where the page was before a rebuild or a recreate: choosing something must not move it. */
     private int keepScroll = -1;
     private boolean askedSos;
+    /** Which category this page shows; null means the top page of categories. */
+    private String group;
     private int dp(float v) { return G.dp(this, v); }
 
     @Override
@@ -62,7 +64,7 @@ public class PhoneSettingsActivity extends Activity {
         View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> finish());
         head.addView(back);
-        TextView t = G.tv(this, com.r3.common.Loc.t("Phone settings"), 20, G.pageInk(this, 0xFFFFFFFF));
+        TextView t = G.tv(this, group == null ? com.r3.common.Loc.t("Phone settings") : com.r3.common.Loc.t(title(group)), 20, G.pageInk(this, 0xFFFFFFFF));
         t.setTypeface(com.r3.common.Loc.bold());
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
@@ -79,6 +81,7 @@ public class PhoneSettingsActivity extends Activity {
         col.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
         scroller = sv;
         setContentView(root);
+        group = getIntent().getStringExtra("group");
         if (b != null) keepScroll = b.getInt("scrollY", 0);
         build();
     }
@@ -142,6 +145,45 @@ public class PhoneSettingsActivity extends Activity {
         return row;
     }
 
+
+    /** The category this page is showing, by name. */
+    private static String title(String key) {
+        switch (key) {
+            case "look": return "Appearance & look";
+            case "calls": return "Calls & answering";
+            case "dialer": return "Dialer & log";
+            case "block": return "Nuisance calls";
+            case "privacy": return "Privacy & lock";
+            case "sos": return "Emergency";
+            case "tools": return "Tools & backup";
+            default: return "About & help";
+        }
+    }
+
+    private boolean in(String g) { return g.equals(group); }
+
+    /**
+     * The top page: one row per category. Every row opens this same screen with the category named,
+     * so a detail page is the same code with a smaller list, and nothing lives in two places.
+     */
+    private void buildTop() {
+        LinearLayout card = T.group(this);
+        cat(card, "look", R.drawable.ic_palette, 0xFF4E9E6A, "Appearance & look", "Theme, background, text size, language");
+        cat(card, "calls", R.drawable.ic_call, G.callGreen(this), "Calls & answering", "Answering, call screen, photos, reminders");
+        cat(card, "dialer", R.drawable.ic_dialpad, 0xFF8E8E93, "Dialer & log", "Opening tab, taps, swipes, speed dial");
+        cat(card, "block", R.drawable.ic_block, 0xFFFF453A, "Blocking & spam", "Blocking, silencing, verification codes");
+        cat(card, "privacy", R.drawable.ic_shield, 0xFF5E5CE6, "Privacy & lock", "App lock, private contacts");
+        cat(card, "sos", R.drawable.ic_alarm, 0xFFFF453A, "Emergency", "Contact, five presses, numbers");
+        cat(card, "tools", R.drawable.ic_heart, 0xFFFF4D8D, "Tools & backup", "Card, cleanup, backup, Excel");
+        cat(card, "help", R.drawable.ic_info, T.accent(this), "About & help", "Suggestion, support, updates");
+        box.addView(card);
+    }
+
+    private void cat(LinearLayout card, String key, int icon, int color, String title, String sub) {
+        T.add(this, card, T.row(this, icon, color, com.r3.common.Loc.t(title), com.r3.common.Loc.t(sub),
+                () -> startActivity(new Intent(this, PhoneSettingsActivity.class).putExtra("group", key))));
+    }
+
     private void build() {
         // Choosing something rebuilds this page (and the appearance rows recreate it). Either way the
         // person stays where they were: the scroll is taken before and put back after the new rows land.
@@ -149,253 +191,281 @@ public class PhoneSettingsActivity extends Activity {
         keepScroll = -1;
         box.removeAllViews();
 
-        box.addView(sec("Calls"));
-        LinearLayout cs = T.group(this);
-        T.add(this, cs, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Answer style"),
-                AnswerPick.currentName(this), () -> AnswerPick.picker(this)));
-        T.add(this, cs, T.switchRow(this, R.drawable.ic_person, 0xFF5E5CE6, com.r3.common.Loc.t("Contact photo on incoming calls"), "photoIn", true));
-        T.add(this, cs, T.switchRow(this, R.drawable.ic_person, 0xFF5E5CE6, com.r3.common.Loc.t("Contact photo on outgoing calls"), "photoOut", true));
-        T.add(this, cs, T.switchRow(this, R.drawable.ic_palette, 0xFFBF5AF2, com.r3.common.Loc.t("Blur the photo"), "photoBlur", false));
-        T.add(this, cs, T.switchRow(this, R.drawable.ic_ring, 0xFFFF9F0A, com.r3.common.Loc.t("Vibrate when the call connects"), "vibConnect", true));
-        T.add(this, cs, T.switchRow(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Turn screen off at your ear"), "proximity", true));
-        LinearLayout ic = cs;   // the same card: one Calls section, not four
-        T.add(this, ic, T.segment(this, com.r3.common.Loc.t("Incoming call style"), new String[]{com.r3.common.Loc.t("Auto"), com.r3.common.Loc.t("Pop-up"), com.r3.common.Loc.t("Full screen")}, sp.getInt("inStyle", 0),
-                v -> sp.edit().putInt("inStyle", v).apply()));
-        T.add(this, ic, T.segment(this, com.r3.common.Loc.t("Floating answer buttons (hold to move them)"), new String[]{com.r3.common.Loc.t("Off"), com.r3.common.Loc.t("Right"), com.r3.common.Loc.t("Left")}, sp.getInt("thumb", 0),
-                v -> sp.edit().putInt("thumb", v).apply()));
-        T.add(this, ic, T.switchRow(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Floating call bubble (tap to return)"), "capsule", true));
-        boolean canDraw = CallOverlay.canDraw(this);
-        Runnable askOverlay = canDraw ? null : () -> {
-            // Sideloaded apps hit Android's "Restricted settings": the overlay
-            // toggle stays blocked until the user removes the restriction from
-            // App info. Guide them instead of sending them to a blocked toggle.
-            new AlertDialog.Builder(this)
-                    .setTitle(com.r3.common.Loc.t("One step first"))
-                    .setMessage(com.r3.common.Loc.t("If the allow switch is blocked (Restricted setting): open App info, tap 'Remove restriction' (or the top-right menu, then 'Allow restricted settings'), then come back here and allow."))
-                    .setPositiveButton(com.r3.common.Loc.t("Open App info"), (d, w) -> {
-                        try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
-                        catch (Exception ignored) {}
-                    })
-                    .setNeutralButton(com.r3.common.Loc.t("Continue to the switch"), (d, w) -> {
-                        try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
-                        catch (Exception ignored) {}
-                    })
-                    .setNegativeButton(com.r3.common.Loc.t("Cancel"), null)
-                    .show();
-        };
-        T.add(this, ic, T.row(this, R.drawable.ic_info, 0xFF5E5CE6, com.r3.common.Loc.t("Display over other apps"), canDraw ? com.r3.common.Loc.t("Allowed") : com.r3.common.Loc.t("Allow"), askOverlay));
-        // The ringer can only come back on a silent phone with this access, so it is asked for plainly,
-        // right beside the other incoming-call switches it belongs to.
-        if (!Silence.allowed(this)) {
-            T.add(this, ic, T.row(this, R.drawable.ic_moon, 0xFF5E5CE6,
-                    com.r3.common.Loc.t("Let the ringer work when someone calls twice"),
-                    com.r3.common.Loc.t("Allow"), () -> Silence.ask(this)));
-            T.add(this, ic, T.row(this, R.drawable.ic_info, 0xFF8E8E93,
-                    com.r3.common.Loc.t("Without this access 3R Phone cannot bring the ringer back on a silent phone."), "", () -> {}));
+        if (group == null) { buildTop(); return; }
+
+        if (in("calls")) {
+            box.addView(sec("Calls"));
+            LinearLayout cs = T.group(this);
+            T.add(this, cs, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Answer style"),
+                    AnswerPick.currentName(this), () -> AnswerPick.picker(this)));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_person, 0xFF5E5CE6, com.r3.common.Loc.t("Contact photo on incoming calls"), "photoIn", true));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_person, 0xFF5E5CE6, com.r3.common.Loc.t("Contact photo on outgoing calls"), "photoOut", true));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_palette, 0xFFBF5AF2, com.r3.common.Loc.t("Blur the photo"), "photoBlur", false));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_ring, 0xFFFF9F0A, com.r3.common.Loc.t("Vibrate when the call connects"), "vibConnect", true));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Turn screen off at your ear"), "proximity", true));
+            LinearLayout ic = cs;   // the same card: one Calls section, not four
+            T.add(this, ic, T.segment(this, com.r3.common.Loc.t("Incoming call style"), new String[]{com.r3.common.Loc.t("Auto"), com.r3.common.Loc.t("Pop-up"), com.r3.common.Loc.t("Full screen")}, sp.getInt("inStyle", 0),
+                    v -> sp.edit().putInt("inStyle", v).apply()));
+            T.add(this, ic, T.segment(this, com.r3.common.Loc.t("Floating answer buttons (hold to move them)"), new String[]{com.r3.common.Loc.t("Off"), com.r3.common.Loc.t("Right"), com.r3.common.Loc.t("Left")}, sp.getInt("thumb", 0),
+                    v -> sp.edit().putInt("thumb", v).apply()));
+            T.add(this, ic, T.switchRow(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Floating call bubble (tap to return)"), "capsule", true));
+            boolean canDraw = CallOverlay.canDraw(this);
+            Runnable askOverlay = canDraw ? null : () -> {
+                // Sideloaded apps hit Android's "Restricted settings": the overlay
+                // toggle stays blocked until the user removes the restriction from
+                // App info. Guide them instead of sending them to a blocked toggle.
+                new AlertDialog.Builder(this)
+                        .setTitle(com.r3.common.Loc.t("One step first"))
+                        .setMessage(com.r3.common.Loc.t("If the allow switch is blocked (Restricted setting): open App info, tap 'Remove restriction' (or the top-right menu, then 'Allow restricted settings'), then come back here and allow."))
+                        .setPositiveButton(com.r3.common.Loc.t("Open App info"), (d, w) -> {
+                            try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+                            catch (Exception ignored) {}
+                        })
+                        .setNeutralButton(com.r3.common.Loc.t("Continue to the switch"), (d, w) -> {
+                            try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+                            catch (Exception ignored) {}
+                        })
+                        .setNegativeButton(com.r3.common.Loc.t("Cancel"), null)
+                        .show();
+            };
+            T.add(this, ic, T.row(this, R.drawable.ic_info, 0xFF5E5CE6, com.r3.common.Loc.t("Display over other apps"), canDraw ? com.r3.common.Loc.t("Allowed") : com.r3.common.Loc.t("Allow"), askOverlay));
+            // The ringer can only come back on a silent phone with this access, so it is asked for plainly,
+            // right beside the other incoming-call switches it belongs to.
+            if (!Silence.allowed(this)) {
+                T.add(this, ic, T.row(this, R.drawable.ic_moon, 0xFF5E5CE6,
+                        com.r3.common.Loc.t("Let the ringer work when someone calls twice"),
+                        com.r3.common.Loc.t("Allow"), () -> Silence.ask(this)));
+                T.add(this, ic, T.row(this, R.drawable.ic_info, 0xFF8E8E93,
+                        com.r3.common.Loc.t("Without this access 3R Phone cannot bring the ringer back on a silent phone."), "", () -> {}));
+            }
+
+            T.add(this, cs, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Call screen"),
+                    com.r3.common.Loc.t("Buttons, order and the photo"), () -> startActivity(new Intent(this, CallScreenActivity.class))));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_sim, 0xFF8E8E93, com.r3.common.Loc.t("Hide phone numbers"), "hideNumbers", false));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_sim, T.accent(this), com.r3.common.Loc.t("Show the SIM on every call"), "simBadge", true));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_missed, 0xFFFF453A,
+                    com.r3.common.Loc.t("Remind me about a missed call"), Reminder.KEY_ON, true));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_edit, T.accent(this),
+                    com.r3.common.Loc.t("Note after a call"), Notes.KEY_ON, false));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_bluetooth, T.accent(this),
+                    com.r3.common.Loc.t("Send the call to the car"), EarSwitch.KEY_ON, true));
+            T.add(this, cs, T.row(this, R.drawable.ic_person_add, T.accent(this), com.r3.common.Loc.t("Keep in touch"),
+                    KeepInTouch.numbers(this).size() + com.r3.common.Loc.t(" people"),
+                    () -> startActivity(new Intent(this, KeepInTouchActivity.class))));
+            T.add(this, cs, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Call statistics"),
+                    com.r3.common.Loc.t("Who you talk to most, and the last seven days"), () -> startActivity(new Intent(this, StatsActivity.class))));
+            T.add(this, cs, T.row(this, R.drawable.ic_missed, 0xFFFF453A, com.r3.common.Loc.t("How long after"),
+                    Reminder.minutes(this) + " " + com.r3.common.Loc.t("min"), this::remindMinutes));
+            box.addView(cs);
         }
 
-        LinearLayout dl = cs;
-        T.add(this, dl, T.segment(this, com.r3.common.Loc.t("Open the app on"), new String[]{com.r3.common.Loc.t("Recents"), com.r3.common.Loc.t("Keypad"), com.r3.common.Loc.t("Contacts")}, sp.getInt("startTab", 0),
-                v -> sp.edit().putInt("startTab", v).apply()));
-        T.add(this, dl, T.segment(this, com.r3.common.Loc.t("Tapping a person"), new String[]{com.r3.common.Loc.t("Opens profile"), com.r3.common.Loc.t("Calls")}, sp.getInt("tapAction", 0),
-                v -> sp.edit().putInt("tapAction", v).apply()));
-        T.add(this, dl, T.segment(this, com.r3.common.Loc.t("Swipe a name to the right"), new String[]{com.r3.common.Loc.t("Calls"), com.r3.common.Loc.t("Messages")}, sp.getInt("swipeRight", 0),
-                v -> sp.edit().putInt("swipeRight", v).apply()));
-        T.add(this, dl, T.switchRow(this, R.drawable.ic_history, 0xFF5E5CE6, com.r3.common.Loc.t("Merge repeated numbers (per day)"), "mergeLog", true));
-        T.add(this, dl, T.switchRow(this, R.drawable.ic_sim, T.accent(this), com.r3.common.Loc.t("Ask which SIM for every call"), "askSim", false));
-        T.add(this, dl, T.row(this, R.drawable.ic_dialpad, 0xFF8E8E93, com.r3.common.Loc.t("Speed dial (hold keys 1-9)"), speedCount() + com.r3.common.Loc.t(" set"), this::speedDialMenu));
+        if (in("dialer")) {
+            box.addView(sec("Dialing"));
+            LinearLayout dl = T.group(this);
+        
+            T.add(this, dl, T.segment(this, com.r3.common.Loc.t("Open the app on"), new String[]{com.r3.common.Loc.t("Recents"), com.r3.common.Loc.t("Keypad"), com.r3.common.Loc.t("Contacts")}, sp.getInt("startTab", 0),
+                    v -> sp.edit().putInt("startTab", v).apply()));
+            T.add(this, dl, T.segment(this, com.r3.common.Loc.t("Tapping a person"), new String[]{com.r3.common.Loc.t("Opens profile"), com.r3.common.Loc.t("Calls")}, sp.getInt("tapAction", 0),
+                    v -> sp.edit().putInt("tapAction", v).apply()));
+            T.add(this, dl, T.segment(this, com.r3.common.Loc.t("Swipe a name to the right"), new String[]{com.r3.common.Loc.t("Calls"), com.r3.common.Loc.t("Messages")}, sp.getInt("swipeRight", 0),
+                    v -> sp.edit().putInt("swipeRight", v).apply()));
+            T.add(this, dl, T.switchRow(this, R.drawable.ic_history, 0xFF5E5CE6, com.r3.common.Loc.t("Merge repeated numbers (per day)"), "mergeLog", true));
+            T.add(this, dl, T.switchRow(this, R.drawable.ic_sim, T.accent(this), com.r3.common.Loc.t("Ask which SIM for every call"), "askSim", false));
+            T.add(this, dl, T.row(this, R.drawable.ic_dialpad, 0xFF8E8E93, com.r3.common.Loc.t("Speed dial (hold keys 1-9)"), speedCount() + com.r3.common.Loc.t(" set"), this::speedDialMenu));
 
-        LinearLayout cg = cs;
-        T.add(this, cg, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Call screen"),
-                com.r3.common.Loc.t("Buttons, order and the photo"), () -> startActivity(new Intent(this, CallScreenActivity.class))));
-        T.add(this, cg, T.switchRow(this, R.drawable.ic_sim, 0xFF8E8E93, com.r3.common.Loc.t("Hide phone numbers"), "hideNumbers", false));
-        T.add(this, cg, T.switchRow(this, R.drawable.ic_sim, T.accent(this), com.r3.common.Loc.t("Show the SIM on every call"), "simBadge", true));
-        T.add(this, cg, T.switchRow(this, R.drawable.ic_missed, 0xFFFF453A,
-                com.r3.common.Loc.t("Remind me about a missed call"), Reminder.KEY_ON, true));
-        T.add(this, cg, T.switchRow(this, R.drawable.ic_edit, T.accent(this),
-                com.r3.common.Loc.t("Note after a call"), Notes.KEY_ON, false));
-        T.add(this, cg, T.switchRow(this, R.drawable.ic_bluetooth, T.accent(this),
-                com.r3.common.Loc.t("Send the call to the car"), EarSwitch.KEY_ON, true));
-        T.add(this, cg, T.row(this, R.drawable.ic_person_add, T.accent(this), com.r3.common.Loc.t("Keep in touch"),
-                KeepInTouch.numbers(this).size() + com.r3.common.Loc.t(" people"),
-                () -> startActivity(new Intent(this, KeepInTouchActivity.class))));
-        T.add(this, cg, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Call statistics"),
-                com.r3.common.Loc.t("Who you talk to most, and the last seven days"), () -> startActivity(new Intent(this, StatsActivity.class))));
-        T.add(this, cg, T.row(this, R.drawable.ic_missed, 0xFFFF453A, com.r3.common.Loc.t("How long after"),
-                Reminder.minutes(this) + " " + com.r3.common.Loc.t("min"), this::remindMinutes));
-        box.addView(cs);
-        box.addView(sec("Appearance"));
-        LinearLayout ap = T.group(this);
-        final android.content.SharedPreferences scalePrefs = getSharedPreferences("phone", 0);
-        T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Display size"),
-                new String[]{com.r3.common.Loc.t("Small"), com.r3.common.Loc.t("Default"), com.r3.common.Loc.t("Large")},
-                scaleIndex(com.r3.common.G.uiScale(this)), v -> {
-                    scalePrefs.edit().putFloat("dispScale", v == 0 ? 0.88f : v == 2 ? 1.14f : 1f).apply();
-                    com.r3.common.G.resetScale();
-                    recreate();
-                }));
-        T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Text size"),
-                new String[]{com.r3.common.Loc.t("Small"), com.r3.common.Loc.t("Default"), com.r3.common.Loc.t("Large"), com.r3.common.Loc.t("Extra large")},
-                textIndex(com.r3.common.G.textScale(this)), v -> {
-                    scalePrefs.edit().putFloat("textScale", new float[]{0.9f, 1f, 1.15f, 1.3f}[v]).apply();
-                    com.r3.common.G.resetScale();
-                    recreate();
-                }));
-        final float recDisp = com.r3.common.G.recommendedDisplay(this);
-        T.add(this, ap, T.row(this, R.drawable.ic_info, G.callGreen(this), com.r3.common.Loc.t("Recommended for this phone"),
-                com.r3.common.Loc.t("Tap to apply"), () -> {
-                    scalePrefs.edit().putFloat("dispScale", recDisp).putFloat("textScale", 1f).apply();
-                    com.r3.common.G.resetScale();
-                    recreate();
-                }));
-        // Three languages, always in this order: English, فصحى, مصري.
-        T.add(this, ap, T.segment(this, "Language", new String[]{"English", "\u0627\u0644\u0639\u0631\u0628\u064a\u0629", "\u0645\u0635\u0631\u064a"},
-                langIndex(com.r3.common.Loc.mode()), v -> {
-                    com.r3.common.Loc.setMode(this, new String[]{"en", "ar", "arz"}[v]);
-                    startActivity(new Intent(this, DialerActivity.class)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-                }));
-        T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Theme"), new String[]{com.r3.common.Loc.t("Glass"), com.r3.common.Loc.t("Dark"), com.r3.common.Loc.t("Black"), com.r3.common.Loc.t("Calm")}, sp.getInt("theme", 0), v -> {
-            // The calm look starts on sage, the accent the admin app uses; a colour he picked himself is kept.
-            if (v == 3 && sp.getInt("accent", 0) == 0) sp.edit().putInt("accent", T.SAGE);
-            sp.edit().putInt("theme", v).apply();
-            recreate();
-        }));
-        T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Background"), new String[]{com.r3.common.Loc.t("Glass Blue"), com.r3.common.Loc.t("Violet"), com.r3.common.Loc.t("Aurora"), com.r3.common.Loc.t("My photo")},
-                Math.max(0, gp.getInt("wall", 0)), v -> {
-                    if (v == 3 && !new File(getFilesDir(), com.r3.common.Loc.t("wall.jpg")).exists()) { pickPhoto(); return; }
-                    gp.edit().putInt("wall", v).apply();
+            box.addView(dl);
+        }
+
+        if (in("look")) {
+            box.addView(sec("Appearance"));
+            LinearLayout ap = T.group(this);
+            final android.content.SharedPreferences scalePrefs = getSharedPreferences("phone", 0);
+            T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Display size"),
+                    new String[]{com.r3.common.Loc.t("Small"), com.r3.common.Loc.t("Default"), com.r3.common.Loc.t("Large")},
+                    scaleIndex(com.r3.common.G.uiScale(this)), v -> {
+                        scalePrefs.edit().putFloat("dispScale", v == 0 ? 0.88f : v == 2 ? 1.14f : 1f).apply();
+                        com.r3.common.G.resetScale();
+                        recreate();
+                    }));
+            T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Text size"),
+                    new String[]{com.r3.common.Loc.t("Small"), com.r3.common.Loc.t("Default"), com.r3.common.Loc.t("Large"), com.r3.common.Loc.t("Extra large")},
+                    textIndex(com.r3.common.G.textScale(this)), v -> {
+                        scalePrefs.edit().putFloat("textScale", new float[]{0.9f, 1f, 1.15f, 1.3f}[v]).apply();
+                        com.r3.common.G.resetScale();
+                        recreate();
+                    }));
+            final float recDisp = com.r3.common.G.recommendedDisplay(this);
+            T.add(this, ap, T.row(this, R.drawable.ic_info, G.callGreen(this), com.r3.common.Loc.t("Recommended for this phone"),
+                    com.r3.common.Loc.t("Tap to apply"), () -> {
+                        scalePrefs.edit().putFloat("dispScale", recDisp).putFloat("textScale", 1f).apply();
+                        com.r3.common.G.resetScale();
+                        recreate();
+                    }));
+            // Three languages, always in this order: English, فصحى, مصري.
+            T.add(this, ap, T.segment(this, "Language", new String[]{"English", "\u0627\u0644\u0639\u0631\u0628\u064a\u0629", "\u0645\u0635\u0631\u064a"},
+                    langIndex(com.r3.common.Loc.mode()), v -> {
+                        com.r3.common.Loc.setMode(this, new String[]{"en", "ar", "arz"}[v]);
+                        startActivity(new Intent(this, DialerActivity.class)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                    }));
+            T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Theme"), new String[]{com.r3.common.Loc.t("Glass"), com.r3.common.Loc.t("Dark"), com.r3.common.Loc.t("Black"), com.r3.common.Loc.t("Calm")}, sp.getInt("theme", 0), v -> {
+                // The calm look starts on sage, the accent the admin app uses; a colour he picked himself is kept.
+                if (v == 3 && sp.getInt("accent", 0) == 0) sp.edit().putInt("accent", T.SAGE);
+                sp.edit().putInt("theme", v).apply();
+                recreate();
+            }));
+            T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Background"), new String[]{com.r3.common.Loc.t("Glass Blue"), com.r3.common.Loc.t("Violet"), com.r3.common.Loc.t("Aurora"), com.r3.common.Loc.t("My photo")},
+                    Math.max(0, gp.getInt("wall", 0)), v -> {
+                        if (v == 3 && !new File(getFilesDir(), com.r3.common.Loc.t("wall.jpg")).exists()) { pickPhoto(); return; }
+                        gp.edit().putInt("wall", v).apply();
+                        G.invalidateWall();
+                        recreate();
+                    }));
+            T.add(this, ap, T.row(this, R.drawable.ic_image, 0xFF5E5CE6, com.r3.common.Loc.t("Choose my own background photo"), "", this::pickPhoto));
+            LinearLayout bl = new LinearLayout(this);
+            bl.setOrientation(LinearLayout.VERTICAL);
+            bl.setPadding(dp(14), dp(10), dp(14), dp(12));
+            TextView bt = G.tv(this, com.r3.common.Loc.t("Background blur: ") + gp.getInt("wallBlur", 14), 15, G.pageInk(this, 0xFFFFFFFF));
+            bl.addView(bt);
+            SeekBar sb = new SeekBar(this);
+            sb.setMax(25);
+            sb.setProgress(gp.getInt("wallBlur", 14));
+            sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(SeekBar s, int v, boolean user) { bt.setText(com.r3.common.Loc.t("Background blur: ") + v); }
+                public void onStartTrackingTouch(SeekBar s) {}
+                public void onStopTrackingTouch(SeekBar s) {
+                    gp.edit().putInt("wallBlur", s.getProgress()).apply();
                     G.invalidateWall();
                     recreate();
-                }));
-        T.add(this, ap, T.row(this, R.drawable.ic_image, 0xFF5E5CE6, com.r3.common.Loc.t("Choose my own background photo"), "", this::pickPhoto));
-        LinearLayout bl = new LinearLayout(this);
-        bl.setOrientation(LinearLayout.VERTICAL);
-        bl.setPadding(dp(14), dp(10), dp(14), dp(12));
-        TextView bt = G.tv(this, com.r3.common.Loc.t("Background blur: ") + gp.getInt("wallBlur", 14), 15, G.pageInk(this, 0xFFFFFFFF));
-        bl.addView(bt);
-        SeekBar sb = new SeekBar(this);
-        sb.setMax(25);
-        sb.setProgress(gp.getInt("wallBlur", 14));
-        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int v, boolean user) { bt.setText(com.r3.common.Loc.t("Background blur: ") + v); }
-            public void onStartTrackingTouch(SeekBar s) {}
-            public void onStopTrackingTouch(SeekBar s) {
-                gp.edit().putInt("wallBlur", s.getProgress()).apply();
-                G.invalidateWall();
-                recreate();
+                }
+            });
+            bl.addView(sb);
+            T.add(this, ap, bl);
+            LinearLayout colors = new LinearLayout(this);
+            colors.setOrientation(LinearLayout.VERTICAL);
+            colors.setPadding(dp(14), dp(10), dp(14), dp(12));
+            colors.addView(G.tv(this, com.r3.common.Loc.t("Accent colour"), 15, G.pageInk(this, 0xFFFFFFFF)));
+            LinearLayout dots = new LinearLayout(this);
+            dots.setPadding(0, dp(10), 0, 0);
+            int cur = sp.getInt("accent", 0);
+            for (int i = 0; i < T.ACCENTS.length; i++) {
+                final int idx = i;
+                View c = T.badge(this, i == cur ? R.drawable.ic_check : R.drawable.ic_info, 34, i == cur ? 19 : 1, G.circle(T.ACCENTS[i]), G.pageInk(this, 0xFFFFFFFF));
+                ((LinearLayout.LayoutParams) c.getLayoutParams()).rightMargin = dp(8);
+                c.setOnClickListener(v -> { sp.edit().putInt("accent", idx).apply(); recreate(); });
+                dots.addView(c);
             }
-        });
-        bl.addView(sb);
-        T.add(this, ap, bl);
-        LinearLayout colors = new LinearLayout(this);
-        colors.setOrientation(LinearLayout.VERTICAL);
-        colors.setPadding(dp(14), dp(10), dp(14), dp(12));
-        colors.addView(G.tv(this, com.r3.common.Loc.t("Accent colour"), 15, G.pageInk(this, 0xFFFFFFFF)));
-        LinearLayout dots = new LinearLayout(this);
-        dots.setPadding(0, dp(10), 0, 0);
-        int cur = sp.getInt("accent", 0);
-        for (int i = 0; i < T.ACCENTS.length; i++) {
-            final int idx = i;
-            View c = T.badge(this, i == cur ? R.drawable.ic_check : R.drawable.ic_info, 34, i == cur ? 19 : 1, G.circle(T.ACCENTS[i]), G.pageInk(this, 0xFFFFFFFF));
-            ((LinearLayout.LayoutParams) c.getLayoutParams()).rightMargin = dp(8);
-            c.setOnClickListener(v -> { sp.edit().putInt("accent", idx).apply(); recreate(); });
-            dots.addView(c);
+            // Seven dots no longer fit one line on a narrow phone: the row scrolls instead of clipping.
+            android.widget.HorizontalScrollView dotScroll = new android.widget.HorizontalScrollView(this);
+            dotScroll.setHorizontalScrollBarEnabled(false);
+            dots.setPadding(0, dp(10), dp(14), 0);
+            dotScroll.addView(dots);
+            colors.addView(dotScroll);
+            T.add(this, ap, colors);
+            T.add(this, ap, T.row(this, R.drawable.ic_palette, 0xFF4E9E6A, com.r3.common.Loc.t("App icon"),
+                    IconPick.currentName(this), () -> IconPick.picker(this)));
+            box.addView(ap);
         }
-        // Seven dots no longer fit one line on a narrow phone: the row scrolls instead of clipping.
-        android.widget.HorizontalScrollView dotScroll = new android.widget.HorizontalScrollView(this);
-        dotScroll.setHorizontalScrollBarEnabled(false);
-        dots.setPadding(0, dp(10), dp(14), 0);
-        dotScroll.addView(dots);
-        colors.addView(dotScroll);
-        T.add(this, ap, colors);
-        T.add(this, ap, T.row(this, R.drawable.ic_palette, 0xFF4E9E6A, com.r3.common.Loc.t("App icon"),
-                IconPick.currentName(this), () -> IconPick.picker(this)));
-        box.addView(ap);
-        box.addView(sec("Nuisance calls"));
-        LinearLayout nc = T.group(this);
-        boolean role = hasScreeningRole();
-        if (!role) {
-            T.add(this, nc, T.row(this, R.drawable.ic_block, 0xFFFF453A,
-                    com.r3.common.Loc.t("Allow call screening"),
-                    com.r3.common.Loc.t("Needed before blocking"), this::askScreeningRole));
+
+        if (in("block")) {
+            box.addView(sec("Nuisance calls"));
+            LinearLayout nc = T.group(this);
+            boolean role = hasScreeningRole();
+            if (!role) {
+                T.add(this, nc, T.row(this, R.drawable.ic_block, 0xFFFF453A,
+                        com.r3.common.Loc.t("Allow call screening"),
+                        com.r3.common.Loc.t("Needed before blocking"), this::askScreeningRole));
+            }
+            T.add(this, nc, T.switchRow(this, R.drawable.ic_block, 0xFFFF453A,
+                    com.r3.common.Loc.t("Block the numbers in my list"), "screenBlocked", false));
+            T.add(this, nc, T.switchRow(this, R.drawable.ic_info, 0xFFFF9F0A,
+                    com.r3.common.Loc.t("Silence unknown numbers that keep calling"), "screenSpam", false));
+            T.add(this, nc, T.switchRow(this, R.drawable.ic_info, T.accent(this),
+                    com.r3.common.Loc.t("Read verification codes"), Otp.KEY_ON, true));
+            T.add(this, nc, T.row(this, R.drawable.ic_delete, 0xFF8E8E93, com.r3.common.Loc.t("Blocked numbers"),
+                    Blocked.count(this) + com.r3.common.Loc.t(" blocked"), () -> startActivity(new Intent(this, BlockedActivity.class))));
+            box.addView(nc);
         }
-        T.add(this, nc, T.switchRow(this, R.drawable.ic_block, 0xFFFF453A,
-                com.r3.common.Loc.t("Block the numbers in my list"), "screenBlocked", false));
-        T.add(this, nc, T.switchRow(this, R.drawable.ic_info, 0xFFFF9F0A,
-                com.r3.common.Loc.t("Silence unknown numbers that keep calling"), "screenSpam", false));
-        T.add(this, nc, T.switchRow(this, R.drawable.ic_info, T.accent(this),
-                com.r3.common.Loc.t("Read verification codes"), Otp.KEY_ON, true));
-        T.add(this, nc, T.row(this, R.drawable.ic_delete, 0xFF8E8E93, com.r3.common.Loc.t("Blocked numbers"),
-                Blocked.count(this) + com.r3.common.Loc.t(" blocked"), () -> startActivity(new Intent(this, BlockedActivity.class))));
-        T.add(this, nc, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Private contacts"),
-                com.r3.common.Loc.t("Private list") + "  \u00b7  " + Private.count(this), () -> startActivity(new Intent(this, PrivateActivity.class))));
-        box.addView(nc);
-        // ---- Privacy and security ----
-        box.addView(sec("Privacy and security"));
-        LinearLayout pv = T.group(this);
-        T.add(this, pv, lockRow());
-        box.addView(pv);
 
-        box.addView(sec("Emergency"));
-        LinearLayout em = T.group(this);
-        T.add(this, em, T.row(this, R.drawable.ic_call, 0xFFFF453A, com.r3.common.Loc.t("Emergency contact"),
-                Emergency.number(this).isEmpty() ? com.r3.common.Loc.t("Not set")
-                        : (Emergency.name(this).isEmpty() ? Emergency.number(this) : Emergency.name(this)),
-                this::pickEmergency));
-        T.add(this, em, T.switchRow(this, R.drawable.ic_alarm, 0xFFFF453A,
-                com.r3.common.Loc.t("Five presses of a volume key"), Emergency.KEY_ON, false));
-        T.add(this, em, T.row(this, R.drawable.ic_shield, 0xFFFF453A, com.r3.common.Loc.t("Emergency numbers"),
-                com.r3.common.Loc.t("One tap each"), () -> startActivity(new Intent(this, EmergencyNumbersActivity.class))));
-        box.addView(em);
-        LinearLayout rg = T.group(this);   // tools: the contact pages and the backup rows share one card
-        T.add(this, rg, T.row(this, R.drawable.ic_heart, 0xFFFF4D8D, com.r3.common.Loc.t("Relations & effects"), com.r3.common.Loc.t("Hearts, frames, colours"),
-                () -> startActivity(new Intent(this, RelationsActivity.class))));
-        T.add(this, rg, T.row(this, R.drawable.ic_person, 0xFF4E9E6A, com.r3.common.Loc.t("My card"),
-                com.r3.common.Loc.t("Your number as a square"), () -> startActivity(new Intent(this, MyCardActivity.class))));
-        T.add(this, rg, T.row(this, R.drawable.ic_people, 0xFFFF9F0A, com.r3.common.Loc.t("Contact cleanup"),
-                com.r3.common.Loc.t("Duplicates and empty names"), () -> startActivity(new Intent(this, CleanupActivity.class))));
+        if (in("privacy")) {
+            box.addView(sec("Privacy and security"));
+            LinearLayout pv = T.group(this);
+            T.add(this, pv, lockRow());
+            T.add(this, pv, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Private contacts"),
+                    com.r3.common.Loc.t("Private list") + "  \u00b7  " + Private.count(this), () -> startActivity(new Intent(this, PrivateActivity.class))));
+            box.addView(pv);
+        }
 
-        box.addView(sec("Backup and tools"));
-        LinearLayout bp = rg;
-        T.add(this, bp, T.row(this, R.drawable.ic_download, T.accent(this), com.r3.common.Loc.t("Save my settings to a file"),
-                com.r3.common.Loc.t("The look and blocked numbers"), () -> Backup.export(this)));
-        T.add(this, bp, T.row(this, R.drawable.ic_copy, T.accent(this), com.r3.common.Loc.t("Restore settings from a file"),
-                com.r3.common.Loc.t("From a file, on any phone"), () -> Backup.restore(this)));
-        T.add(this, bp, T.row(this, R.drawable.ic_download, T.accent(this), com.r3.common.Loc.t("Export names and calls to Excel"),
-                com.r3.common.Loc.t("One Excel file"), () -> Export.start(this)));
-        T.add(this, bp, T.row(this, R.drawable.ic_info, 0xFFFF9F0A, com.r3.common.Loc.t("Something went wrong?"),
-                com.r3.common.Loc.t("Send the last error with one tap"), this::showBugReport));
-        box.addView(rg);
-        box.addView(sec("About the app"));
-        LinearLayout ag = T.group(this);
-        boolean def = isDefault();
-        Runnable ask = def ? null : new Runnable() { @Override public void run() { askDefault(); } };
-        T.add(this, ag, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Default Phone app"), def ? com.r3.common.Loc.t("Yes") : com.r3.common.Loc.t("Set now"), ask));
-        T.add(this, ag, T.switchRow(this, R.drawable.ic_info, 0xFF8E8E93, com.r3.common.Loc.t("Send anonymous usage count"), "usageCount", true));
-        // The feedback form had no way in from Settings: the screen existed but nothing opened it.
-        T.add(this, ag, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Tour the app again"),
-                com.r3.common.Loc.t("Every screen, step by step"), () -> {
-                    Tour.start(this);
-                    Intent ti = new Intent(this, DialerActivity.class);
-                    ti.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                    startActivity(ti);
-                }));
-        T.add(this, ag, T.row(this, R.drawable.ic_mail, 0xFFFF9500, com.r3.common.Loc.t("Suggestion or complaint"),
-                com.r3.common.Loc.t("Tell us what you think"), () -> startActivity(new Intent(this, FeedbackActivity.class))));
+        if (in("sos")) {
+            box.addView(sec("Emergency"));
+            LinearLayout em = T.group(this);
+            T.add(this, em, T.row(this, R.drawable.ic_call, 0xFFFF453A, com.r3.common.Loc.t("Emergency contact"),
+                    Emergency.number(this).isEmpty() ? com.r3.common.Loc.t("Not set")
+                            : (Emergency.name(this).isEmpty() ? Emergency.number(this) : Emergency.name(this)),
+                    this::pickEmergency));
+            T.add(this, em, T.switchRow(this, R.drawable.ic_alarm, 0xFFFF453A,
+                    com.r3.common.Loc.t("Five presses of a volume key"), Emergency.KEY_ON, false));
+            T.add(this, em, T.row(this, R.drawable.ic_shield, 0xFFFF453A, com.r3.common.Loc.t("Emergency numbers"),
+                    com.r3.common.Loc.t("One tap each"), () -> startActivity(new Intent(this, EmergencyNumbersActivity.class))));
+            box.addView(em);
+        }
 
-        LinearLayout sg = ag;
-        T.add(this, sg, T.row(this, R.drawable.ic_heart, 0xFFFF4D8D, com.r3.common.Loc.t("Support the Developer"), com.r3.common.Loc.t("Keep the app free"),
-                () -> SupportUi.showSupport(this)));
-        T.add(this, sg, T.row(this, R.drawable.ic_star, 0xFFFFB300, com.r3.common.Loc.t("Top Supporters"), com.r3.common.Loc.t("The people keeping it going"),
-                () -> SupportUi.showSupporters(this)));
+        if (in("tools")) {
+            box.addView(sec("Backup and tools"));
+            LinearLayout bp = T.group(this);
+            T.add(this, bp, T.row(this, R.drawable.ic_heart, 0xFFFF4D8D, com.r3.common.Loc.t("Relations & effects"), com.r3.common.Loc.t("Hearts, frames, colours"),
+                    () -> startActivity(new Intent(this, RelationsActivity.class))));
+            T.add(this, bp, T.row(this, R.drawable.ic_person, 0xFF4E9E6A, com.r3.common.Loc.t("My card"),
+                    com.r3.common.Loc.t("Your number as a square"), () -> startActivity(new Intent(this, MyCardActivity.class))));
+            T.add(this, bp, T.row(this, R.drawable.ic_people, 0xFFFF9F0A, com.r3.common.Loc.t("Contact cleanup"),
+                    com.r3.common.Loc.t("Duplicates and empty names"), () -> startActivity(new Intent(this, CleanupActivity.class))));
 
-        LinearLayout ab = ag;
-        T.add(this, ab, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("About & developer"), "", () -> startActivity(new Intent(this, AboutActivity.class))));
-        if (!BuildConfig.STORE_BUILD)   // the store version updates through the store only
-            T.add(this, ab, T.row(this, R.drawable.ic_download, G.callGreen(this), com.r3.common.Loc.t("Check for updates"),
-                "v" + Edition.versionName(this), () -> Edition.openUpdateScreen(this)));
-        box.addView(ag);
+            box.addView(sec("Backup and tools"));
+        
+            T.add(this, bp, T.row(this, R.drawable.ic_download, T.accent(this), com.r3.common.Loc.t("Save my settings to a file"),
+                    com.r3.common.Loc.t("The look and blocked numbers"), () -> Backup.export(this)));
+            T.add(this, bp, T.row(this, R.drawable.ic_copy, T.accent(this), com.r3.common.Loc.t("Restore settings from a file"),
+                    com.r3.common.Loc.t("From a file, on any phone"), () -> Backup.restore(this)));
+            T.add(this, bp, T.row(this, R.drawable.ic_download, T.accent(this), com.r3.common.Loc.t("Export names and calls to Excel"),
+                    com.r3.common.Loc.t("One Excel file"), () -> Export.start(this)));
+            T.add(this, bp, T.row(this, R.drawable.ic_info, 0xFFFF9F0A, com.r3.common.Loc.t("Something went wrong?"),
+                    com.r3.common.Loc.t("Send the last error with one tap"), this::showBugReport));
+            box.addView(bp);
+        }
+
+        if (in("help")) {
+            box.addView(sec("About the app"));
+            LinearLayout ag = T.group(this);
+            box.addView(sec("About the app"));
+            boolean def = isDefault();
+            Runnable ask = def ? null : new Runnable() { @Override public void run() { askDefault(); } };
+            T.add(this, ag, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Default Phone app"), def ? com.r3.common.Loc.t("Yes") : com.r3.common.Loc.t("Set now"), ask));
+            T.add(this, ag, T.switchRow(this, R.drawable.ic_info, 0xFF8E8E93, com.r3.common.Loc.t("Send anonymous usage count"), "usageCount", true));
+            // The feedback form had no way in from Settings: the screen existed but nothing opened it.
+            T.add(this, ag, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Tour the app again"),
+                    com.r3.common.Loc.t("Every screen, step by step"), () -> {
+                        Tour.start(this);
+                        Intent ti = new Intent(this, DialerActivity.class);
+                        ti.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                        startActivity(ti);
+                    }));
+            T.add(this, ag, T.row(this, R.drawable.ic_mail, 0xFFFF9500, com.r3.common.Loc.t("Suggestion or complaint"),
+                    com.r3.common.Loc.t("Tell us what you think"), () -> startActivity(new Intent(this, FeedbackActivity.class))));
+
+            LinearLayout sg = ag;
+            T.add(this, sg, T.row(this, R.drawable.ic_heart, 0xFFFF4D8D, com.r3.common.Loc.t("Support the Developer"), com.r3.common.Loc.t("Keep the app free"),
+                    () -> SupportUi.showSupport(this)));
+            T.add(this, sg, T.row(this, R.drawable.ic_star, 0xFFFFB300, com.r3.common.Loc.t("Top Supporters"), com.r3.common.Loc.t("The people keeping it going"),
+                    () -> SupportUi.showSupporters(this)));
+
+            LinearLayout ab = ag;
+            T.add(this, ab, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("About & developer"), "", () -> startActivity(new Intent(this, AboutActivity.class))));
+            if (!BuildConfig.STORE_BUILD)   // the store version updates through the store only
+                T.add(this, ab, T.row(this, R.drawable.ic_download, G.callGreen(this), com.r3.common.Loc.t("Check for updates"),
+                    "v" + Edition.versionName(this), () -> Edition.openUpdateScreen(this)));
+
+            box.addView(ag);
+        }
 
         // put the page back where it was, once the new rows have been laid out
         if (keep > 0 && scroller != null) {

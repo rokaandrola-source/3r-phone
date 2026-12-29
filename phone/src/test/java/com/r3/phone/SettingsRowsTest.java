@@ -45,18 +45,23 @@ public class SettingsRowsTest {
     @Test public void everyRowIsStillThere() throws Exception {
         RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
                 .edit().putString("lang", "en").putInt("theme", 3).putInt("accent", 6).putInt("wall", 0).apply();
-        Activity a = Robolectric.buildActivity(PhoneSettingsActivity.class).setup().get();
-        View decor = a.getWindow().getDecorView();
-        int w = a.getResources().getDisplayMetrics().widthPixels;
-        int h = a.getResources().getDisplayMetrics().heightPixels;
-        decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
-        decor.layout(0, 0, w, h);
-
-        List<View> all = new ArrayList<>();
-        collect(decor, all);
+        // The rows live in categories now: the top page plus every category page has to hold them all.
+        String[] pages = {null, "look", "calls", "dialer", "block", "privacy", "sos", "tools", "help"};
         List<String> found = new ArrayList<>();
-        for (View v : all) if (v instanceof TextView) found.add(((TextView) v).getText().toString());
+        for (String page : pages) {
+            android.content.Intent i = new android.content.Intent(RuntimeEnvironment.getApplication(), PhoneSettingsActivity.class);
+            if (page != null) i.putExtra("group", page);
+            Activity a = Robolectric.buildActivity(PhoneSettingsActivity.class, i).setup().get();
+            View decor = a.getWindow().getDecorView();
+            int w = a.getResources().getDisplayMetrics().widthPixels;
+            int h = a.getResources().getDisplayMetrics().heightPixels;
+            decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            decor.layout(0, 0, w, h);
+            List<View> all = new ArrayList<>();
+            collect(decor, all);
+            for (View v : all) if (v instanceof TextView) found.add(((TextView) v).getText().toString());
+        }
 
         List<String> missing = new ArrayList<>();
         for (String want : EXPECTED) {

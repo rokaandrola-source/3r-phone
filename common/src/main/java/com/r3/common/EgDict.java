@@ -1084,5 +1084,23 @@ final class EgDict {
         m.put("A number on the private list stays private on the call screen too - no name, no photo, no number - and the caller photo is bright again instead of sitting under a black wash.", "\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0644\u064a \u0641\u064a \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0628\u0631\u0627\u064a\u0641\u062a \u0628\u064a\u0641\u0636\u0644 \u0628\u0631\u0627\u064a\u0641\u062a \u0639\u0644\u0649 \u0634\u0627\u0634\u0629 \u0627\u0644\u0645\u0643\u0627\u0644\u0645\u0629 \u0643\u0645\u0627\u0646: \u0645\u0646 \u063a\u064a\u0631 \u0627\u0633\u0645 \u0648\u0644\u0627 \u0635\u0648\u0631\u0629 \u0648\u0644\u0627 \u0631\u0642\u0645\u060c \u0648\u0635\u0648\u0631\u0629 \u0627\u0644\u0645\u062a\u0635\u0644 \u0631\u062c\u0639\u062a \u0648\u0627\u0636\u062d\u0629 \u0628\u062f\u0644 \u0645\u0627 \u0643\u0627\u0646\u062a \u062a\u062d\u062a \u0637\u0628\u0642\u0629 \u0633\u0648\u062f\u0629.");
         m.put("The calm look has its own colours again: the private list, the settings rows and the small icons are sage and gold, with no bright blue anywhere.", "\u0627\u0644\u0634\u0643\u0644 \u0627\u0644\u0647\u0627\u062f\u064a \u0631\u062c\u0639 \u0644\u0623\u0644\u0648\u0627\u0646\u0647: \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0628\u0631\u0627\u064a\u0641\u062a \u0648\u0635\u0641\u0648\u0641 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0648\u0627\u0644\u0623\u064a\u0642\u0648\u0646\u0627\u062a \u0627\u0644\u0635\u063a\u064a\u0631\u0629 \u0628\u0642\u062a \u0623\u062e\u0636\u0631 \u0632\u064a\u062a\u0648\u0646\u064a \u0648\u0630\u0647\u0628\u064a\u0629\u060c \u0648\u0645\u0641\u064a\u0634 \u0623\u0632\u0631\u0642 \u0641\u0627\u0642\u0639 \u0641\u064a \u0627\u0644\u0623\u0628\u0644\u064a\u0643\u064a\u0634\u0646.");
         m.put("Every number on the private list says what the log does with it, the arrows point the right way in Arabic and English, and the contact page no longer says you talked this month when you did not.", "\u0643\u0644 \u0631\u0642\u0645 \u0641\u064a \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0628\u0631\u0627\u064a\u0641\u062a \u0628\u064a\u0642\u0648\u0644 \u0627\u0644\u0633\u062c\u0644 \u0647\u064a\u0639\u0645\u0644 \u0625\u064a\u0647 \u0628\u064a\u0647\u060c \u0648\u0627\u0644\u0623\u0633\u0647\u0645 \u0628\u0642\u062a \u062a\u0634\u0627\u0648\u0631 \u0635\u062d \u0641\u064a \u0627\u0644\u0639\u0631\u0628\u064a \u0648\u0627\u0644\u0625\u0646\u062c\u0644\u064a\u0632\u064a\u060c \u0648\u0635\u0641\u062d\u0629 \u0627\u0644\u062c\u0647\u0629 \u0645\u0634 \u0628\u062a\u0642\u0648\u0644 \u0628\u0639\u062f \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629 \u0625\u0646\u0643 \u0643\u0644\u0645\u062a \u0627\u0644\u0634\u0647\u0631 \u062f\u0647 \u0648\u0625\u0646\u062a \u0645\u0634 \u0643\u0644\u0645\u062a.");
+    
+        m.put("Appearance & look", "المظهر والشكل");
+        m.put("Theme, background, text size, language", "الثيم، الخلفية، الخط، اللغة");
+        m.put("Calls & answering", "المكالمات والرد");
+        m.put("Answering, call screen, photos, reminders", "الرد، شاشة المكالمة، الصور");
+        m.put("Dialer & log", "الشاشة والسجل");
+        m.put("Opening tab, taps, swipes, speed dial", "الفتح، اللمس، السحب");
+        m.put("Blocking, silencing, verification codes", "الحجب، الإسكات، التحقق");
+        m.put("Privacy & lock", "الخصوصية والقفل");
+        m.put("App lock, private contacts", "القفل والجهات الخاصة");
+        m.put("Contact, five presses, numbers", "جهة الاتصال، الأرقام");
+        m.put("Tools & backup", "الأدوات والنسخ");
+        m.put("Card, cleanup, backup, Excel", "الكارت، التنظيف، النسخ");
+        m.put("About & help", "عن التطبيق");
+        m.put("Suggestion, support, updates", "اقتراح، دعم، تحديثات");
+        m.put("Dialing", "الاتصال");
+    
+        m.put("Blocking & spam", "الأرقام المزعجة");
     }
 }
