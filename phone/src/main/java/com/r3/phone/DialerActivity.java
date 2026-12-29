@@ -508,7 +508,9 @@ public class DialerActivity extends Activity {
             barRow.addView(bar, new LinearLayout.LayoutParams(0, -2, 1f));
             View grid = T.badge(this, R.drawable.ic_grid, 56, 22, solidPill(28), ink(0xFFFFFFFF));
             grid.setTag("tour:grid");
-            grid.setOnClickListener(v -> openExtras());
+            // The round button is the keypad's own switch: it puts the sheet away and brings it
+            // back, and from another tab it goes to the keypad, which is where the pad lives.
+            grid.setOnClickListener(v -> togglePad());
             LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(dp(56), dp(56));
             glp.leftMargin = dp(8);
             barRow.addView(grid, glp);
@@ -864,6 +866,46 @@ public class DialerActivity extends Activity {
         padAnim.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override public void onAnimationEnd(android.animation.Animator an) {
                 if (HEAD == 1 && padAway && recHeaderBox != null) recHeaderBox.setVisibility(View.VISIBLE);
+            }
+        });
+        padAnim.start();
+    }
+
+    /** The round button beside the tabs: the keypad sheet in and out of the page. */
+    private void togglePad() {
+        if (pageKeys == null || T.mode(this) != 0) { openExtras(); return; }
+        if (tab != 0) { showTab(0); return; }      // the pad lives on the keypad: go there first
+        if (padAway) bringPadBack(); else sendPadAway();
+    }
+
+    /** Slides the sheet away, the way a pull does, and leaves it away. */
+    private void sendPadAway() {
+        int travel = padTravel();
+        if (travel <= 0) return;
+        float span = Math.max(dp(140), travel / 3f);
+        if (padAnim != null) padAnim.cancel();
+        padAnim = android.animation.ValueAnimator.ofFloat(padPulled, span);
+        padAnim.setDuration(180);
+        padAnim.addUpdateListener(an -> { padPulled = (Float) an.getAnimatedValue(); placePad(); });
+        padAnim.start();
+    }
+
+    /** Brings the sheet back up into the page. */
+    private void bringPadBack() {
+        int travel = padTravel();
+        if (travel <= 0) return;
+        float span = Math.max(dp(140), travel / 3f);
+        if (padAnim != null) padAnim.cancel();
+        padAway = false;                            // the sheet follows the finger up again
+        padAnim = android.animation.ValueAnimator.ofFloat(padPulled > 0 ? padPulled : span, 0f);
+        padAnim.setDuration(180);
+        padAnim.addUpdateListener(an -> { padPulled = (Float) an.getAnimatedValue(); placePad(); });
+        padAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator an) {
+                padPulled = 0f;
+                padAway = false;
+                if (pageKeys != null) pageKeys.setTranslationY(0);
+                placePad();
             }
         });
         padAnim.start();
