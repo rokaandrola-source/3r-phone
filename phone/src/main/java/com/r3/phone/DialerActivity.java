@@ -131,6 +131,8 @@ public class DialerActivity extends Activity {
     private LinearLayout smartRow;
     private FrameLayout body;
     private View pageKeys, pageRecents, pageContacts;
+    /** True while the glass pad has been pushed away so the recents list above it can be browsed. */
+    private boolean padAway;
     private final LinearLayout[] tabs = new LinearLayout[3];
     private ListView recentsList, contactsList;
     private EditText csearch;
@@ -562,7 +564,11 @@ public class DialerActivity extends Activity {
             showTab(i.getIntExtra("tab", 1));
         } else {
             int[] map = {1, 0, 2};
-            showTab(map[Math.max(0, Math.min(2, sp.getInt("startTab", 0)))]);
+            int start = Math.max(0, Math.min(2, sp.getInt("startTab", 0)));
+            // The glass look starts from the pad: it is the new shape, and it begins with a number.
+            // A tab he picked himself still wins, in every theme.
+            if (T.mode(this) == 0 && !sp.getBoolean("startTabSet", false)) start = 1;
+            showTab(map[start]);
         }
     }
 
@@ -726,6 +732,35 @@ public class DialerActivity extends Activity {
         }
     }
 
+
+    /**
+     * Pushes the pad away when the list above it starts to move, and brings it back when the pad is
+     * asked for again. The sheet follows the finger rather than vanishing: it slides down by its own
+     * height, the list keeps its scroll, and the header comes back with it.
+     */
+    private void putPadAway(final boolean away) {
+        if (pageKeys == null || padAway == away) return;
+        padAway = away;
+        final float to = away ? pageKeys.getHeight() : 0f;
+        pageKeys.animate().translationY(to).setDuration(away ? 200 : 180).start();
+        if (blurScrim != null) blurScrim.setVisibility(away ? View.GONE : View.VISIBLE);
+        if (recHeaderBox != null) recHeaderBox.setVisibility(away ? View.VISIBLE : View.GONE);
+    }
+
+    /** The list above the pad: normal scrolling, and the first movement pushes the pad away. */
+    private void watchRecentsScroll() {
+        if (recentsList == null || T.mode(this) != 0) return;
+        recentsList.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            public void onScrollStateChanged(android.widget.AbsListView v, int state) {}
+            public void onScroll(android.widget.AbsListView v, int first, int visible, int total) {
+                if (padAway || tab != 0) return;
+                boolean moved = first > 0;
+                if (!moved && v.getChildCount() > 0 && v.getChildAt(0).getTop() < -dp(3)) moved = true;
+                if (moved) putPadAway(true);
+            }
+        });
+    }
+
     private void showTab(int i) {
         tab = Math.max(0, Math.min(2, i));
         final boolean glassPage = T.mode(this) == 0;
@@ -737,11 +772,12 @@ public class DialerActivity extends Activity {
             if (glassPage) {
                 blurScrim = new View(this);
                 blurScrim.setBackgroundColor(0x00000000);   // no dim: the list above the pad stays sharp
-                blurScrim.setClickable(true);   // a tap on the list behind the sheet goes nowhere
+                blurScrim.setClickable(false);   // the list above the sheet keeps its own touches: it has to scroll
                 blurScrim.setVisibility(View.GONE);
                 body.addView(blurScrim, 1);
             }
             ra.filter();
+            watchRecentsScroll();
         }
         if (tab == 2 && pageContacts == null) {
             pageContacts = buildContacts();
@@ -753,7 +789,12 @@ public class DialerActivity extends Activity {
         if (pageRecents != null) pageRecents.setVisibility(tab == 1 || behindSheet ? View.VISIBLE : View.GONE);
         if (recHeaderBox != null) recHeaderBox.setVisibility(behindSheet ? View.GONE : View.VISIBLE);
         if (blurScrim != null) blurScrim.setVisibility(behindSheet ? View.VISIBLE : View.GONE);
-        if (behindSheet) ui.postDelayed(this::frostSnapshot, 180);
+        if (behindSheet) {
+            ui.postDelayed(this::frostSnapshot, 180);
+            // Coming back to the pad puts the sheet where it belongs, whatever the list did before.
+            padAway = false;
+            if (pageKeys != null) pageKeys.setTranslationY(0);
+        }
         if (pageContacts != null) pageContacts.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
         for (int k = 0; k < 3; k++) {
             boolean glassBar = T.mode(this) == 0;

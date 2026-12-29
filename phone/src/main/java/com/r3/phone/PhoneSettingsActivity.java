@@ -262,7 +262,7 @@ public class PhoneSettingsActivity extends Activity {
             LinearLayout dl = T.group(this);
         
             T.add(this, dl, T.segment(this, com.r3.common.Loc.t("Open the app on"), new String[]{com.r3.common.Loc.t("Recents"), com.r3.common.Loc.t("Keypad"), com.r3.common.Loc.t("Contacts")}, sp.getInt("startTab", 0),
-                    v -> sp.edit().putInt("startTab", v).apply()));
+                    v -> sp.edit().putInt("startTab", v).putBoolean("startTabSet", true).apply()));
             T.add(this, dl, T.segment(this, com.r3.common.Loc.t("Tapping a person"), new String[]{com.r3.common.Loc.t("Opens profile"), com.r3.common.Loc.t("Calls")}, sp.getInt("tapAction", 0),
                     v -> sp.edit().putInt("tapAction", v).apply()));
             T.add(this, dl, T.segment(this, com.r3.common.Loc.t("Swipe a name to the right"), new String[]{com.r3.common.Loc.t("Calls"), com.r3.common.Loc.t("Messages")}, sp.getInt("swipeRight", 0),
