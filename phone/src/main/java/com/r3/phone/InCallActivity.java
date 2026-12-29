@@ -127,10 +127,11 @@ public class InCallActivity extends Activity {
         bg.setVisibility(View.GONE);
         root.addView(bg, new FrameLayout.LayoutParams(-1, -1));
         View dim = new View(this);
-        int calm = T.mode(this) == 3 ? 1 : 0;
-        int ov = calm == 1 ? 0x00FAFAF8 : T.mode(this) == 0 ? 0x99101A3A : 0xDD080B14;
+        // Calm and glass are both light pages: the same flat surface, the same dark ink on it.
+        int calm = (T.mode(this) == 3 || T.mode(this) == 0) ? 1 : 0;
+        int ov = calm == 1 ? 0x00FAFAF8 : 0xDD080B14;
         if (calm == 1) {
-            dim.setBackgroundColor(0xFFFAFAF8);   // calm: a plain off-white call screen, no wallpaper, no darkening
+            dim.setBackgroundColor(com.r3.common.G.glassLook(this) ? com.r3.common.G.GLASS_PAGE : 0xFFFAFAF8);
         } else {
             dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                     new int[]{ov, (ov & 0x00FFFFFF) | 0x44000000, (ov & 0x00FFFFFF) | 0xBB000000}));
@@ -196,7 +197,7 @@ public class InCallActivity extends Activity {
         nameT.setGravity(Gravity.CENTER);
         nameT.setSingleLine(true);
         nameT.setPadding(dp(20), dp(4), dp(20), 0);
-        if (T.mode(this) != 3) nameT.setShadowLayer(10, 0, 2, 0x66000000);   // the calm look keeps type flat
+        if (T.mode(this) != 3 && !com.r3.common.G.glassLook(this)) nameT.setShadowLayer(10, 0, 2, 0x66000000);
         col.addView(nameT, new LinearLayout.LayoutParams(-1, -2));
 
         subT = G.tv(this, "", Math.round(15 * ui), 0xCCFFFFFF);

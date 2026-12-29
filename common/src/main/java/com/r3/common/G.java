@@ -79,19 +79,25 @@ public final class G {
         return g;
     }
     /** A frosted white surface on the near-white glass page: white, a hairline, no colour cast. */
+    /** True when the glass look (near-white page, frosted sheets) is the selected theme. */
+    public static boolean glassLook(Context c) {
+        try { return c.getSharedPreferences("phone", 0).getInt("theme", 0) == 0; }
+        catch (Exception e) { return false; }
+    }
+
     public static Drawable glass(Context c, float r) {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(0xF2FFFFFF);
         g.setCornerRadius(dp(c, r));
-        g.setStroke(Math.max(1, dp(c, 1)), 0xFFEDEFF2);
+        g.setStroke(Math.max(1, dp(c, 1)), 0xFFE7EAEF);
         return g;
     }
     public static Drawable dglass(Context c, float r) { return grad(c, r, new int[]{0x8A3A4A8C, 0x782A3A78}, 0x44FFFFFF); }
     public static Drawable blue(Context c, float r) { return calm(c) ? round(c, r, 0xFF0A7AFF) : grad(c, r, new int[]{0xEE4DA3FF, 0xEE0A7AFF}, 0x99FFFFFF); }
     /** The call green: the bright one in the dark themes, a deeper sage in the calm theme. */
-    public static int callGreen(Context c) { return calm(c) ? 0xFF7EA69B : 0xFF30D158; }
+    public static int callGreen(Context c) { return calm(c) || glassLook(c) ? 0xFF7EA69B : 0xFF30D158; }
 
-    public static Drawable green(Context c, float r) { return calm(c) ? round(c, r, 0xFF7EA69B) : grad(c, r, new int[]{0xEE6BE38A, 0xEE30D158}, 0x99FFFFFF); }
+    public static Drawable green(Context c, float r) { return calm(c) || glassLook(c) ? round(c, r, 0xFF7EA69B) : grad(c, r, new int[]{0xEE6BE38A, 0xEE30D158}, 0x99FFFFFF); }
     public static Drawable red(Context c, float r) { return calm(c) ? round(c, r, 0xFFFF3B30) : grad(c, r, new int[]{0xEEFF7A70, 0xEEFF3B30}, 0x99FFFFFF); }
 
     public static Drawable circle(int color) {
@@ -122,9 +128,12 @@ public final class G {
         } catch (Exception e) { return false; }
     }
 
-    /** Text and icon colour for the active look: light foregrounds flip to ink on the calm theme. */
+    /**
+     * Text and icon colour for the active look: light foregrounds flip to ink on every light page,
+     * which now means the calm theme and the glass look alike.
+     */
     public static int fg(Context c, int color) {
-        if (!calm(c)) return color;
+        if (!inkPage(c)) return color;
         return inkOn(color);
     }
 

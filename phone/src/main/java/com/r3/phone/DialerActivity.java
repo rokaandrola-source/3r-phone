@@ -419,7 +419,21 @@ public class DialerActivity extends Activity {
         }
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
         bp.setMargins(dp(14), dp(6), dp(14), dp(12));
-        col.addView(bar, bp);
+        if (T.mode(this) == 0) {
+            // Glass: the frosted pill of tabs and, beside it, the round grid button of its own.
+            LinearLayout barRow = new LinearLayout(this);
+            barRow.setGravity(Gravity.CENTER_VERTICAL);
+            barRow.addView(bar, new LinearLayout.LayoutParams(0, -2, 1f));
+            View grid = T.badge(this, R.drawable.ic_grid, 56, 22, T.card(this, 28), ink(0xFFFFFFFF));
+            grid.setTag("tour:grid");
+            grid.setOnClickListener(v -> openExtras());
+            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(dp(56), dp(56));
+            glp.leftMargin = dp(8);
+            barRow.addView(grid, glp);
+            col.addView(barRow, bp);
+        } else {
+            col.addView(bar, bp);
+        }
         setContentView(root);
         // Nothing grabs focus on start: otherwise the first search box takes it and opens a keyboard
         // the moment the app is opened, which then follows him to the dialpad tab.
@@ -653,10 +667,12 @@ public class DialerActivity extends Activity {
         if (pageRecents != null) pageRecents.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
         if (pageContacts != null) pageContacts.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
         for (int k = 0; k < 3; k++) {
-            tabs[k].setBackground(k == tab ? T.accentBg(this, 20) : null);
+            boolean glassBar = T.mode(this) == 0;
+            tabs[k].setBackground(k == tab ? (glassBar ? G.round(this, dp(22), 0xFFEFF1F4) : T.accentBg(this, 20)) : null);
             // The chosen tab sits on the accent pill, so it keeps white ink in every look; the others
-            // follow the page (dark on a light one).
-            int onPill = k == tab ? 0xFFFFFFFF : ink(0xFFFFFFFF);
+            // follow the page (dark on a light one). Glass puts the chosen tab on white with sage ink.
+            int onPill = glassBar ? (k == tab ? T.accent(this) : 0xFF6B7280)
+                    : (k == tab ? 0xFFFFFFFF : ink(0xFFFFFFFF));
             View ic = tabs[k].getChildAt(0);
             if (ic instanceof ImageView) ((ImageView) ic).setColorFilter(onPill);
             View lbl = tabs[k].getChildAt(1);
@@ -817,6 +833,15 @@ public class DialerActivity extends Activity {
         LinearLayout k = new LinearLayout(this);
         k.setOrientation(LinearLayout.VERTICAL);
         k.setGravity(Gravity.CENTER);
+        final boolean glass = T.mode(this) == 0;
+        if (glass) {
+            // The pad sits on one frosted sheet, the way the reference shows it: no key circles,
+            // just the numbers on the sheet with a hairline round the edge, starting at the top of
+            // the sheet instead of floating in the middle of it.
+            k.setBackground(T.card(this, 28));
+            k.setPadding(dp(6), dp(10), dp(6), dp(12));
+            k.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        }
 
         DialField df = new DialField(this);        // never focusable, no input connection: no system keyboard can open
         display = df;
@@ -881,20 +906,20 @@ public class DialerActivity extends Activity {
                 TextView t = G.tv(this, "", 12, ink(0xFFFFFFFF));
                 t.setText(sb);
                 t.setGravity(Gravity.CENTER);
-                t.setBackground(T.card(this, 40));
+                t.setBackground(glass ? null : T.card(this, 40));
                 t.setOnClickListener(v -> { v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); beep(key.charAt(0)); typeKey(key); });
                 if (key.equals("0")) t.setOnLongClickListener(v -> { typeKey("+"); return true; });
                 else if (key.charAt(0) >= '1' && key.charAt(0) <= '9') t.setOnLongClickListener(v -> speedDial(key.charAt(0) - '0'));
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(78), dp(78));
-                lp.setMargins(dp(9), dp(6), dp(9), dp(6));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(glass ? 84 : 78), dp(glass ? 84 : 78));
+                lp.setMargins(dp(9), dp(glass ? 9 : 6), dp(9), dp(glass ? 9 : 6));
                 row.addView(t, lp);
             }
             k.addView(row);
         }
         LinearLayout last = new LinearLayout(this);
         last.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(78), dp(78));
-        lp.setMargins(dp(9), dp(6), dp(9), dp(6));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(glass ? 84 : 78), dp(glass ? 84 : 78));
+        lp.setMargins(dp(9), dp(glass ? 9 : 6), dp(9), dp(glass ? 9 : 6));
         addBtn = T.badge(this, R.drawable.ic_person_add, 78, 30, T.card(this, 40), ink(0xFFFFFFFF));
         addBtn.setLayoutParams(new LinearLayout.LayoutParams(lp));
         addBtn.setVisibility(View.INVISIBLE);
@@ -914,6 +939,23 @@ public class DialerActivity extends Activity {
         CallFit fit = new CallFit(this);
         fit.addView(k, new FrameLayout.LayoutParams(-1, -1));
         return fit;
+    }
+
+    /** What the glass look's round grid button opens: the screens that are not one of the three tabs. */
+    private void openExtras() {
+        String[] items = {
+                com.r3.common.Loc.t("Settings"),
+                com.r3.common.Loc.t("Blocked numbers"),
+                com.r3.common.Loc.t("Private contacts"),
+                com.r3.common.Loc.t("Supporters")};
+        new AlertDialog.Builder(this)
+                .setItems(items, (d, w) -> {
+                    if (w == 0) startActivity(new Intent(this, PhoneSettingsActivity.class));
+                    else if (w == 1) startActivity(new Intent(this, BlockedActivity.class));
+                    else if (w == 2) openPrivate();
+                    else startActivity(new Intent(this, SupportersActivity.class));
+                })
+                .show();
     }
 
     private boolean speedDial(int digit) {
@@ -1075,7 +1117,7 @@ public class DialerActivity extends Activity {
         LinearLayout chips = new LinearLayout(this);
         chips.setGravity(Gravity.CENTER_VERTICAL);
         chips.setPadding(dp(14), 0, dp(14), dp(8));
-        chips.addView(T.icon(this, R.drawable.ic_filter, 20, 0xCCFFFFFF));
+        chips.addView(T.icon(this, R.drawable.ic_filter, 20, ink(0xCCFFFFFF)));
         ((LinearLayout.LayoutParams) chips.getChildAt(0).getLayoutParams()).rightMargin = dp(8);
         String[] labels = {com.r3.common.Loc.t("Any day"), com.r3.common.Loc.t("Today"), com.r3.common.Loc.t("Yesterday"), com.r3.common.Loc.t("Last 7 days")};
         for (int i = 0; i < 4; i++) {
@@ -1286,8 +1328,12 @@ public class DialerActivity extends Activity {
         h.nm.setTypeface(com.r3.common.Loc.bold());
         h.nm.setSingleLine(true);
         h.nm.setEllipsize(TextUtils.TruncateAt.END);
+        // The name and the line under it start at the row's leading edge: an Arabic name in an
+        // English screen must not jump to the far end of the row.
+        h.nm.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         h.sub = G.tv(this, "", 12, ink(0xCCFFFFFF));
         h.sub.setSingleLine(true);
+        h.sub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         mid.addView(h.nm);
         mid.addView(h.sub);
         row.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));

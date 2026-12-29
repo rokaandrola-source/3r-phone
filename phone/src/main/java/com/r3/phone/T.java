@@ -89,8 +89,8 @@ public final class T {
 
     public static int accent(Context c) {
         int i = sp(c).getInt("accent", 0);
-        // The calm page is sage and gold; a blue left over from another look is not its palette.
-        if (mode(c) == 3 && i == 0) return ACCENTS[SAGE];
+        // The calm page and the glass page are sage and gold; the bright blue belongs to neither.
+        if ((mode(c) == 3 || mode(c) == 0) && i == 0) return ACCENTS[SAGE];
         return ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, i))];
     }
 
@@ -100,9 +100,19 @@ public final class T {
         return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
+    /** The chosen option in the glass segmented control: a white pill on a light grey track. */
+    public static Drawable whitePill(Context c, float r) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(0xFFFFFFFF);
+        g.setCornerRadius(G.dp(c, r));
+        g.setStroke(Math.max(1, G.dp(c, 1)), 0xFFE3E7EC);
+        return g;
+    }
+
     public static Drawable accentBg(Context c, float r) {
         int a = accent(c);
-        if (mode(c) == 3) return G.round(c, r, a);   // calm: one flat colour, no gradient, no light edge
+        // Calm and glass: one flat colour, no gradient, no light edge.
+        if (mode(c) == 3 || mode(c) == 0) return G.round(c, r, a);
         return G.grad(c, r, new int[]{lighten(a, 0.28f), a}, 0x99FFFFFF);
     }
 
@@ -206,6 +216,8 @@ public final class T {
     }
 
     private static View iconBox(Context c, int res, int color) {
+        // The glass page carries one palette: a row of iOS purples and oranges is not it.
+        if (G.glassLook(c)) color = accent(c);
         FrameLayout f = badge(c, res, 30, 18, G.round(c, 8, color), 0xFFFFFFFF);
         return f;
     }
@@ -259,20 +271,25 @@ public final class T {
         row.setPadding(G.dp(c, 3), G.dp(c, 3), G.dp(c, 3), G.dp(c, 3));
         // On a light page the strip has to be lighter than the page, not darker: a dark wash under
         // dark ink is what made Missed / Incoming / Outgoing unreadable on the glass look.
-        row.setBackground(G.round(c, 14, mode(c) == 3 ? 0x11000000 : (G.inkPage(c) ? 0x40FFFFFF : 0x33000000)));
+        final boolean glass = mode(c) == 0;
+        // Glass: a light grey track with the chosen option on a white pill, the way the reference
+        // shows it, instead of an accent-filled pill.
+        row.setBackground(G.round(c, 14, glass ? 0xFFEFF1F4
+                : (mode(c) == 3 ? 0x11000000 : (G.inkPage(c) ? 0x40FFFFFF : 0x33000000))));
         final TextView[] pills = new TextView[opts.length];
         for (int i = 0; i < opts.length; i++) {
             final int idx = i;
-            TextView p = G.tv(c, opts[i], 13, G.pageInk(c, 0xFFFFFFFF));
-            if (i == cur) p.setTextColor(0xFFFFFFFF);   // on the accent pill the label stays white in every theme
+            TextView p = G.tv(c, opts[i], 13, glass ? 0xFF6B7280 : G.pageInk(c, 0xFFFFFFFF));
+            if (i == cur) p.setTextColor(glass ? 0xFF1C1C1E : 0xFFFFFFFF);   // on the accent pill the label stays white
             p.setGravity(Gravity.CENTER);
             p.setSingleLine(true);
             p.setPadding(G.dp(c, 4), G.dp(c, 9), G.dp(c, 4), G.dp(c, 9));
-            p.setBackground(i == cur ? accentBg(c, 11) : null);
+            p.setBackground(i == cur ? (glass ? whitePill(c, 11) : accentBg(c, 11)) : null);
             p.setOnClickListener(v -> {
                 for (int k = 0; k < pills.length; k++) {
-                    pills[k].setBackground(k == idx ? accentBg(c, 11) : null);
-                    pills[k].setTextColor(k == idx ? 0xFFFFFFFF : G.pageInk(c, 0xFFFFFFFF));
+                    pills[k].setBackground(k == idx ? (glass ? whitePill(c, 11) : accentBg(c, 11)) : null);
+                    pills[k].setTextColor(k == idx ? (glass ? 0xFF1C1C1E : 0xFFFFFFFF)
+                            : (glass ? 0xFF6B7280 : G.pageInk(c, 0xFFFFFFFF)));
                 }
                 cb.on(idx);
             });

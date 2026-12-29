@@ -40,7 +40,8 @@ public class AvatarView extends FrameLayout {
         boolean has = name != null && !name.isEmpty();
         String s = has ? name : (seed == null ? "" : seed);
         int fill = vip ? Vip.AVATAR_FILL
-                : (T.mode(getContext()) == 3 ? T.accent(getContext()) : T.PALETTE[Math.abs(s.hashCode()) % T.PALETTE.length]);
+                : (T.mode(getContext()) == 3 || T.mode(getContext()) == 0
+                        ? T.accent(getContext()) : T.PALETTE[Math.abs(s.hashCode()) % T.PALETTE.length]);
         face.setLabel(has ? name.substring(0, 1).toUpperCase() : "", !has, fill);
         face.setLabelInk(vip ? Vip.AVATAR_INK : 0xFFFFFFFF);
         ContactsCache.photo(getContext(), face, photo);
