@@ -110,11 +110,12 @@ final class VipGlow extends Drawable {
         if (!still) {
             float span = b.width() + b.height();
             if (shine == null || shineSpan != span) {
-                // A warm light gold, never white: the line under it must stay gold at every
-                // point of the sweep, so no part of the border can read as missing.
+                // A long, soft lift inside the line itself: the same colour, only a little
+                // brighter, so the stroke keeps one weight from end to end. No hard edge anywhere,
+                // and nothing that can read as a thicker or thinner piece of border.
                 shine = new LinearGradient(0, 0, span, 0,
-                        new int[]{0x00EBCB6A, 0x66EBCB6A, 0x00EBCB6A},
-                        new float[]{0.18f, 0.5f, 0.82f}, Shader.TileMode.MIRROR);
+                        new int[]{0x00F0D488, 0x40F0D488, 0x00F0D488},
+                        new float[]{0.06f, 0.5f, 0.94f}, Shader.TileMode.MIRROR);
                 shineSpan = span;
             }
             // The band starts off the left edge and sweeps past the right one: a slow pass, not a

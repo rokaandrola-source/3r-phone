@@ -2400,6 +2400,13 @@ public class DialerActivity extends Activity {
             h.row.setBackground(T.mode(DialerActivity.this) == 0
                     ? RowSkin.wash(DialerActivity.this, vip, missed)
                     : RowSkin.card(DialerActivity.this, vip, missed, 20));
+            // The hairline that separates flat glass rows sits on the row's last pixels and was
+            // covering the bottom of the coloured border. A row with its own border keeps no
+            // hairline: the border is the edge.
+            if (T.mode(DialerActivity.this) == 0 && h.row.getParent() instanceof android.view.ViewGroup) {
+                View rule = ((android.view.ViewGroup) h.row.getParent()).findViewWithTag("row:rule");
+                if (rule != null) rule.setVisibility(vip || missed ? View.GONE : View.VISIBLE);
+            }
             h.nm.setText(Vip.name(DialerActivity.this, shown + (r.count > 1 ? "  (" + r.count + ")" : ""),
                     r.number, !Vip.lightSurface(DialerActivity.this)));
             // The colour comes from the theme's own ink, never a fixed white: on the calm page a

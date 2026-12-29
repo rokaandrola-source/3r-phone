@@ -31,15 +31,15 @@ final class RowSkin {
         if (!vip && !missed) return null;
         // The border is drawn inside the row on all four sides: a stroke on the very bottom edge
         // was half outside the row and the list cut it off, which is what looked broken.
-        int side = Math.round(G.dp(c, 3)), top = Math.round(G.dp(c, 2));
-        if (vip) return new android.graphics.drawable.InsetDrawable(VipGlow.make(c), side, top, side, top);
+        int side = Math.round(G.dp(c, 3)), top = Math.round(G.dp(c, 2)), bottom = top;
+        if (vip) return new android.graphics.drawable.InsetDrawable(VipGlow.make(c), side, top, side, bottom);
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.RECTANGLE);
         d.setCornerRadius(G.dp(c, 16));
         int line = Math.max(1, Math.round(G.dp(c, 1.5f)));   // the same weight as the VIP line
         d.setColor(0x24FF453A);
         d.setStroke(line, 0x66C0392B);
-        return new android.graphics.drawable.InsetDrawable(d, side, top, side, top);
+        return new android.graphics.drawable.InsetDrawable(d, side, top, side, bottom);
     }
 
     /** The missed row: the same idea as the gold VIP card, in red, so it reads at a glance. */
