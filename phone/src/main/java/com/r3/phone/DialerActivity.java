@@ -2452,7 +2452,7 @@ public class DialerActivity extends Activity {
         contactsList.setFastScrollEnabled(true);
         // The rows stop at the bar: the bottom padding is the bar's own room, and letting the list
         // draw into it put a row under the tabs and a sliver of one below them.
-        contactsList.setClipToPadding(true);
+        contactsList.setClipToPadding(false);   // the bottom padding is room for the tab bar: clipped, the last row slides under it
         contactsList.setPadding(dp(14), dp(2), dp(14), dp(10) + barExtraPad());
         contactsList.setAdapter(ca);
         f.addView(contactsList);
