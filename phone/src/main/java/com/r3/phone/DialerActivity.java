@@ -322,6 +322,7 @@ public class DialerActivity extends Activity {
         super.onCreate(b);
         G.style(this);
         sp = T.sp(this);
+        ScrollWatch.start(this);      // temporary: per-frame trace of the recents list
         Silence.restore(this);        // if a repeat call ever left Do Not Disturb off, opening the app puts it back
         // Pull the published document in the background: announcement, release, theme, supporters.
         final android.content.Context ctx = getApplicationContext();
@@ -710,6 +711,7 @@ public class DialerActivity extends Activity {
 
     private void refreshRecents() {
         if (recentsList != null && listBusy) { pendingRecentsRefresh = true; return; }
+        ScrollWatch.dataChange(this, "refreshRecents");
         ra.notifyDataSetChanged();
     }
 
@@ -1695,6 +1697,7 @@ public class DialerActivity extends Activity {
                 int prev = listState;
                 listState = state;
                 ScrollLog.w(DialerActivity.this, "STATE", "old=" + prev + " new=" + state);
+                ScrollWatch.state(DialerActivity.this, (ListView) v, state);
                 listBusy = state != android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
                 if (!listBusy && pendingRecentsRefresh) { pendingRecentsRefresh = false; ra.notifyDataSetChanged(); }
             }
@@ -1703,6 +1706,7 @@ public class DialerActivity extends Activity {
                     lastFirst = first;
                     ScrollLog.w(DialerActivity.this, "SCROLL", "first=" + first + " visible=" + visible + " total=" + total);
                 }
+                ScrollWatch.tick(DialerActivity.this, (ListView) v);
             }
         });
         recentsList.setDivider(null);
@@ -1710,11 +1714,7 @@ public class DialerActivity extends Activity {
         recentsList.setVerticalScrollBarEnabled(false);
         recentsList.setClipToPadding(false);
         // Temporary trace: what the list itself sees, and every change of its height.
-        recentsList.setOnTouchListener((v, e) -> {
-            ScrollLog.w(this, "TOUCH", "action=" + e.getActionMasked() + " y=" + (int) e.getY()
-                    + " listScrollY=" + v.getScrollY() + " state=" + listState);
-            return false;   // never take the gesture: the list must keep scrolling exactly as before
-        });
+        ScrollWatch.touch(recentsList, this);
         recentsList.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) ->
                 ScrollLog.w(this, "LAYOUT", "h " + (ob - ot) + " -> " + (b - t) + " w " + (orr - ol) + " -> " + (r - l)));
         recentsList.setPadding(dp(14), dp(2), dp(14), dp(10) + barExtraPad());
@@ -2294,6 +2294,7 @@ public class DialerActivity extends Activity {
                 out = withHeads;
             }
             data = out;
+            ScrollWatch.dataChange(DialerActivity.this, "filter");
             notifyDataSetChanged();
 
             if (recEmpty != null) {
