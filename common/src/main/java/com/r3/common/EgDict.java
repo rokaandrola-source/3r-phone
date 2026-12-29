@@ -1104,5 +1104,8 @@ final class EgDict {
         m.put("Blocking & spam", "الأرقام المزعجة");
     
         m.put("Needed to bring the ringer back on a silent phone", "محتاجينه علشان الرنين يرجع على التليفون الصامت");
+    
+        m.put("Settings is a short list of categories now: each row opens its own page, so nothing is buried in one long page.", "الإعدادات بقت قائمة قصيرة من الأقسام: كل صف بيفتح صفحته لوحده، فمفيش حاجة مدفونة في صفحة طويلة.");
+        m.put("In the glass look the app opens on the keypad, the calls list above the pad scrolls, and a small VIP mark sits on the contact photo.", "في الشكل الزجاجي التطبيق بيفتح على لوحة الأرقام، وقائمة المكالمات اللي فوق اللوحة بتتسكرول، وعلامة VIP صغيرة على صورة جهة الاتصال.");
     }
 }

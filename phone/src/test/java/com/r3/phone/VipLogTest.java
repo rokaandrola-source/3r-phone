@@ -102,10 +102,10 @@ public class VipLogTest {
         for (int k = 0; k < 8 && row == null; k++) {
             Thread.sleep(150);
             org.robolectric.shadows.ShadowLooper.idleMainLooper();
-            row = labelled(p.getWindow().getDecorView(), com.r3.common.Loc.t("VIP contact"));
+            row = p.getWindow().getDecorView().findViewWithTag("vip:mark");
         }
         System.out.println("VIP row found=" + (row != null) + " has before=" + Vip.has(app, NUM));
-        assertTrue("the contact page offers the VIP switch", row != null);
+        assertTrue("the contact page offers the VIP mark on the photo", row != null);
         row.performClick();
         org.robolectric.shadows.ShadowLooper.idleMainLooper();
         System.out.println("after tap has=" + Vip.has(app, NUM) + " raw=" + app.getSharedPreferences("phone", 0).getString("vip", ""));

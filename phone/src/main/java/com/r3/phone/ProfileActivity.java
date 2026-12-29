@@ -502,6 +502,7 @@ public class ProfileActivity extends Activity {
             t.setPadding(dp(2), 0, dp(6), 0);
             pill.addView(t);
         }
+        pill.setTag("vip:mark");
         pill.setOnClickListener(v -> {
             Vip.set(this, in.number, !Vip.has(this, in.number));
             build();

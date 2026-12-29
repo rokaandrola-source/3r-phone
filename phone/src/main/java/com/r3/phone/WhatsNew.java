@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 38) {
+            return new String[]{
+                    Loc.t("Settings is a short list of categories now: each row opens its own page, so nothing is buried in one long page."),
+                    Loc.t("In the glass look the app opens on the keypad, the calls list above the pad scrolls, and a small VIP mark sits on the contact photo.")};
+        }
         if (code == 37) {
             return new String[]{
                     Loc.t("The keypad and the bar under it are one surface now: same colour, same frost, no strip between them, and the digits sit far apart the way your photo does."),
