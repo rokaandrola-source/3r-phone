@@ -1032,26 +1032,14 @@ final class ArDict {
         m.put("Solid green", "أخضر سادة");
         m.put("Light", "فاتح");
         m.put("Gradient", "متدرّج");
-        m.put("أيقونة التطبيق صارت اختيارًا: ثلاثة أشكال، كل واحد معروض كما سيظهر على الشاشة الرئيسية، ولا يتغيّر شيء حتى تضغط «تم».", "أيقونة التطبيق صارت اختيارًا: ثلاثة أشكال، كل واحد معروض كما سيظهر على الشاشة الرئيسية، ولا يتغيّر شيء حتى تضغط «تم».");
-        m.put("تجدها في المظهر، في صف أيقونة التطبيق.", "تجدها في المظهر، في صف أيقونة التطبيق.");
-        m.put("بطاقتك الشخصية بمربع يقرأه موبايل تاني، وتنضيف الأسماء المكررة، وعرض بحفظ رقم كلمته أول مرة.", "بطاقتك الشخصية بمربع يقرأه موبايل تاني، وتنضيف الأسماء المكررة، وعرض بحفظ رقم كلمته أول مرة.");
-        m.put("أرقام الطوارئ المصرية في مكان واحد، ورسالة تبعت مكانك، ووقت الكلام الشهر ده، وقفل التطبيق بالبصمة.", "أرقام الطوارئ المصرية في مكان واحد، ورسالة تبعت مكانك، ووقت الكلام الشهر ده، وقفل التطبيق بالبصمة.");
         m.put("Two buttons", "زرّان");
         m.put("Slide to answer", "اسحب للرد");
         m.put("Answer style", "طريقة الرد");
         m.put("How a ringing call is answered", "إزاي ترد على المكالمة الجاية");
-        m.put("الرد على المكالمة بقى اختيارك: زرارين مستديرين، أو شريط بتسحبه يمين للرد وشمال للرفض. الاتنين مرسومين كشاشات صغيرة في المظهر، تختار بالعين.", "الرد على المكالمة بقى اختيارك: زرارين مستديرين، أو شريط بتسحبه يمين للرد وشمال للرفض. الاتنين مرسومين كشاشات صغيرة في المظهر، تختار بالعين.");
-        m.put("هتلاقيه في المظهر، في صف طريقة الرد.", "هتلاقيه في المظهر، في صف طريقة الرد.");
-        m.put("وانت بتسحب للرد، الشاشة كلها بتقولك إيدك رايحة فين: أخضر لما هترد، أحمر لما هترفض — تعرف قبل ما تسيب إيدك.", "وانت بتسحب للرد، الشاشة كلها بتقولك إيدك رايحة فين: أخضر لما هترد، أحمر لما هترفض — تعرف قبل ما تسيب إيدك.");
-        m.put("واختيار طريقة الرد في المظهر، والاتنين مرسومين كشاشات صغيرة.", "واختيار طريقة الرد في المظهر، والاتنين مرسومين كشاشات صغيرة.");
         m.put("Nuisance calls", "المكالمات المزعجة");
         m.put("Privacy and security", "الخصوصية والأمان");
         m.put("Backup and tools", "النسخ والأدوات");
         m.put("About the app", "عن التطبيق");
-        m.put("الإعدادات بقت سبعة أقسام واضحة: المكالمات، المظهر، المكالمات المزعجة، الخصوصية والأمان، الطوارئ، النسخ والأدوات، وقسم صغير عن التطبيق تحت.", "الإعدادات بقت سبعة أقسام واضحة: المكالمات، المظهر، المكالمات المزعجة، الخصوصية والأمان، الطوارئ، النسخ والأدوات، وقسم صغير عن التطبيق تحت.");
-        m.put("ومفيش حاجة اتشالت: كل إعداد زي ما هو، بس بقى في مكانه الصح.", "ومفيش حاجة اتشالت: كل إعداد زي ما هو، بس بقى في مكانه الصح.");
-        m.put("أي حاجة تختارها في الإعدادات مش بترجّع الصفحة لأولها تاني: الصفحة بتفضل واقفة في مكانها زي ما هي.", "أي حاجة تختارها في الإعدادات مش بترجّع الصفحة لأولها تاني: الصفحة بتفضل واقفة في مكانها زي ما هي.");
-        m.put("وده في كل الاختيارات، بما فيها اختيارات المظهر والاستايل.", "وده في كل الاختيارات، بما فيها اختيارات المظهر والاستايل.");
         m.put("VIP contact", "جهة اتصال VIP");
         m.put("Mark someone as VIP from their page, and their name turns gold with a small VIP label in the call screen and in the call log.", "علّم أي حد إنه VIP من صفحته: صفه كله يبقى دهبي في سجل المكالمات وفي الأسماء، واسمه دهبي في شاشة المكالمة.");
         m.put("The mark stays on your phone with the rest of your settings.", "ولو عنده صورة، الصورة هي اللي بتبان؛ ولو مفيش صورة، الحرف بتاعه يبقى في عملة دهبية. والعلامة بتتحفظ على موبايلك مع باقي إعداداتك.");
@@ -1108,5 +1096,40 @@ final class ArDict {
     
         m.put("Settings is a short list of categories now: each row opens its own page, so nothing is buried in one long page.", "الإعدادات بقت قائمة قصيرة من الأقسام: كل صف بيفتح صفحته لوحده، فمفيش حاجة مدفونة في صفحة طويلة.");
         m.put("In the glass look the app opens on the keypad, the calls list above the pad scrolls, and a small VIP mark sits on the contact photo.", "في الشكل الزجاجي التطبيق بيفتح على لوحة الأرقام، وقائمة المكالمات اللي فوق اللوحة بتتسكرول، وعلامة VIP صغيرة على صورة جهة الاتصال.");
+        m.put("The round button beside the tabs now hides the keypad and brings it back, the way the pull does.", "الزرّ المستدير بجانب التبويبات يُخفي لوحة الأرقام ويُعيدها، تمامًا كما يفعل السحب.");
+        m.put("The tab bar is drawn above every page, so the way back to the tabs is never covered, and the contacts list stops above it.", "شريط التبويبات صار فوق كل الصفحات، فلا يُغطّى طريق العودة إليه، وقائمة جهات الاتصال تقف فوقه.");
+        m.put("Every call row says which line it used, and the incoming-call card is filled solid so nothing behind it reads through the name.", "كل صف مكالمة يبيّن الخط الذي جرت عليه، وبطاقة المكالمة الواردة صارت معتمة تمامًا فلا يظهر شيء من خلفها على الاسم.");
+        m.put("The call filters keep their full words on any screen width, and the date row beside them gets its own room.", "فلاتر المكالمات تحتفظ بكلماتها كاملة على أي عرض شاشة، وصف التاريخ بجانبها له مساحته.");
+        m.put("Search finds exactly what you type: a name with a number in it is still a name, and only digits search the numbers.", "البحث يجد ما تكتبه تمامًا: الاسم الذي يحتوي رقمًا يبقى اسمًا، والأرقام وحدها تبحث في الأرقام.");
+        m.put("The call filters show their full labels in English, and a search with no match says so.", "فلاتر المكالمات تظهر كاملة بالإنجليزية، والبحث بلا نتيجة يقول ذلك.");
+        m.put("The call filters stay where they are at the top of the list, so the filter in use is always on screen.", "فلاتر المكالمات تبقى في أعلى القائمة، فالفلتر المستخدم دائمًا على الشاشة.");
+        m.put("The date row scrolls on its own to the date you picked.", "صف التاريخ ينتقل وحده إلى التاريخ الذي اخترته.");
+        m.put("Pulling the keypad sheet away no longer moves the calls list: only the sheet moves, and the list stays exactly where it was.", "سحب لوحة الأرقام لم يعد يحرّك قائمة المكالمات: اللوحة وحدها تتحرك، والقائمة تبقى في مكانها تمامًا.");
+        m.put("The call filters and the dates now sit in one compact row, so more of the list shows above the keypad.", "فلاتر المكالمات والتواريخ في صف واحد مختصر، فيظهر من القائمة أكثر فوق لوحة الأرقام.");
+        m.put("The keypad sheet now leaves the page the moment your finger moves, and the tab bar keeps its place under it.", "لوحة الأرقام تترك الصفحة بمجرد حركة الإصبع، وشريط التبويبات يحتفظ بمكانه تحتها.");
+        m.put("Scrolling is quicker: the list follows the finger straight away and the fling carries further.", "التمرير أسرع: القائمة تتبع الإصبع فورًا، والانزلاق يكمل لمسافة أطول.");
+        m.put("The end of a call is cleaner: only our own line under the number, with nothing extra from the system.", "نهاية المكالمة أنظف: سطرنا وحده تحت الرقم، بلا أي إضافة من النظام.");
+        m.put("Fixes from your testing, so the app reads the same in Arabic in both looks.", "إصلاحات من تجربتك، فيقرأ التطبيق بالعربية على حال واحدة في الشكلين.");
+        m.put("WhatsApp opens from an open row again: Android 11 and later hid the app from us, so the tap did nothing even with WhatsApp installed.", "يفتح واتساب من الصف المفتوح مرة أخرى: أندرويد 11 وما بعده كان يخفي التطبيق عنّا، فلم تكن الدوسة تفعل شيئًا حتى مع تثبيت واتساب.");
+        m.put("The number goes out in its full international form, and WhatsApp Business works too.", "يخرج الرقم بصيغته الدولية الكاملة، ويعمل واتساب للأعمال أيضًا.");
+        m.put("WhatsApp in an open row now hands the number over in its full international form, so WhatsApp finds the account instead of saying it has none.", "واتساب من الصف المفتوح يتسلّم الرقم بصيغته الدولية الكاملة، فيجد الحساب بدل أن يقول لا يوجد.");
+        m.put("It opens the chat inside WhatsApp itself, and it works for a number written with or without the leading zero.", "يفتح المحادثة داخل واتساب نفسه، ويعمل مع الرقم بصفر أو بدون صفر.");
+        m.put("The call log is split into days: today, yesterday, then the weekday with its date, and the heading of the day stays at the top while you scroll through it.", "سجل المكالمات مقسّم بالأيام: اليوم، أمس، ثم اسم اليوم وتاريخه، وعنوان اليوم يبقى في الأعلى أثناء التمرير.");
+        m.put("Every word on the light page is dark and readable now, in the settings and the contact page too, and an off switch is grey instead of blue.", "كل كلمة على الصفحة الفاتحة صارت غامقة ومقروءة، في الإعدادات وصفحة جهة الاتصال أيضًا، والمفتاح المغلق رمادي لا أزرق.");
+        m.put("Mark someone as VIP from their page: their whole row turns gold in the call log and in the contacts list, and their name is gold on the call screen.", "علّم أحدهم بأنه VIP من صفحته: يصبح صفّه كله ذهبيًا في السجل وجهات الاتصال، واسمه ذهبي على شاشة المكالمة.");
+        m.put("A VIP with a photo keeps the photo; without one, their letter sits in a gold coin. The mark stays on your phone with the rest of your settings.", "الـVIP صاحب الصورة تبقى صورته، ومن لا صورة له يجلس حرفه في دائرة ذهبية. تبقى العلامة على هاتفك مع بقية إعداداتك.");
+        m.put("Choosing anything in the settings no longer throws the page back to the top: the page stays exactly where you were.", "اختيار أي شيء في الإعدادات لم يعد يُعيد الصفحة إلى أعلاها: تبقى الصفحة في مكانها الذي كنت فيه.");
+        m.put("This covers every choice in the page, the appearance and the style ones too.", "وهذا يشمل كل اختيار في الصفحة، بما فيها اختيارات المظهر والاستايل.");
+        m.put("The settings are tidied into seven sections now: calls, appearance, nuisance calls, privacy and security, emergency, backup and tools, and one small section about the app at the bottom.", "أصبحت الإعدادات سبعة أقسام واضحة: المكالمات، المظهر، المكالمات المزعجة، الخصوصية والأمان، الطوارئ، النسخ والأدوات، وقسم صغير عن التطبيق في الأسفل.");
+        m.put("Nothing was taken away: every setting that existed still exists, it is only in the place it belongs.", "لم يُحذف شيء: كل إعداد كان موجودًا ما زال موجودًا، لكنه في مكانه الصحيح.");
+        m.put("While you slide to answer, the whole screen tells you where the finger is going: green when it will answer, red when it will decline, so you know before you let go.", "أثناء السحب للرد، تخبرك الشاشة كلها إلى أين يتجه الإصبع: أخضر حين سيرد، وأحمر حين سيرفض، فتعرف قبل أن ترفع إصبعك.");
+        m.put("The answer style itself is in Appearance, with both ways drawn as small screens.", "طريقة الرد نفسها في المظهر، والطريقتان مرسومتان كشاشتين صغيرتين.");
+        m.put("Answering a call is your choice now: two round buttons, or one pill you slide right to answer and left to decline. Both are drawn as small screens in Appearance, so you pick by looking.", "الرد على المكالمة أصبح اختيارك: زرّان مستديران، أو شريط تسحبه يمينًا للرد ويسارًا للرفض. الاثنان مرسومان كشاشتين صغيرتين في المظهر، فتختار بالنظر.");
+        m.put("You will find it in Appearance, on the answer style row.", "تجده في المظهر، في صف طريقة الرد.");
+        m.put("The app's icon is yours to pick now: three faces, each drawn the way the home screen will show it, and nothing changes until you press «تم».", "أيقونة التطبيق صارت اختيارك: ثلاثة أشكال، كل واحد مرسوم كما سيظهر على الشاشة الرئيسية، ولا يتغيّر شيء حتى تضغط «تم».");
+        m.put("You will find them in Appearance, on the app icon row.", "تجدها في المظهر، في صف أيقونة التطبيق.");
+        m.put("Your own card with a square another phone can scan, a cleanup for duplicate names, and an offer to save a number you just spoke to for the first time.", "بطاقتك الشخصية بمربع يقرأه هاتف آخر، وتنظيف للأسماء المكررة، وعرض بحفظ رقم كلّمته لأول مرة.");
+        m.put("The Egyptian emergency numbers in one place, with a message that sends your place, the minutes you talked this month, and a fingerprint lock for the whole app.", "أرقام الطوارئ المصرية في مكان واحد، ورسالة ترسل مكانك، ووقت الكلام هذا الشهر، وقفل التطبيق بالبصمة.");
+
     }
 }

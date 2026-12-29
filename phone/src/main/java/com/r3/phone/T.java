@@ -116,6 +116,26 @@ public final class T {
         return G.grad(c, r, new int[]{lighten(a, 0.28f), a}, 0x99FFFFFF);
     }
 
+    /** True when a surface is light enough that white words on it would disappear. */
+    public static boolean lightSurface(int surface) {
+        int r = (surface >> 16) & 255, g = (surface >> 8) & 255, b = surface & 255;
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 140;
+    }
+
+    /** The colour a settings card actually draws, whichever look is on. */
+    public static int cardSurface(Context c) {
+        return mode(c) == 3 || mode(c) == 0 ? 0xFFFFFFFF : 0xFF232B3A;
+    }
+
+    /** Ink for the words on a card: taken from the card itself, never from the theme alone. */
+    public static int onCard(Context c, int whiteInk) {
+        if (!lightSurface(cardSurface(c))) return whiteInk;
+        int a = whiteInk >>> 24;
+        if (a >= 0xF0) return 0xFF1B1B1B;
+        if (a >= 0x70) return 0xE01B1B1B;
+        return 0x991B1B1B;
+    }
+
     public static Drawable card(Context c, float r) {
         int m = mode(c);
         if (m == 0) return G.glass(c, r);
@@ -227,16 +247,22 @@ public final class T {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(G.dp(c, 14), G.dp(c, 12), G.dp(c, 14), G.dp(c, 12));
         row.addView(iconBox(c, res, color));
-        TextView t = G.tv(c, title, 16, G.pageInk(c, 0xFFFFFFFF));
+        // The words take their colour from the card they sit on, and the line under the title keeps
+        // a share of the row instead of eating it: a long description used to squeeze the title to
+        // four letters a line.
+        TextView t = G.tv(c, title, 16, onCard(c, 0xFFFFFFFF));
         t.setPadding(G.dp(c, 14), 0, G.dp(c, 6), 0);
+        t.setMaxLines(2);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         if (value != null && !value.isEmpty()) {
-            TextView v = G.tv(c, value, 14, G.pageInk(c, 0xCCFFFFFF));
+            TextView v = G.tv(c, value, 14, onCard(c, 0xCCFFFFFF));
             v.setSingleLine(true);
+            v.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            v.setMaxWidth((int) (c.getResources().getDisplayMetrics().widthPixels * 0.44f));
             row.addView(v);
         }
         if (r != null) {
-            row.addView(icon(c, R.drawable.ic_chevron, 20, G.pageInk(c, 0x99FFFFFF)));
+            row.addView(icon(c, R.drawable.ic_chevron, 20, onCard(c, 0x99FFFFFF)));
             row.setOnClickListener(v -> r.run());
         }
         return row;
@@ -247,7 +273,7 @@ public final class T {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(G.dp(c, 14), G.dp(c, 8), G.dp(c, 14), G.dp(c, 8));
         row.addView(iconBox(c, res, color));
-        TextView t = G.tv(c, title, 16, G.pageInk(c, 0xFFFFFFFF));
+        TextView t = G.tv(c, title, 16, onCard(c, 0xFFFFFFFF));
         t.setPadding(G.dp(c, 14), 0, G.dp(c, 6), 0);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         Toggle sw = new Toggle(c);
