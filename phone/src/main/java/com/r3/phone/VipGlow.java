@@ -127,14 +127,18 @@ final class VipGlow extends Drawable {
         line.setColor(vip ? 0xFFC9A227 : 0x66C0392B);
         cv.drawPath(ring, line);
         if (!still && vip) {
-            float span = b.width() + b.height();
+            // The glint is a light band inside the ring only: the ring path is the clip, so not one
+            // pixel of it can land on the tint or the row. Its angle turns with time, so the light
+            // travels round the border once every cycle, and it changes colour, never thickness.
+            float cx = box.centerX(), cy = box.centerY();
+            float span = (float) Math.hypot(box.width(), box.height());
             if (shine == null || shineSpan != span) {
-                shine = new LinearGradient(0, 0, span, 0,
-                        new int[]{0x00F0D488, 0x40F0D488, 0x00F0D488},
-                        new float[]{0.06f, 0.5f, 0.94f}, Shader.TileMode.MIRROR);
+                shine = new LinearGradient(cx - span / 2f, cy, cx + span / 2f, cy,
+                        new int[]{0x00FFE08A, 0x88FFE08A, 0x00FFE08A},
+                        new float[]{0.30f, 0.5f, 0.70f}, Shader.TileMode.CLAMP);
                 shineSpan = span;
             }
-            shift.setTranslate(phase * span * 2f - span * 0.5f, 0);
+            shift.setRotate(phase * 360f, cx, cy);
             shine.setLocalMatrix(shift);
             shinePaint.setStyle(Paint.Style.FILL);
             shinePaint.setShader(shine);
