@@ -67,14 +67,29 @@ final class PlainSearch {
     /** Whether the sentence named this row, by name or by digits. */
     boolean whoOk(String name, String number) {
         if (who.isEmpty()) return true;
-        String n = name == null ? "" : name.toLowerCase();
-        String digits = number == null ? "" : number.replaceAll("[^0-9]", "");
-        for (String w : who) {
-            if (n.contains(w)) return true;
-            String d = w.replaceAll("[^0-9]", "");
-            if (!d.isEmpty() && digits.contains(d)) return true;
-        }
+        for (String w : who) if (hit(name, number, w)) return true;
         return false;
+    }
+
+    /** Reproduces the old matching for the before/after renders only. */
+    static boolean OLD = false;
+
+    /**
+     * One rule for every search, with no branching: the words typed are matched against the name,
+     * and against the number only when the word itself is digits. «gom3» is a name - it is never
+     * read as the number 3 - so it finds Gom3a and nothing else. «0100» is a number and finds the
+     * numbers that contain it.
+     */
+    static boolean hit(String name, String number, String word) {
+        String w = word == null ? "" : word.trim().toLowerCase();
+        if (w.isEmpty()) return true;
+        String n = name == null ? "" : name.toLowerCase();
+        if (n.contains(w)) return true;
+        String d = w.replaceAll("[^0-9]", "");
+        String nd = number == null ? "" : number.replaceAll("[^0-9]", "");
+        if (OLD) return !d.isEmpty() && nd.contains(d);
+        if (d.isEmpty() || d.length() != w.length()) return false;   // letters in it: a name, not a number
+        return nd.contains(d);
     }
 
     /** True when the sentence asked for a day or a person at all. */

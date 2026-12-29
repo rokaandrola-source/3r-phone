@@ -259,6 +259,11 @@ public final class T {
     }
 
     public static View segment(Context c, String title, String[] opts, int cur, IntCb cb) {
+        return segment(c, title, opts, cur, cb, false);
+    }
+
+    /** As above; compact lets the labels take the width they need instead of an equal share. */
+    public static View segment(Context c, String title, String[] opts, int cur, IntCb cb, boolean compact) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(G.dp(c, 14), G.dp(c, 10), G.dp(c, 14), G.dp(c, 12));
@@ -279,11 +284,12 @@ public final class T {
         final TextView[] pills = new TextView[opts.length];
         for (int i = 0; i < opts.length; i++) {
             final int idx = i;
-            TextView p = G.tv(c, opts[i], 13, glass ? 0xFF6B7280 : G.pageInk(c, 0xFFFFFFFF));
+            TextView p = G.tv(c, opts[i], compact ? 12 : 13, glass ? 0xFF6B7280 : G.pageInk(c, 0xFFFFFFFF));
             if (i == cur) p.setTextColor(glass ? 0xFF1C1C1E : 0xFFFFFFFF);   // on the accent pill the label stays white
             p.setGravity(Gravity.CENTER);
             p.setSingleLine(true);
-            p.setPadding(G.dp(c, 4), G.dp(c, 9), G.dp(c, 4), G.dp(c, 9));
+            p.setPadding(G.dp(c, compact ? 8 : 4), G.dp(c, compact ? 7 : 9), G.dp(c, compact ? 8 : 4), G.dp(c, compact ? 7 : 9));
+            p.setEllipsize(null);
             p.setBackground(i == cur ? (glass ? whitePill(c, 11) : accentBg(c, 11)) : null);
             p.setOnClickListener(v -> {
                 for (int k = 0; k < pills.length; k++) {
@@ -294,7 +300,7 @@ public final class T {
                 cb.on(idx);
             });
             pills[i] = p;
-            row.addView(p, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(p, compact ? new LinearLayout.LayoutParams(-2, -2) : new LinearLayout.LayoutParams(0, -2, 1f));
         }
         box.addView(row);
         return box;

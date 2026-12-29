@@ -736,6 +736,8 @@ public class DialerActivity extends Activity {
 
     /** Header layout under comparison: 0 = as shipped, 1 = hides while the pad is up, 2 = one compact row. */
     static int HEAD = 2;
+    /** Render-only: the old fixed-width filter strip, kept so the before state can be shown. */
+    static boolean OLD_SEG = false;
     /** The one row of filters and dates in the compact header, scrolled to keep the choice in view. */
     private HorizontalScrollView chipsScroll;
     /** How far the finger has pulled the sheet down so far, in pixels of the sheet's own travel. */
@@ -1526,7 +1528,7 @@ public class DialerActivity extends Activity {
         });
         recBox.addView(recX, rxl);
         recHeader.addView(recBox, rsl);
-        View seg = T.segment(this, null, new String[]{com.r3.common.Loc.t("All"), com.r3.common.Loc.t("Missed"), com.r3.common.Loc.t("Incoming"), com.r3.common.Loc.t("Outgoing")}, 0, v -> { typeFilter = v; ra.filter(); });
+        View seg = T.segment(this, null, new String[]{com.r3.common.Loc.t("All"), com.r3.common.Loc.t("Missed"), com.r3.common.Loc.t("Incoming"), com.r3.common.Loc.t("Outgoing")}, 0, v -> { typeFilter = v; ra.filter(); }, HEAD == 2 && !OLD_SEG);
         if (HEAD != 2) recHeader.addView(seg, new LinearLayout.LayoutParams(-1, -2));
 
         HorizontalScrollView hsv = new HorizontalScrollView(this);
@@ -1562,7 +1564,7 @@ public class DialerActivity extends Activity {
             chips.addView(pickChip);
             LinearLayout fixed = new LinearLayout(this);
             fixed.setGravity(Gravity.CENTER_VERTICAL);
-            fixed.addView(seg, new LinearLayout.LayoutParams(dp(188), -2));
+            fixed.addView(seg, new LinearLayout.LayoutParams(OLD_SEG ? dp(188) : -2, -2));
             fixed.addView(chipIcon);
             LinearLayout outer = new LinearLayout(this);
             outer.setGravity(Gravity.CENTER_VERTICAL);
@@ -1616,11 +1618,7 @@ public class DialerActivity extends Activity {
     }
 
     private boolean matchRecent(Rec r) {
-        String q = searchQ == null ? "" : searchQ.trim().toLowerCase();
-        if (q.isEmpty()) return true;
-        String name = r.name == null ? "" : r.name.toLowerCase();
-        String digits = q.replaceAll("[^0-9]", "");
-        return name.contains(q) || (!digits.isEmpty() && r.number != null && r.number.replaceAll("[^0-9]", "").contains(digits));
+        return PlainSearch.hit(r.name, r.number, searchQ);
     }
 
     /** Typing in either box fills the other and filters both lists: the search follows him across tabs. */
@@ -1640,17 +1638,13 @@ public class DialerActivity extends Activity {
      * with it, then names that contain it, then numbers. A contact he never called is found here.
      */
     private List<ContactsCache.C> contactHits(String q) {
-        String lower = q.toLowerCase(Locale.getDefault());
-        boolean letters = false;
-        for (char ch : lower.toCharArray()) if (Character.isLetter(ch)) { letters = true; break; }
-        String dq = ContactsCache.digits(lower);
+        String lower = q.trim().toLowerCase(Locale.getDefault());
         List<ContactsCache.C> starts = new ArrayList<>(), inside = new ArrayList<>();
         for (ContactsCache.C c : ContactsCache.all) {
-            if (letters) {
-                String n = c.name == null ? "" : c.name.toLowerCase(Locale.getDefault());
-                if (n.startsWith(lower)) starts.add(c);
-                else if (n.contains(lower)) inside.add(c);
-            } else if (!dq.isEmpty() && c.digits != null && c.digits.contains(dq)) inside.add(c);
+            if (!PlainSearch.hit(c.name, c.number, lower)) continue;
+            String n = c.name == null ? "" : c.name.toLowerCase(Locale.getDefault());
+            if (n.startsWith(lower)) starts.add(c);
+            else inside.add(c);
         }
         starts.addAll(inside);
         return starts;
@@ -2145,7 +2139,9 @@ public class DialerActivity extends Activity {
 
             if (recEmpty != null) {
                 boolean problem = logProblem != null && out.isEmpty();
+                boolean searching = searchQ != null && !searchQ.trim().isEmpty();
                 recEmpty.setText(problem ? logProblem
+                        : searching ? com.r3.common.Loc.t("No results")
                         : dateMode != 0 || typeFilter != 0 ? com.r3.common.Loc.t("No calls match this filter") : com.r3.common.Loc.t("No calls"));
                 recEmpty.setVisibility(out.isEmpty() ? View.VISIBLE : View.GONE);
                 recEmpty.setOnClickListener(problem ? v -> openAppPermissions() : null);
