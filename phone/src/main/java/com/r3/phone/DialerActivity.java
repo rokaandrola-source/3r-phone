@@ -747,13 +747,37 @@ public class DialerActivity extends Activity {
         if (w <= 0 || h <= 0 || sheetView.getHeight() <= 0) return;
         try {
             android.graphics.Bitmap full = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
-            pageRecents.draw(new android.graphics.Canvas(full));
-            final int shrink = 10;
+            // The hairlines between rows are not something to show through the glass: with them in,
+            // a pale line cut straight across the sheet under the keys.
+            java.util.List<View> rules = new java.util.ArrayList<>();
+            collectTagged(pageRecents, "row:rule", rules);
+            for (View v : rules) v.setVisibility(View.INVISIBLE);
+            // The page paper goes in first: the list itself paints no background, and without this the
+            // frost came out see-through and the sharp list underneath bled its hairlines up through it.
+            android.graphics.Canvas fc = new android.graphics.Canvas(full);
+            int paper = 0xFFFFFFFF;
+            android.graphics.drawable.Drawable bgd = body.getBackground();
+            if (bgd instanceof android.graphics.drawable.ColorDrawable) {
+                paper = ((android.graphics.drawable.ColorDrawable) bgd).getColor();
+            }
+            fc.drawColor(paper);
+            pageRecents.draw(fc);
+            for (View v : rules) v.setVisibility(View.VISIBLE);
+            final int shrink = 4;
             android.graphics.Bitmap small = android.graphics.Bitmap.createScaledBitmap(full,
                     Math.max(1, w / shrink), Math.max(1, h / shrink), true);
             full.recycle();
+
             frost.setSnapshot(small, 1f / shrink, topInBody(sheetView) - topInBody(pageRecents));
         } catch (Throwable ignored) {}
+    }
+
+    private static void collectTagged(View v, String tag, java.util.List<View> out) {
+        if (tag.equals(v.getTag())) out.add(v);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectTagged(g.getChildAt(i), tag, out);
+        }
     }
 
     /** Where a view sits inside the page body, walked by hand: the sheet is nested deeper than the list. */
@@ -763,10 +787,19 @@ public class DialerActivity extends Activity {
         return t;
     }
 
+    /** A nearly solid white card, for the things that sit on top of the pad and must read cleanly. */
+    private GradientDrawable solidPill(float r) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(T.mode(this) == 0 ? 0xFAFFFFFF : 0xF2FFFFFF);
+        g.setCornerRadius(dp(r));
+        g.setStroke(Math.max(1, dp(1)), T.mode(this) == 0 ? 0xFFE7EAEF : 0x33FFFFFF);
+        return g;
+    }
+
     /** The pad sheet: white and a little translucent, only its top corners rounded. */
     private GradientDrawable sheetBg() {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0xDCFFFFFF);
+        g.setColor(0xC4FFFFFF);
         float r = dp(28);
         g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         g.setStroke(Math.max(1, dp(1)), 0xFFE7EAEF);
@@ -967,7 +1000,9 @@ public class DialerActivity extends Activity {
             public void onTextChanged(CharSequence s, int a, int b2, int c) {}
             public void afterTextChanged(Editable e) {
                 display.setTextSize(e.length() > 17 ? 24 : e.length() > 12 ? 28 : 34);
-                if (addBtn != null) addBtn.setVisibility(e.length() > 0 ? View.VISIBLE : View.INVISIBLE);
+                // Glass keeps the third button in the row whether or not there is a number yet, so the
+                // row never has a gap in it.
+                if (addBtn != null) addBtn.setVisibility(e.length() > 0 || T.mode(DialerActivity.this) == 0 ? View.VISIBLE : View.INVISIBLE);
                 if (glassFieldPill != null) glassFieldPill.setVisibility(e.length() > 0 ? View.VISIBLE : View.GONE);
                 if (clearRef[0] != null) clearRef[0].setVisibility(e.length() > 0 ? View.VISIBLE : View.GONE);
                 updateSmart();
@@ -1030,7 +1065,7 @@ public class DialerActivity extends Activity {
         final int keyBox = glass ? 64 : 78;
         addBtn = T.badge(this, R.drawable.ic_person_add, keyBox, 30, T.card(this, 40), ink(0xFFFFFFFF));
         addBtn.setLayoutParams(new LinearLayout.LayoutParams(lp));
-        addBtn.setVisibility(View.INVISIBLE);
+        addBtn.setVisibility(glass ? View.VISIBLE : View.INVISIBLE);
         addBtn.setOnClickListener(v -> startActivity(new Intent(this, ContactEditActivity.class).putExtra("number", number())));
         last.addView(addBtn);
         View call = T.onAccent(T.badge(this, R.drawable.ic_call, keyBox, 34, G.green(this, 40), 0xFFFFFFFF));
@@ -1061,7 +1096,7 @@ public class DialerActivity extends Activity {
             FrameLayout pill = new FrameLayout(this);
             // Nearly solid: the number is the thing being typed, it must read over whatever is behind it.
             GradientDrawable pillBg = new GradientDrawable();
-            pillBg.setColor(0xFAFFFFFF);
+            pillBg.setColor(0xFFFFFFFF);
             pillBg.setCornerRadius(dp(24));
             pillBg.setStroke(Math.max(1, dp(1)), 0xFFE7EAEF);
             pill.setBackground(pillBg);
@@ -1169,7 +1204,9 @@ public class DialerActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(14), dp(5), dp(14), dp(5));
-        box.setBackground(T.card(this, 18));
+        // Solid in glass: a washed-out card let the list behind it read through, and the same card
+        // looked solid in Arabic and see-through in English.
+        box.setBackground(solidPill(18));
         TextView t = G.tv(this, title, 13, ink(0xFFFFFFFF));
         t.setTypeface(com.r3.common.Loc.bold());
         t.setSingleLine(true);
@@ -1553,6 +1590,7 @@ public class DialerActivity extends Activity {
         if (glass) {
             // A hairline between rows instead of a card round each one, inset past the avatar.
             View rule = new View(this);
+            rule.setTag("row:rule");   // hidden while the pad frosts the list behind it
             rule.setBackgroundColor(0xFFE7EAEF);
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
             rlp.setMarginStart(dp(70));   // starts after the avatar, whichever way the page reads
