@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 39) {
+            return new String[]{
+                    Loc.t("The end of a call is cleaner: only our own line under the number, with nothing extra from the system."),
+                    Loc.t("Fixes from your testing, so the app reads the same in Arabic in both looks.")};
+        }
         if (code == 38) {
             return new String[]{
                     Loc.t("Settings is a short list of categories now: each row opens its own page, so nothing is buried in one long page."),
