@@ -68,7 +68,7 @@ public class SupportersActivity extends Activity {
     private int dp(float v) { return G.dp(this, v); }
 
     /** Secondary ink: dark grey on the calm page, soft white on the dark themes. */
-    private int dim() { return G.calm(this) ? 0x99000000 : 0xB3FFFFFF; }
+    private int dim() { return G.pageInk(this, 0xB3FFFFFF); }   // both light looks, not only the calm one
 
     /** Same language and layout direction as every other screen; this one was missing it. */
     @Override protected void attachBaseContext(android.content.Context base) {
@@ -154,7 +154,7 @@ public class SupportersActivity extends Activity {
         // Why support at all: the name shows to everyone who has the app, so say it plainly.
         // The page is dark under the trophy on every look, so the accent blue of the light page is
         // too dark to read here: a pale blue of the same family carries the same meaning and reads.
-        int whyInk = G.calm(this) ? T.accent(this) : 0xFFA8C8FF;
+        int whyInk = G.inkPage(this) ? T.accentDeep(this) : 0xFFA8C8FF;
         TextView why = G.tv(this, com.r3.common.Loc.t("Your support puts your name in front of everyone who has the app."), 14, whyInk);
         why.setTypeface(com.r3.common.Loc.bold());
         why.setGravity(Gravity.CENTER);
@@ -171,7 +171,7 @@ public class SupportersActivity extends Activity {
 
         TextView sec = T.section(this, com.r3.common.Loc.t("Want to support me?"));
         // The small heading over the payment rows: a step brighter than the dim body, or it vanishes.
-        sec.setTextColor(G.calm(this) ? 0x99000000 : 0xD9FFFFFF);
+        sec.setTextColor(G.pageInk(this, 0xD9FFFFFF));
         inner.addView(sec);
         LinearLayout pay = T.group(this);
         T.add(this, pay, payRow(true, "Vodafone Cash", "0102 579 6968"));
@@ -340,7 +340,7 @@ public class SupportersActivity extends Activity {
         t1.setGravity(Gravity.CENTER);
         t1.setPadding(0, dp(14), 0, dp(4));
         empty.addView(t1);
-        TextView t2 = G.tv(this, com.r3.common.Loc.t("The first name here is the first to back the project"), 13, 0x99000000);
+        TextView t2 = G.tv(this, com.r3.common.Loc.t("The first name here is the first to back the project"), 13, dim());
         t2.setGravity(Gravity.CENTER);
         empty.addView(t2);
         return empty;
@@ -387,7 +387,7 @@ public class SupportersActivity extends Activity {
         num.setPadding(0, dp(2), 0, 0);
         col.addView(num);
         row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView copy = G.tv(this, com.r3.common.Loc.t("Copy"), 13, 0xFFFFFFFF);
+        TextView copy = G.tv(this, com.r3.common.Loc.t("Copy"), 13, T.onAccent(this));
         copy.setBackground(G.round(this, 12, T.accent(this)));
         copy.setPadding(dp(12), dp(6), dp(12), dp(6));
         copy.setOnClickListener(v -> {

@@ -481,7 +481,7 @@ public class DialerActivity extends Activity {
         // now, and a see-through bar let the list read straight through the tabs.
         bar.setBackground(T.mode(this) == 0 ? solidPill(28) : T.card(this, 28));
         int[] icons = {R.drawable.ic_dialpad, R.drawable.ic_history, R.drawable.ic_people};
-        String[] names = {com.r3.common.Loc.t("Keypad"), com.r3.common.Loc.t("Recents"), com.r3.common.Loc.t("Contacts")};
+        String[] names = {com.r3.common.Loc.t("Keypad"), com.r3.common.Loc.t("Recents"), com.r3.common.Loc.t("Contacts")};   // labels take T.accentDeep below
         for (int i = 0; i < 3; i++) {
             final int idx = i;
             LinearLayout t = new LinearLayout(this);
@@ -964,11 +964,11 @@ public class DialerActivity extends Activity {
         }
         if (pageContacts != null) pageContacts.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
         for (int k = 0; k < 3; k++) {
-            boolean glassBar = T.mode(this) == 0;
+            boolean glassBar = G.inkPage(this);   // calm is a light page too
             tabs[k].setBackground(k == tab ? (glassBar ? G.round(this, dp(22), 0xFFEFF1F4) : T.accentBg(this, 20)) : null);
             // The chosen tab sits on the accent pill, so it keeps white ink in every look; the others
             // follow the page (dark on a light one). Glass puts the chosen tab on white with sage ink.
-            int onPill = glassBar ? (k == tab ? T.accent(this) : 0xFF6B7280)
+            int onPill = glassBar ? (k == tab ? T.accentDeep(this) : 0xFF6B7280)
                     : (k == tab ? 0xFFFFFFFF : ink(0xFFFFFFFF));
             View ic = tabs[k].getChildAt(0);
             if (ic instanceof ImageView) ((ImageView) ic).setColorFilter(onPill);

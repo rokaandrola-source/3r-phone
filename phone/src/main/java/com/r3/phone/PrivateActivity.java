@@ -102,6 +102,10 @@ public class PrivateActivity extends Activity {
         field.setSingleLine(true);
         field.setGravity(Gravity.CENTER);
         field.setTextSize(20);
+        // The hint has to be readable on the field it sits in: the theme's own hint is white, and the
+        // field is a light grey box on the light looks.
+        field.setTextColor(G.pageInk(this, 0xFFFFFFFF));
+        field.setHintTextColor(G.pageInk(this, 0x99FFFFFF));
         field.setBackground(G.round(this, 16, fill));
         field.setPadding(dp(18), 0, dp(18), 0);
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, dp(58));
@@ -110,11 +114,11 @@ public class PrivateActivity extends Activity {
         fp.rightMargin = dp(22);
         col.addView(field, fp);
 
-        TextView open = G.tv(this, first ? Loc.t("Save") : Loc.t("Open"), 17, 0xFFFFFFFF);
-        open.setTextColor(0xFFFFFFFF);
+        TextView open = G.tv(this, first ? Loc.t("Save") : Loc.t("Open"), 17, T.onAccent(this));
+        open.setTextColor(T.onAccent(this));
         open.setTypeface(Loc.bold());
         open.setGravity(Gravity.CENTER);
-        open.setBackground(G.blue(this, 18));
+        open.setBackground(T.accentBg(this, 18));   // the app's own accent, never the iOS blue
         LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-1, dp(54));
         op.topMargin = dp(14);
         op.leftMargin = dp(22);

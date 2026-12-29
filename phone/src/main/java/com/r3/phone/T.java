@@ -5,6 +5,7 @@ import com.r3.common.Loc;
 import android.app.ActivityManager;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
@@ -101,6 +102,19 @@ public final class T {
     }
 
     /** The chosen option in the glass segmented control: a white pill on a light grey track. */
+    /** A darker cut of the accent, for small words that sit on a light page: the sage accent is a
+     *  light green and reads 2.5:1 on white, which is under the 4.5:1 small text needs. */
+    public static int accentDeep(Context c) {
+        int a = accent(c);
+        if (!G.inkPage(c)) return a;
+        int r = (int) (Color.red(a) * 0.52f), g = (int) (Color.green(a) * 0.52f), b = (int) (Color.blue(a) * 0.52f);
+        return Color.rgb(r, g, b);
+    }
+
+    /** The ink that belongs on an accent-filled button: the calm and glass sage is a light green,
+     *  so white on it reads at 2.5:1. Dark ink there, white on the dark looks' blue. */
+    public static int onAccent(Context c) { return G.inkPage(c) ? 0xFF10231E : 0xFFFFFFFF; }
+
     public static Drawable whitePill(Context c, float r) {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(0xFFFFFFFF);
@@ -324,7 +338,7 @@ public final class T {
         row.setPadding(G.dp(c, 3), G.dp(c, 3), G.dp(c, 3), G.dp(c, 3));
         // On a light page the strip has to be lighter than the page, not darker: a dark wash under
         // dark ink is what made Missed / Incoming / Outgoing unreadable on the glass look.
-        final boolean glass = mode(c) == 0;
+        final boolean glass = G.inkPage(c);   // calm and glass are both light pages
         // Glass: a light grey track with the chosen option on a white pill, the way the reference
         // shows it, instead of an accent-filled pill.
         row.setBackground(G.round(c, 14, glass ? 0xFFEFF1F4
