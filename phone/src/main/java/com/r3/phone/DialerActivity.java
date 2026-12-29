@@ -108,8 +108,17 @@ public class DialerActivity extends Activity {
     private TextView banner, contactsBanner, recEmpty, contEmpty, pasteTxt;
     /** The glass banner is a row, not a slab: the box holds the tint, the text and the action. */
     private View bannerBox;
-    /** Sits between the list and the keypad sheet in glass: it dims the list and swallows taps on it. */
+    /** Sits between the list and the keypad sheet in glass: it swallows taps on the list behind the pad. */
     private View blurScrim;
+    /** The frosted pad sheet and what shows through it. */
+    private HorizontalScrollView smartScrollRef;
+    /** The recents search box and filters: hidden while the pad sits over the list. */
+    private LinearLayout recHeaderBox;
+    private View sheetView;
+    private GlassSheet frost;
+    private int frostHeight = -1;
+    /** The number, on its own pill above the pad: it only appears once there is something to show. */
+    private View glassFieldPill;
     private LinearLayout pasteBar;
     private String pasteNum = "";
     /** Set when the call log could not be read, so an empty list is never shown as "no calls". */
@@ -609,6 +618,7 @@ public class DialerActivity extends Activity {
         WhatsNew.maybeShow(this);
         showBanner(!isDefault());
         if (has(Manifest.permission.READ_CONTACTS)) hideContactsBar();
+        if (tab == 0) ui.postDelayed(this::frostSnapshot, 320);
         if (has(Manifest.permission.READ_CALL_LOG)) loadRecents();
         refreshPrivateRows();
         if (csearch != null) ca.filter(csearch.getText().toString());
@@ -691,7 +701,7 @@ public class DialerActivity extends Activity {
             body.addView(pageRecents, glassPage ? 0 : body.getChildCount());
             if (glassPage) {
                 blurScrim = new View(this);
-                blurScrim.setBackgroundColor(0x2EF7F8FA);
+                blurScrim.setBackgroundColor(0x00000000);   // no dim: the list above the pad stays sharp
                 blurScrim.setClickable(true);   // a tap on the list behind the sheet goes nowhere
                 blurScrim.setVisibility(View.GONE);
                 body.addView(blurScrim, 1);
@@ -706,8 +716,9 @@ public class DialerActivity extends Activity {
         pageKeys.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
         boolean behindSheet = glassPage && tab == 0;
         if (pageRecents != null) pageRecents.setVisibility(tab == 1 || behindSheet ? View.VISIBLE : View.GONE);
+        if (recHeaderBox != null) recHeaderBox.setVisibility(behindSheet ? View.GONE : View.VISIBLE);
         if (blurScrim != null) blurScrim.setVisibility(behindSheet ? View.VISIBLE : View.GONE);
-        if (pageRecents != null) glassBlur(behindSheet);
+        if (behindSheet) ui.postDelayed(this::frostSnapshot, 180);
         if (pageContacts != null) pageContacts.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
         for (int k = 0; k < 3; k++) {
             boolean glassBar = T.mode(this) == 0;
@@ -726,24 +737,36 @@ public class DialerActivity extends Activity {
     }
 
     /**
-     * The list behind the glass sheet is blurred, not only dimmed: that is what makes the sheet
-     * glass. Below Android 12 there is no blur to apply, so the dim alone stands in for it.
+     * Only what sits behind the pad is frosted: the sheet takes a snapshot of the page, shrunk so
+     * that drawing it back up is a blur, and shows that through its translucent face. The list
+     * above the pad is never touched, so the people there stay sharp and readable.
      */
-    private void glassBlur(boolean on) {
-        if (pageRecents == null) return;
-        if (Build.VERSION.SDK_INT >= 31) {
-            try {
-                pageRecents.setRenderEffect(on
-                        ? android.graphics.RenderEffect.createBlurEffect(dp(18), dp(18), android.graphics.Shader.TileMode.CLAMP)
-                        : null);
-            } catch (Throwable ignored) {}
-        }
+    private void frostSnapshot() {
+        if (frost == null || pageRecents == null || sheetView == null) return;
+        int w = pageRecents.getWidth(), h = pageRecents.getHeight();
+        if (w <= 0 || h <= 0 || sheetView.getHeight() <= 0) return;
+        try {
+            android.graphics.Bitmap full = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+            pageRecents.draw(new android.graphics.Canvas(full));
+            final int shrink = 10;
+            android.graphics.Bitmap small = android.graphics.Bitmap.createScaledBitmap(full,
+                    Math.max(1, w / shrink), Math.max(1, h / shrink), true);
+            full.recycle();
+            frost.setSnapshot(small, 1f / shrink, topInBody(sheetView) - topInBody(pageRecents));
+        } catch (Throwable ignored) {}
+    }
+
+    /** Where a view sits inside the page body, walked by hand: the sheet is nested deeper than the list. */
+    private int topInBody(View v) {
+        int t = 0;
+        while (v != null && v != body) { t += v.getTop(); v = (View) v.getParent(); }
+        return t;
     }
 
     /** The pad sheet: white and a little translucent, only its top corners rounded. */
     private GradientDrawable sheetBg() {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0xE8FFFFFF);
+        g.setColor(0xDCFFFFFF);
         float r = dp(28);
         g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         g.setStroke(Math.max(1, dp(1)), 0xFFE7EAEF);
@@ -945,12 +968,13 @@ public class DialerActivity extends Activity {
             public void afterTextChanged(Editable e) {
                 display.setTextSize(e.length() > 17 ? 24 : e.length() > 12 ? 28 : 34);
                 if (addBtn != null) addBtn.setVisibility(e.length() > 0 ? View.VISIBLE : View.INVISIBLE);
+                if (glassFieldPill != null) glassFieldPill.setVisibility(e.length() > 0 ? View.VISIBLE : View.GONE);
                 if (clearRef[0] != null) clearRef[0].setVisibility(e.length() > 0 ? View.VISIBLE : View.GONE);
                 updateSmart();
             }
         });
         FrameLayout fieldBox = new FrameLayout(this);
-        fieldBox.addView(display, new FrameLayout.LayoutParams(-1, dp(60)));
+        fieldBox.addView(display, new FrameLayout.LayoutParams(-1, dp(glass ? 52 : 60)));
         // One tap wipes the whole number, instead of deleting it digit by digit.
         View clearX = T.badge(this, R.drawable.ic_close, 34, 16, G.round(this, 17, 0x33FFFFFF), ink(0xFFFFFFFF));
         FrameLayout.LayoutParams xl = new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.CENTER_VERTICAL | Gravity.END);
@@ -959,13 +983,15 @@ public class DialerActivity extends Activity {
         clearX.setVisibility(View.GONE);
         clearRef[0] = clearX;
         fieldBox.addView(clearX, xl);
-        k.addView(fieldBox, new LinearLayout.LayoutParams(-1, dp(glass ? 52 : 60)));
+        if (!glass) k.addView(fieldBox, new LinearLayout.LayoutParams(-1, dp(60)));
         smartRow = new LinearLayout(this);
         smartRow.setGravity(Gravity.CENTER);
         HorizontalScrollView smartScroll = new HorizontalScrollView(this);
         smartScroll.setHorizontalScrollBarEnabled(false);
+        smartScroll.setVisibility(glass ? View.GONE : View.VISIBLE);
         smartScroll.addView(smartRow);
-        k.addView(smartScroll, new LinearLayout.LayoutParams(-1, dp(glass ? 46 : 54)));
+        smartScrollRef = smartScroll;
+        if (!glass) k.addView(smartScroll, new LinearLayout.LayoutParams(-1, dp(54)));
 
         String[][] rows = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"*", "0", "#"}};
         String[][] subs = {{"", com.r3.common.Loc.t("ABC"), com.r3.common.Loc.t("DEF")}, {com.r3.common.Loc.t("GHI"), com.r3.common.Loc.t("JKL"), com.r3.common.Loc.t("MNO")}, {com.r3.common.Loc.t("PQRS"), com.r3.common.Loc.t("TUV"), com.r3.common.Loc.t("WXYZ")}, {"", "+", ""}};
@@ -991,17 +1017,17 @@ public class DialerActivity extends Activity {
                 t.setOnClickListener(v -> { v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); beep(key.charAt(0)); typeKey(key); });
                 if (key.equals("0")) t.setOnLongClickListener(v -> { typeKey("+"); return true; });
                 else if (key.charAt(0) >= '1' && key.charAt(0) <= '9') t.setOnLongClickListener(v -> speedDial(key.charAt(0) - '0'));
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(glass ? 72 : 78), dp(glass ? 72 : 78));
-                lp.setMargins(dp(glass ? 6 : 9), dp(glass ? 6 : 6), dp(glass ? 6 : 9), dp(glass ? 6 : 6));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(glass ? 64 : 78), dp(glass ? 64 : 78));
+                lp.setMargins(dp(glass ? 5 : 9), dp(glass ? 5 : 6), dp(glass ? 5 : 9), dp(glass ? 5 : 6));
                 row.addView(t, lp);
             }
             k.addView(row);
         }
         LinearLayout last = new LinearLayout(this);
         last.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(glass ? 72 : 78), dp(glass ? 72 : 78));
-        lp.setMargins(dp(glass ? 6 : 9), dp(glass ? 6 : 6), dp(glass ? 6 : 9), dp(glass ? 6 : 6));
-        final int keyBox = glass ? 72 : 78;
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(glass ? 64 : 78), dp(glass ? 64 : 78));
+        lp.setMargins(dp(glass ? 5 : 9), dp(glass ? 5 : 6), dp(glass ? 5 : 9), dp(glass ? 5 : 6));
+        final int keyBox = glass ? 64 : 78;
         addBtn = T.badge(this, R.drawable.ic_person_add, keyBox, 30, T.card(this, 40), ink(0xFFFFFFFF));
         addBtn.setLayoutParams(new LinearLayout.LayoutParams(lp));
         addBtn.setVisibility(View.INVISIBLE);
@@ -1018,16 +1044,48 @@ public class DialerActivity extends Activity {
         last.addView(del);
         k.addView(last);
         if (glass) {
-            // The pad as a sheet: it hangs off the bottom of the page over the recents list, top
-            // corners rounded, face a little translucent, so the list shows through it.
+            // The pad as a sheet over the list: keys only, hanging off the bottom of the page, top
+            // corners rounded. What shows through it is the frost of the list right behind it.
             SheetFit fit = new SheetFit(this);
             fit.addView(k, new FrameLayout.LayoutParams(-1, -2));
-            FrameLayout sheet = new FrameLayout(this);
+            GlassSheet sheet = new GlassSheet(this);
             sheet.setTag("tour:keypad-sheet");
             sheet.setBackground(sheetBg());
+            sheet.setRadius(dp(28));
+            frost = sheet;
             sheet.addView(fit, new FrameLayout.LayoutParams(-1, -2));
-            FrameLayout holder = new FrameLayout(this);
-            holder.addView(sheet, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+            sheetView = sheet;
+
+            // The number and its suggestions float above the sheet, on their own frosted pill, so
+            // they never eat into the sheet and push the list out of sight.
+            FrameLayout pill = new FrameLayout(this);
+            // Nearly solid: the number is the thing being typed, it must read over whatever is behind it.
+            GradientDrawable pillBg = new GradientDrawable();
+            pillBg.setColor(0xFAFFFFFF);
+            pillBg.setCornerRadius(dp(24));
+            pillBg.setStroke(Math.max(1, dp(1)), 0xFFE7EAEF);
+            pill.setBackground(pillBg);
+            pill.addView(fieldBox, new FrameLayout.LayoutParams(-1, dp(52)));
+            pill.setVisibility(View.GONE);   // the pad opens on the keys, as in the reference
+            glassFieldPill = pill;
+            LinearLayout above = new LinearLayout(this);
+            above.setOrientation(LinearLayout.VERTICAL);
+            above.setPadding(dp(16), 0, dp(16), dp(8));
+            above.addView(pill, new LinearLayout.LayoutParams(-1, dp(52)));
+            above.addView(smartScroll, new LinearLayout.LayoutParams(-1, dp(46)));
+
+            LinearLayout holder = new LinearLayout(this);
+            holder.setOrientation(LinearLayout.VERTICAL);
+            holder.setGravity(Gravity.BOTTOM);
+            holder.addView(above, new LinearLayout.LayoutParams(-1, -2));
+            holder.addView(sheet, new LinearLayout.LayoutParams(-1, -2));
+            // The frost needs the sheet's real height, which only exists after the first layout.
+            holder.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
+                if (sheetView == null || sheetView.getHeight() <= 0) return;
+                if (sheetView.getHeight() == frostHeight) return;
+                frostHeight = sheetView.getHeight();
+                ui.post(this::frostSnapshot);
+            });
             return holder;
         }
         // Same guard as the call screen: on a short phone the keypad fits instead of losing the call button.
@@ -1137,6 +1195,7 @@ public class DialerActivity extends Activity {
     private void updateSmart() {
         if (smartRow == null) return;
         smartRow.removeAllViews();
+        if (smartScrollRef != null && T.mode(this) == 0) smartScrollRef.setVisibility(View.GONE);
         String typed = ContactsCache.digits(number());
         if (typed.length() < 2) return;
         java.util.Set<String> seen = new java.util.HashSet<>();
@@ -1146,8 +1205,12 @@ public class DialerActivity extends Activity {
                 if (r.digits == null || r.digits.isEmpty() || !r.digits.contains(typed)) continue;
                 if (!seen.add(r.key)) continue;
                 ContactsCache.C ct = ContactsCache.find(r.number);
+                // A chip is a person, not a number: the address book first, then the name the call
+                // log kept for that call, and only then the number itself.
+                String who = ct != null ? ct.name
+                        : (r.name != null && !r.name.trim().isEmpty() ? r.name : r.number);
                 String sub = com.r3.common.Loc.t("Called before") + "  \u2022  " + kindOf(r) + "  \u2022  " + whenFull(r.date);
-                smartRow.addView(smartChip(ct != null ? ct.name : r.number, sub, r.number));
+                smartRow.addView(smartChip(who, sub, r.number));
                 if (++hist >= 3) break;
             }
         }
@@ -1158,6 +1221,8 @@ public class DialerActivity extends Activity {
                 if (smartRow.getChildCount() >= 6) break;
             }
         }
+        if (smartScrollRef != null && T.mode(this) == 0)
+            smartScrollRef.setVisibility(smartRow.getChildCount() > 0 ? View.VISIBLE : View.GONE);
     }
 
     // ---------------- recents: filters + one row per number per day ----------------
@@ -1174,6 +1239,11 @@ public class DialerActivity extends Activity {
     private View buildRecents() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
+        // The search box and the filters are the recents tab's own header. When the pad is up they
+        // step aside, so what shows above the pad is the people, not a second search box.
+        LinearLayout recHeader = new LinearLayout(this);
+        recHeader.setOrientation(LinearLayout.VERTICAL);
+        recHeaderBox = recHeader;
         recSearch = Loc.edit(this);
         recSearch.setHint(com.r3.common.Loc.t("Search calls and contacts"));
         recSearch.setHintTextColor(G.pageInk(this, 0x99FFFFFF));
@@ -1203,8 +1273,8 @@ public class DialerActivity extends Activity {
             public void afterTextChanged(Editable e) {}
         });
         recBox.addView(recX, rxl);
-        box.addView(recBox, rsl);
-        box.addView(T.segment(this, null, new String[]{com.r3.common.Loc.t("All"), com.r3.common.Loc.t("Missed"), com.r3.common.Loc.t("Incoming"), com.r3.common.Loc.t("Outgoing")}, 0, v -> { typeFilter = v; ra.filter(); }),
+        recHeader.addView(recBox, rsl);
+        recHeader.addView(T.segment(this, null, new String[]{com.r3.common.Loc.t("All"), com.r3.common.Loc.t("Missed"), com.r3.common.Loc.t("Incoming"), com.r3.common.Loc.t("Outgoing")}, 0, v -> { typeFilter = v; ra.filter(); }),
                 new LinearLayout.LayoutParams(-1, -2));
 
         HorizontalScrollView hsv = new HorizontalScrollView(this);
@@ -1222,15 +1292,16 @@ public class DialerActivity extends Activity {
         }
         pickChip = chip(com.r3.common.Loc.t("Pick a date"), this::pickDate);
         hsv.addView(chips);
-        box.addView(hsv, new LinearLayout.LayoutParams(-1, -2));
+        recHeader.addView(hsv, new LinearLayout.LayoutParams(-1, -2));
 
         // The date picker gets its own row: a long label never clips at the screen edge.
         LinearLayout chipRow2 = new LinearLayout(this);
         chipRow2.setGravity(Gravity.CENTER_VERTICAL);
         chipRow2.setPadding(dp(14), 0, dp(14), dp(8));
         chipRow2.addView(pickChip);
-        box.addView(chipRow2, new LinearLayout.LayoutParams(-1, -2));
+        recHeader.addView(chipRow2, new LinearLayout.LayoutParams(-1, -2));
 
+        box.addView(recHeader, new LinearLayout.LayoutParams(-1, -2));
         FrameLayout f = new FrameLayout(this);
         recentsList = new ListView(this);
         recentsList.setDivider(null);
@@ -1239,6 +1310,10 @@ public class DialerActivity extends Activity {
         recentsList.setClipToPadding(false);
         recentsList.setPadding(dp(14), dp(2), dp(14), dp(10));
         recentsList.setAdapter(ra);
+        // The frost behind the pad follows the list: it is redrawn whenever the list lays out.
+        recentsList.addOnLayoutChangeListener((v, l, tp, r, b, ol, ot, orr, ob) -> {
+            if (T.mode(this) == 0 && tab == 0) ui.post(this::frostSnapshot);
+        });
         f.addView(recentsList);
         recEmpty = G.tv(this, com.r3.common.Loc.t("No calls"), 15, ink(0xB3FFFFFF));
         recEmpty.setGravity(Gravity.CENTER);

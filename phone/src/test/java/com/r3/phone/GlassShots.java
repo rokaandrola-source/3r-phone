@@ -56,27 +56,7 @@ public class GlassShots {
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         decor.layout(0, 0, w, h);
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        // The phone blurs the recents list behind the keypad sheet with a real render effect; this
-        // harness has no GPU blur. So the page is drawn without the sheet, the part of it the list
-        // sits on is blurred here, and then the sheet is drawn sharp on top of it. Everything the
-        // picture shows is drawn by the app itself, only the blur is done in the harness.
-        View body = decor.findViewWithTag("tour:body");
-        View keys = decor.findViewWithTag("tour:keypad");
-        View sheet = decor.findViewWithTag("tour:keypad-sheet");
-        if (body != null && keys != null && sheet != null && keys.getVisibility() == View.VISIBLE) {
-            keys.setVisibility(View.INVISIBLE);
-            decor.draw(new Canvas(bmp));
-            keys.setVisibility(View.VISIBLE);
-            int bodyTop = absTop(body, decor);
-            blurRange(bmp, bodyTop, Math.min(h, bodyTop + body.getHeight()));
-            Canvas c2 = new Canvas(bmp);
-            c2.save();
-            c2.translate(absLeft(keys, decor), absTop(keys, decor));
-            keys.draw(c2);
-            c2.restore();
-        } else {
-            decor.draw(new Canvas(bmp));
-        }
+        decor.draw(new Canvas(bmp));
         File dir = new File("/tmp/glass");
         dir.mkdirs();
         FileOutputStream fos = new FileOutputStream(new File(dir, name + ".png"));
@@ -156,6 +136,29 @@ public class GlassShots {
     @Test public void keypadEnglish() throws Exception { dialer("en", false); }
     @Test public void recentsArabic() throws Exception { dialer("ar", true); }
     @Test public void recentsEnglish() throws Exception { dialer("en", true); }
+
+    /** The pad with a number typed in, so the number pill and its suggestions are checked too. */
+    private void keypadTyped(String lang) throws Exception {
+        boot(lang);
+        org.robolectric.android.controller.ActivityController<DialerActivity> c = Robolectric.buildActivity(DialerActivity.class).setup();
+        Activity a = c.get();
+        java.lang.reflect.Method showTab = DialerActivity.class.getDeclaredMethod("showTab", int.class);
+        showTab.setAccessible(true);
+        showTab.invoke(a, 0);
+        for (int k = 0; k < 10; k++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
+        java.lang.reflect.Field f = DialerActivity.class.getDeclaredField("display");
+        f.setAccessible(true);
+        android.widget.EditText display = (android.widget.EditText) f.get(a);
+        display.setText("0100");
+        display.setSelection(display.length());
+        for (int k = 0; k < 8; k++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
+        save(a, "keypad-typed-" + lang);
+        c.close();
+        com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
+    }
+
+    @Test public void keypadTypedEnglish() throws Exception { keypadTyped("en"); }
+    @Test public void keypadTypedArabic() throws Exception { keypadTyped("ar"); }
 
     /** One recents row opened with its info button, to check the open part sits right on a flat row. */
     private void recentsOpen(String lang) throws Exception {
