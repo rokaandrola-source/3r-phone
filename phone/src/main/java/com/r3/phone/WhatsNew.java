@@ -36,7 +36,7 @@ final class WhatsNew {
         if (code == 41) {
             return new String[]{
                     Loc.t("Pulling the keypad sheet away no longer moves the calls list: only the sheet moves, and the list stays exactly where it was."),
-                    Loc.t("Once the sheet is gone, scrolling and its fling work as before, straight under the finger.")};
+                    Loc.t("The call filters and the dates now sit in one compact row, so more of the list shows above the keypad.")};
         }
         if (code == 40) {
             return new String[]{

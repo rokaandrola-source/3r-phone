@@ -735,7 +735,7 @@ public class DialerActivity extends Activity {
 
 
     /** Header layout under comparison: 0 = as shipped, 1 = hides while the pad is up, 2 = one compact row. */
-    static int HEAD = 0;
+    static int HEAD = 2;
     /** How far the finger has pulled the sheet down so far, in pixels of the sheet's own travel. */
     private float padPulled;
     private android.animation.ValueAnimator padAnim;
@@ -1532,7 +1532,8 @@ public class DialerActivity extends Activity {
         LinearLayout chips = new LinearLayout(this);
         chips.setGravity(Gravity.CENTER_VERTICAL);
         chips.setPadding(dp(14), 0, dp(14), dp(8));
-        chips.addView(T.icon(this, R.drawable.ic_filter, 20, ink(0xCCFFFFFF)));
+        View chipIcon = T.icon(this, R.drawable.ic_filter, 20, ink(0xCCFFFFFF));
+        chips.addView(chipIcon);
         ((LinearLayout.LayoutParams) chips.getChildAt(0).getLayoutParams()).rightMargin = dp(8);
         String[] labels = {com.r3.common.Loc.t("Any day"), com.r3.common.Loc.t("Today"), com.r3.common.Loc.t("Yesterday"), com.r3.common.Loc.t("Last 7 days")};
         for (int i = 0; i < 4; i++) {
@@ -1542,12 +1543,19 @@ public class DialerActivity extends Activity {
         }
         pickChip = chip(com.r3.common.Loc.t("Pick a date"), this::pickDate);
         if (HEAD == 2) {
+            // One row: the filters, then the dates in the order they are used - today and
+            // yesterday first, so they are on screen without a swipe; picking a date is last.
             seg.setPadding(dp(6), dp(2), dp(6), dp(2));
-            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(206), -2);
-            slp.rightMargin = dp(8);
-            chips.addView(seg, 0, slp);
-            // The date picker sits right after the filters, so it is on screen without a swipe.
-            chips.addView(pickChip, 1);
+            chips.removeAllViews();
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(190), -2);
+            slp.rightMargin = dp(6);
+            chips.addView(seg, slp);
+            chips.addView(chipIcon);
+            chips.addView(dateChips[1]);
+            chips.addView(dateChips[2]);
+            chips.addView(dateChips[3]);
+            chips.addView(dateChips[0]);
+            chips.addView(pickChip);
         }
         hsv.addView(chips);
         recHeader.addView(hsv, new LinearLayout.LayoutParams(-1, -2));
