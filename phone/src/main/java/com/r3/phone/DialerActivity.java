@@ -106,6 +106,10 @@ public class DialerActivity extends Activity {
     private EditText display;
     private EditText recSearch;
     private TextView banner, contactsBanner, recEmpty, contEmpty, pasteTxt;
+    /** The glass banner is a row, not a slab: the box holds the tint, the text and the action. */
+    private View bannerBox;
+    /** Sits between the list and the keypad sheet in glass: it dims the list and swallows taps on it. */
+    private View blurScrim;
     private LinearLayout pasteBar;
     private String pasteNum = "";
     /** Set when the call log could not be read, so an empty list is never shown as "no calls". */
@@ -342,14 +346,40 @@ public class DialerActivity extends Activity {
         head.addView(gear);
         col.addView(head);
 
-        banner = G.tv(this, com.r3.common.Loc.t("Set 3R Phone as your default Phone app"), 13, ink(0xFFFFFFFF));
-        banner.setGravity(Gravity.CENTER);
-        banner.setPadding(dp(14), dp(10), dp(14), dp(10));
-        banner.setBackground(T.accentBg(this, 18));
-        banner.setOnClickListener(v -> askDefault());
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
         bl.setMargins(dp(16), dp(6), dp(16), dp(4));
-        col.addView(banner, bl);
+        if (T.mode(this) == 0) {
+            // Glass: a light sage tint with the action at the trailing edge, the way the reference
+            // has it - not a solid slab with the whole sentence shouting across the middle.
+            int sage = T.accent(this);
+            int deep = deepen(sage, 0.62f);
+            LinearLayout box = new LinearLayout(this);
+            box.setTag("default:banner");
+            box.setGravity(Gravity.CENTER_VERTICAL);
+            box.setPadding(dp(12), dp(9), dp(12), dp(9));
+            box.setBackground(G.round(this, 14, T.lighten(sage, 0.86f)));
+            box.addView(T.icon(this, R.drawable.ic_info_outline, 19, deep));
+            ((LinearLayout.LayoutParams) box.getChildAt(0).getLayoutParams()).rightMargin = dp(10);
+            TextView btxt = G.tv(this, com.r3.common.Loc.t("Set 3R Phone as your default Phone app"), 13, deep);
+            btxt.setTypeface(com.r3.common.Loc.regular());
+            box.addView(btxt, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView act = G.tv(this, com.r3.common.Loc.t("Set"), 13, deep);
+            act.setTypeface(com.r3.common.Loc.bold());
+            act.setSingleLine(true);
+            act.setPadding(dp(10), 0, dp(2), 0);
+            box.addView(act);
+            box.addView(T.icon(this, R.drawable.ic_chevron, 16, deep));
+            box.setOnClickListener(v -> askDefault());
+            bannerBox = box;
+            col.addView(box, bl);
+        } else {
+            banner = G.tv(this, com.r3.common.Loc.t("Set 3R Phone as your default Phone app"), 13, ink(0xFFFFFFFF));
+            banner.setGravity(Gravity.CENTER);
+            banner.setPadding(dp(14), dp(10), dp(14), dp(10));
+            banner.setBackground(T.accentBg(this, 18));
+            banner.setOnClickListener(v -> askDefault());
+            col.addView(banner, bl);
+        }
 
         // Contacts off is a visible state, not a silent one: the names would quietly disappear.
         if (!has(Manifest.permission.READ_CONTACTS)) {
@@ -577,7 +607,7 @@ public class DialerActivity extends Activity {
         Tour.startIfNew(this);
         Tour.attach(this, Tour.HOME);
         WhatsNew.maybeShow(this);
-        banner.setVisibility(isDefault() ? View.GONE : View.VISIBLE);
+        showBanner(!isDefault());
         if (has(Manifest.permission.READ_CONTACTS)) hideContactsBar();
         if (has(Manifest.permission.READ_CALL_LOG)) loadRecents();
         refreshPrivateRows();
@@ -653,9 +683,19 @@ public class DialerActivity extends Activity {
 
     private void showTab(int i) {
         tab = Math.max(0, Math.min(2, i));
-        if (tab == 1 && pageRecents == null) {
+        final boolean glassPage = T.mode(this) == 0;
+        // Glass: the pad is a sheet over the recents list, so the list has to be there behind it -
+        // otherwise the frosted sheet has nothing to sit on and reads as a plain white page.
+        if ((tab == 1 || (glassPage && tab == 0)) && pageRecents == null) {
             pageRecents = buildRecents();
-            body.addView(pageRecents);
+            body.addView(pageRecents, glassPage ? 0 : body.getChildCount());
+            if (glassPage) {
+                blurScrim = new View(this);
+                blurScrim.setBackgroundColor(0x2EF7F8FA);
+                blurScrim.setClickable(true);   // a tap on the list behind the sheet goes nowhere
+                blurScrim.setVisibility(View.GONE);
+                body.addView(blurScrim, 1);
+            }
             ra.filter();
         }
         if (tab == 2 && pageContacts == null) {
@@ -664,7 +704,10 @@ public class DialerActivity extends Activity {
             ca.filter(csearch == null ? "" : csearch.getText().toString());
         }
         pageKeys.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
-        if (pageRecents != null) pageRecents.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
+        boolean behindSheet = glassPage && tab == 0;
+        if (pageRecents != null) pageRecents.setVisibility(tab == 1 || behindSheet ? View.VISIBLE : View.GONE);
+        if (blurScrim != null) blurScrim.setVisibility(behindSheet ? View.VISIBLE : View.GONE);
+        if (pageRecents != null) glassBlur(behindSheet);
         if (pageContacts != null) pageContacts.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
         for (int k = 0; k < 3; k++) {
             boolean glassBar = T.mode(this) == 0;
@@ -680,6 +723,44 @@ public class DialerActivity extends Activity {
         }
         // The keypad has no search box, so the search keyboard must not stay open under the digits.
         if (tab == 0) hideSearchKeyboard();   // the keypad has no field that may take focus, so nothing can open a keyboard
+    }
+
+    /**
+     * The list behind the glass sheet is blurred, not only dimmed: that is what makes the sheet
+     * glass. Below Android 12 there is no blur to apply, so the dim alone stands in for it.
+     */
+    private void glassBlur(boolean on) {
+        if (pageRecents == null) return;
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                pageRecents.setRenderEffect(on
+                        ? android.graphics.RenderEffect.createBlurEffect(dp(18), dp(18), android.graphics.Shader.TileMode.CLAMP)
+                        : null);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    /** The pad sheet: white and a little translucent, only its top corners rounded. */
+    private GradientDrawable sheetBg() {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0xE8FFFFFF);
+        float r = dp(28);
+        g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        g.setStroke(Math.max(1, dp(1)), 0xFFE7EAEF);
+        return g;
+    }
+
+    /** A deeper shade of a colour, for text that has to read on a light tint of that same colour. */
+    private static int deepen(int col, float f) {
+        int r = (int) (((col >> 16) & 255) * f), g = (int) (((col >> 8) & 255) * f), b = (int) ((col & 255) * f);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    /** The default-app banner is a slab in the dark looks and a row in glass, so both are told together. */
+    private void showBanner(boolean show) {
+        int v = show ? View.VISIBLE : View.GONE;
+        if (banner != null) banner.setVisibility(v);
+        if (bannerBox != null) bannerBox.setVisibility(v);
     }
 
     /** Drops the search field's focus and closes its keyboard, so it cannot follow him to the keypad. */
@@ -837,9 +918,9 @@ public class DialerActivity extends Activity {
         if (glass) {
             // The pad sits on one frosted sheet, the way the reference shows it: no key circles,
             // just the numbers on the sheet with a hairline round the edge, starting at the top of
-            // the sheet instead of floating in the middle of it.
-            k.setBackground(T.card(this, 28));
-            k.setPadding(dp(6), dp(10), dp(6), dp(12));
+            // the sheet instead of floating in the middle of it. The sheet itself is built at the
+            // end of this method, so the column here carries no background of its own.
+            k.setPadding(dp(6), dp(8), dp(6), dp(10));
             k.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         }
 
@@ -878,13 +959,13 @@ public class DialerActivity extends Activity {
         clearX.setVisibility(View.GONE);
         clearRef[0] = clearX;
         fieldBox.addView(clearX, xl);
-        k.addView(fieldBox, new LinearLayout.LayoutParams(-1, dp(60)));
+        k.addView(fieldBox, new LinearLayout.LayoutParams(-1, dp(glass ? 52 : 60)));
         smartRow = new LinearLayout(this);
         smartRow.setGravity(Gravity.CENTER);
         HorizontalScrollView smartScroll = new HorizontalScrollView(this);
         smartScroll.setHorizontalScrollBarEnabled(false);
         smartScroll.addView(smartRow);
-        k.addView(smartScroll, new LinearLayout.LayoutParams(-1, dp(54)));
+        k.addView(smartScroll, new LinearLayout.LayoutParams(-1, dp(glass ? 46 : 54)));
 
         String[][] rows = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"*", "0", "#"}};
         String[][] subs = {{"", com.r3.common.Loc.t("ABC"), com.r3.common.Loc.t("DEF")}, {com.r3.common.Loc.t("GHI"), com.r3.common.Loc.t("JKL"), com.r3.common.Loc.t("MNO")}, {com.r3.common.Loc.t("PQRS"), com.r3.common.Loc.t("TUV"), com.r3.common.Loc.t("WXYZ")}, {"", "+", ""}};
@@ -910,31 +991,45 @@ public class DialerActivity extends Activity {
                 t.setOnClickListener(v -> { v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); beep(key.charAt(0)); typeKey(key); });
                 if (key.equals("0")) t.setOnLongClickListener(v -> { typeKey("+"); return true; });
                 else if (key.charAt(0) >= '1' && key.charAt(0) <= '9') t.setOnLongClickListener(v -> speedDial(key.charAt(0) - '0'));
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(glass ? 84 : 78), dp(glass ? 84 : 78));
-                lp.setMargins(dp(9), dp(glass ? 9 : 6), dp(9), dp(glass ? 9 : 6));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(glass ? 72 : 78), dp(glass ? 72 : 78));
+                lp.setMargins(dp(glass ? 6 : 9), dp(glass ? 6 : 6), dp(glass ? 6 : 9), dp(glass ? 6 : 6));
                 row.addView(t, lp);
             }
             k.addView(row);
         }
         LinearLayout last = new LinearLayout(this);
         last.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(glass ? 84 : 78), dp(glass ? 84 : 78));
-        lp.setMargins(dp(9), dp(glass ? 9 : 6), dp(9), dp(glass ? 9 : 6));
-        addBtn = T.badge(this, R.drawable.ic_person_add, 78, 30, T.card(this, 40), ink(0xFFFFFFFF));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(glass ? 72 : 78), dp(glass ? 72 : 78));
+        lp.setMargins(dp(glass ? 6 : 9), dp(glass ? 6 : 6), dp(glass ? 6 : 9), dp(glass ? 6 : 6));
+        final int keyBox = glass ? 72 : 78;
+        addBtn = T.badge(this, R.drawable.ic_person_add, keyBox, 30, T.card(this, 40), ink(0xFFFFFFFF));
         addBtn.setLayoutParams(new LinearLayout.LayoutParams(lp));
         addBtn.setVisibility(View.INVISIBLE);
         addBtn.setOnClickListener(v -> startActivity(new Intent(this, ContactEditActivity.class).putExtra("number", number())));
         last.addView(addBtn);
-        View call = T.onAccent(T.badge(this, R.drawable.ic_call, 78, 34, G.green(this, 40), 0xFFFFFFFF));
+        View call = T.onAccent(T.badge(this, R.drawable.ic_call, keyBox, 34, G.green(this, 40), 0xFFFFFFFF));
         call.setLayoutParams(new LinearLayout.LayoutParams(lp));
         fireOnDown(call, this::placeFromKeypad);
         last.addView(call);
-        View del = T.badge(this, R.drawable.ic_backspace, 78, 26, T.card(this, 40), 0xFF1C1C1E);
+        View del = T.badge(this, R.drawable.ic_backspace, keyBox, 26, T.card(this, 40), 0xFF1C1C1E);
         del.setLayoutParams(new LinearLayout.LayoutParams(lp));
         del.setOnClickListener(v -> backspace());
         del.setOnLongClickListener(v -> { display.setText(""); return true; });
         last.addView(del);
         k.addView(last);
+        if (glass) {
+            // The pad as a sheet: it hangs off the bottom of the page over the recents list, top
+            // corners rounded, face a little translucent, so the list shows through it.
+            SheetFit fit = new SheetFit(this);
+            fit.addView(k, new FrameLayout.LayoutParams(-1, -2));
+            FrameLayout sheet = new FrameLayout(this);
+            sheet.setTag("tour:keypad-sheet");
+            sheet.setBackground(sheetBg());
+            sheet.addView(fit, new FrameLayout.LayoutParams(-1, -2));
+            FrameLayout holder = new FrameLayout(this);
+            holder.addView(sheet, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+            return holder;
+        }
         // Same guard as the call screen: on a short phone the keypad fits instead of losing the call button.
         CallFit fit = new CallFit(this);
         fit.addView(k, new FrameLayout.LayoutParams(-1, -1));
@@ -1320,10 +1415,12 @@ public class DialerActivity extends Activity {
 
     private RowH newRow(boolean withTime) {
         RowH h = new RowH();
+        final boolean glass = T.mode(this) == 0;
         // The card is the whole row: the line you always see, and under it the part that opens on a tap.
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(T.card(this, 20));
+        // Glass rows are flat: no card round each one, just a hairline between them.
+        card.setBackground(glass ? null : T.card(this, 20));
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(12), dp(9), dp(12), dp(9));
@@ -1364,7 +1461,13 @@ public class DialerActivity extends Activity {
         h.when.setGravity(Gravity.CENTER_VERTICAL);
         h.when.setPadding(dp(10), 0, dp(10), 0);
         if (withTime) row.addView(h.when);
-        h.call = T.onAccent(T.badge(this, R.drawable.ic_call, 36, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF));
+        if (glass) {
+            // Flat row: the round info button at the trailing edge, as the reference shows it. The
+            // row itself is what places the call.
+            h.call = T.badge(this, R.drawable.ic_info_outline, 34, 22, null, 0xFF6B7280);
+        } else {
+            h.call = T.onAccent(T.badge(this, R.drawable.ic_call, 36, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF));
+        }
         row.addView(h.call);
         card.addView(row);
         h.panel = new LinearLayout(this);
@@ -1372,6 +1475,15 @@ public class DialerActivity extends Activity {
         h.panel.setVisibility(View.GONE);
         h.panel.setOnClickListener(v -> { });   // a tap inside the open part is not a tap on the row
         card.addView(h.panel);
+        if (glass) {
+            // A hairline between rows instead of a card round each one, inset past the avatar.
+            View rule = new View(this);
+            rule.setBackgroundColor(0xFFE7EAEF);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
+            rlp.setMarginStart(dp(70));   // starts after the avatar, whichever way the page reads
+            rlp.setMarginEnd(dp(12));
+            card.addView(rule, rlp);
+        }
         h.row = card;
         h.sw = new SwipeRow(this, card);
         h.sw.setTag(h);
@@ -1408,7 +1520,11 @@ public class DialerActivity extends Activity {
         String[] labels = {com.r3.common.Loc.t("Open profile"), com.r3.common.Loc.t("Share"),
                 com.r3.common.Loc.t("Copy number"), com.r3.common.Loc.t("Call"), com.r3.common.Loc.t("WhatsApp")};
         int[] icons = {R.drawable.ic_person, R.drawable.ic_share, R.drawable.ic_copy, R.drawable.ic_call, R.drawable.ic_sms};
-        int[] cols = {0xFF5E5CE6, 0xFF3B82F6, 0xFF8A8A85, G.callGreen(this), 0xFF25D366};
+        // Glass has no iOS blue in it anywhere, and the open row is part of the page: the actions
+        // are sage and grey there, with WhatsApp left in its own green so it still reads as itself.
+        int[] cols = T.mode(this) == 0
+                ? new int[]{G.callGreen(this), G.callGreen(this), 0xFF8A8A85, G.callGreen(this), 0xFF25D366}
+                : new int[]{0xFF5E5CE6, 0xFF3B82F6, 0xFF8A8A85, G.callGreen(this), 0xFF25D366};
         Runnable[] runs = {
                 () -> openProfile(r.number, r.name, r.id, r.photo),
                 () -> shareNumber(r.number, r.name),
@@ -1687,11 +1803,22 @@ public class DialerActivity extends Activity {
                     }
                     // A contact with no call behind it has nothing to open: the tap keeps its old meaning.
                     if (rr.type == TYPE_CONTACT) { tap(rr.number, rr.name, rr.id, rr.photo); return; }
+                    // Glass rows have no call button: the row places the call, the info button opens it.
+                    if (T.mode(DialerActivity.this) == 0) { Dial.call(DialerActivity.this, rr.number); return; }
                     openRow = openRow == rr ? null : rr;
                     ra.notifyDataSetChanged();
                 });
                 h.row.setOnLongClickListener(v -> { Rec rr = (Rec) fh.row.getTag(); numberMenu(rr.number, rr.name, rr.id, rr.photo, true); return true; });
-                h.call.setOnClickListener(v -> Dial.call(DialerActivity.this, ((Rec) fh.row.getTag()).number));
+                h.call.setOnClickListener(v -> {
+                    Rec rr = (Rec) fh.row.getTag();
+                    if (rr == null) return;
+                    if (T.mode(DialerActivity.this) == 0) {   // the info button opens the row
+                        openRow = openRow == rr ? null : rr;
+                        ra.notifyDataSetChanged();
+                        return;
+                    }
+                    Dial.call(DialerActivity.this, rr.number);
+                });
                 // The photo is the person: a tap on it opens their page instead of opening the row.
                 h.av.setOnClickListener(v -> {
                     Rec rr = (Rec) fh.row.getTag();
@@ -1722,8 +1849,10 @@ public class DialerActivity extends Activity {
             if (shown.isEmpty()) shown = r.number == null ? "" : r.number.trim();
             if (shown.isEmpty()) shown = com.r3.common.Loc.t("Unknown");
             if (priv) shown = com.r3.common.Loc.t("Private Number");
-            // A VIP row is gold as a whole: the card, the name and the line under it.
-            h.row.setBackground(RowSkin.card(DialerActivity.this, vip, missed, 20));
+            // A VIP row is gold as a whole: the card, the name and the line under it. Glass rows are
+            // flat, so there is no card to paint - the name and the time carry the gold and the red.
+            h.row.setBackground(T.mode(DialerActivity.this) == 0 ? null
+                    : RowSkin.card(DialerActivity.this, vip, missed, 20));
             h.nm.setText(Vip.name(DialerActivity.this, shown + (r.count > 1 ? "  (" + r.count + ")" : ""),
                     r.number, !Vip.lightSurface(DialerActivity.this)));
             // The colour comes from the theme's own ink, never a fixed white: on the calm page a
@@ -1922,7 +2051,7 @@ public class DialerActivity extends Activity {
         super.onActivityResult(rc, res, d);
         if (AppLock.onResult(this, rc, res)) return;
         if (blockedMode) return;
-        banner.setVisibility(isDefault() ? View.GONE : View.VISIBLE);
+        showBanner(!isDefault());
         if (rc == Tones.REQUEST) { Tones.onResult(this, pendingTone, res, d); return; }
         if (rc == 7 && res == RESULT_OK && d != null && d.getData() != null && pendingSpeed > 0) {
             Cursor c = null;

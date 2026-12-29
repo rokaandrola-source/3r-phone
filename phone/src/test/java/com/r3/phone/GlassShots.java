@@ -56,13 +56,87 @@ public class GlassShots {
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         decor.layout(0, 0, w, h);
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        decor.draw(new Canvas(bmp));
+        // The phone blurs the recents list behind the keypad sheet with a real render effect; this
+        // harness has no GPU blur. So the page is drawn without the sheet, the part of it the list
+        // sits on is blurred here, and then the sheet is drawn sharp on top of it. Everything the
+        // picture shows is drawn by the app itself, only the blur is done in the harness.
+        View body = decor.findViewWithTag("tour:body");
+        View keys = decor.findViewWithTag("tour:keypad");
+        View sheet = decor.findViewWithTag("tour:keypad-sheet");
+        if (body != null && keys != null && sheet != null && keys.getVisibility() == View.VISIBLE) {
+            keys.setVisibility(View.INVISIBLE);
+            decor.draw(new Canvas(bmp));
+            keys.setVisibility(View.VISIBLE);
+            int bodyTop = absTop(body, decor);
+            blurRange(bmp, bodyTop, Math.min(h, bodyTop + body.getHeight()));
+            Canvas c2 = new Canvas(bmp);
+            c2.save();
+            c2.translate(absLeft(keys, decor), absTop(keys, decor));
+            keys.draw(c2);
+            c2.restore();
+        } else {
+            decor.draw(new Canvas(bmp));
+        }
         File dir = new File("/tmp/glass");
         dir.mkdirs();
         FileOutputStream fos = new FileOutputStream(new File(dir, name + ".png"));
         bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
         fos.close();
         System.out.println("SHOT " + name);
+    }
+
+
+    /** Where a view sits on the page, walked by hand: the harness does not always fill in window offsets. */
+    private static int absTop(View v, View decor) {
+        int t = 0;
+        while (v != null && v != decor) { t += v.getTop(); v = (View) v.getParent(); }
+        return t;
+    }
+
+    private static int absLeft(View v, View decor) {
+        int l = 0;
+        while (v != null && v != decor) { l += v.getLeft(); v = (View) v.getParent(); }
+        return l;
+    }
+
+    /** A plain box blur over one band of the picture, standing in for the device's real blur. */
+    private static void blurRange(Bitmap bmp, int top, int bottom) {
+        int w = bmp.getWidth(), h = bmp.getHeight();
+        top = Math.max(0, top); bottom = Math.min(h, bottom);
+        int rows = bottom - top;
+        if (rows <= 2) return;
+        int r = 14;
+        int[] px = new int[w * rows];
+        bmp.getPixels(px, 0, w, 0, top, w, rows);
+        int[] tmp = new int[w * rows];
+        for (int pass = 0; pass < 3; pass++) {
+            for (int y = 0; y < rows; y++) {
+                int row = y * w;
+                for (int x = 0; x < w; x++) {
+                    int a = 0, rr = 0, gg = 0, bb = 0, n = 0;
+                    for (int k = -r; k <= r; k++) {
+                        int xx = x + k;
+                        if (xx < 0 || xx >= w) continue;
+                        int c = px[row + xx];
+                        a += (c >>> 24); rr += (c >> 16) & 255; gg += (c >> 8) & 255; bb += c & 255; n++;
+                    }
+                    tmp[row + x] = ((a / n) << 24) | ((rr / n) << 16) | ((gg / n) << 8) | (bb / n);
+                }
+            }
+            for (int x = 0; x < w; x++) {
+                for (int y = 0; y < rows; y++) {
+                    int a = 0, rr = 0, gg = 0, bb = 0, n = 0;
+                    for (int k = -r; k <= r; k++) {
+                        int yy = y + k;
+                        if (yy < 0 || yy >= rows) continue;
+                        int c = tmp[yy * w + x];
+                        a += (c >>> 24); rr += (c >> 16) & 255; gg += (c >> 8) & 255; bb += c & 255; n++;
+                    }
+                    px[y * w + x] = ((a / n) << 24) | ((rr / n) << 16) | ((gg / n) << 8) | (bb / n);
+                }
+            }
+        }
+        bmp.setPixels(px, 0, w, 0, top, w, rows);
     }
 
     private void dialer(String lang, boolean recents) throws Exception {
@@ -82,6 +156,55 @@ public class GlassShots {
     @Test public void keypadEnglish() throws Exception { dialer("en", false); }
     @Test public void recentsArabic() throws Exception { dialer("ar", true); }
     @Test public void recentsEnglish() throws Exception { dialer("en", true); }
+
+    /** One recents row opened with its info button, to check the open part sits right on a flat row. */
+    private void recentsOpen(String lang) throws Exception {
+        boot(lang);
+        org.robolectric.android.controller.ActivityController<DialerActivity> c = Robolectric.buildActivity(DialerActivity.class).setup();
+        Activity a = c.get();
+        java.lang.reflect.Method showTab = DialerActivity.class.getDeclaredMethod("showTab", int.class);
+        showTab.setAccessible(true);
+        showTab.invoke(a, 1);
+        for (int k = 0; k < 10; k++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
+        layout(a);
+        java.lang.reflect.Field f = DialerActivity.class.getDeclaredField("recentsList");
+        f.setAccessible(true);
+        android.widget.ListView lv = (android.widget.ListView) f.get(a);
+        View rowView = null;
+        for (int i = 0; i < lv.getChildCount(); i++) {
+            View ch = lv.getChildAt(i);
+            if (!(ch instanceof android.widget.TextView)) { rowView = ch; break; }
+        }
+        if (rowView != null) {
+            java.util.List<View> taps = new java.util.ArrayList<>();
+            collectClickable(rowView, taps);
+            if (!taps.isEmpty()) taps.get(taps.size() - 1).performClick();   // the info button ends the row
+        }
+        for (int k = 0; k < 6; k++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
+        save(a, "recents-open-" + lang);
+        c.close();
+        com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
+    }
+
+    private static void collectClickable(View v, java.util.List<View> out) {
+        if (v.getVisibility() != View.VISIBLE) return;
+        if (v.isClickable()) out.add(v);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectClickable(g.getChildAt(i), out);
+        }
+    }
+
+    private void layout(Activity a) {
+        View decor = a.getWindow().getDecorView();
+        int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;
+        decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, w, h);
+    }
+
+    @Test public void recentsOpenEnglish() throws Exception { recentsOpen("en"); }
+    @Test public void recentsOpenArabic() throws Exception { recentsOpen("ar"); }
 
     @Test public void settingsArabic() throws Exception { settings("ar"); }
     @Test public void settingsEnglish() throws Exception { settings("en"); }
