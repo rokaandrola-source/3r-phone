@@ -442,8 +442,6 @@ public class PhoneSettingsActivity extends Activity {
             T.add(this, bp, T.row(this, R.drawable.ic_people, T.accent(this), com.r3.common.Loc.t("Contact cleanup"),
                     com.r3.common.Loc.t("Duplicates and empty names"), () -> startActivity(new Intent(this, CleanupActivity.class))));
 
-            box.addView(sec("Backup and tools"));
-        
             T.add(this, bp, T.row(this, R.drawable.ic_download, T.accent(this), com.r3.common.Loc.t("Save my settings to a file"),
                     com.r3.common.Loc.t("The look and blocked numbers"), () -> Backup.export(this)));
             T.add(this, bp, T.row(this, R.drawable.ic_copy, T.accent(this), com.r3.common.Loc.t("Restore settings from a file"),
@@ -458,7 +456,6 @@ public class PhoneSettingsActivity extends Activity {
         if (in("help")) {
             box.addView(sec("About the app"));
             LinearLayout ag = T.group(this);
-            box.addView(sec("About the app"));
             boolean def = isDefault();
             Runnable ask = def ? null : new Runnable() { @Override public void run() { askDefault(); } };
             T.add(this, ag, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Default Phone app"), def ? com.r3.common.Loc.t("Yes") : com.r3.common.Loc.t("Set now"), ask));

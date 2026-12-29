@@ -202,7 +202,7 @@ public class ContrastSweepTest {
     @Test public void darkLook() throws Exception {
         for (int theme : new int[]{1, 2}) {
             sweep("settings", PhoneSettingsActivity.class, null, theme);
-            for (String g : new String[]{"look", "calls", "privacy", "tools"}) {
+            for (String g : new String[]{"look", "calls", "privacy", "tools", "dialer", "block", "sos", "help"}) {
                 sweep("settings-" + g, PhoneSettingsActivity.class, g, theme);
             }
             sweep("blocked", BlockedActivity.class, null, theme);
