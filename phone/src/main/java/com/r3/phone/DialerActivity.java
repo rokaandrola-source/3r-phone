@@ -857,7 +857,11 @@ public class DialerActivity extends Activity {
         float span = Math.max(dp(140), travel / 3f);
         float p = padAway ? 1f : Math.min(1f, padPulled / span);
         if (p >= 1f) padAway = true;
-        pageKeys.setTranslationY(travel * p);
+        // Away means away: the whole page goes past the bottom of the screen, so not a corner of the
+        // sheet and not one digit is left showing under the tabs.
+        float ty = travel * p;
+        if (padAway) ty = Math.max(ty, pageKeys.getHeight());
+        pageKeys.setTranslationY(ty);
         placeBarFoot(lastBottomInset);
         // Option 1: the header only exists once the sheet is out of the way, so the rows get the
         // whole page while the pad is up.
