@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 45) {
+            return new String[]{
+                    Loc.t("The round button beside the tabs now hides the keypad and brings it back, the way the pull does."),
+                    Loc.t("The tab bar is drawn above every page, so the way back to the tabs is never covered, and the contacts list stops above it.")};
+        }
         if (code == 44) {
             return new String[]{
                     Loc.t("Every call row says which line it used, and the incoming-call card is filled solid so nothing behind it reads through the name."),
