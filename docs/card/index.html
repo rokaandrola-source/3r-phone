@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAFAF8">
+<meta name="robots" content="noindex">
+<title>3R Phone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #FAFAF8;
+    --card: #FFFFFF;
+    --block: #4F6F66;
+    --sage: #7EA69B;
+    --label: #4F6F66;
+    --ink: #1A1F24;
+    --sub: #7B8794;
+    --line: #E6EAED;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: 'Tajawal', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 16px 16px 40px;
+  }
+  .wrap { max-width: 430px; margin: 0 auto; }
+
+  /* ---- the card ---- */
+  .card {
+    background: var(--card);
+    border-radius: 28px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    margin-bottom: 18px;
+  }
+  .block {
+    position: relative;
+    background: var(--block);
+    padding: 22px 20px 26px;
+    text-align: center;
+    color: #F6FAF8;
+  }
+  .mark {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    width: 58px;
+    height: 58px;
+    background: url('badge.png') center/contain no-repeat;
+  }
+  .avatar {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    margin: 6px auto 12px;
+    background: #E7EFEB;
+    color: #4F6F66;
+    font-weight: 700;
+    font-size: 28px;
+    line-height: 78px;
+    letter-spacing: 1px;
+  }
+  .name { font-size: 30px; font-weight: 700; margin: 0 0 6px; }
+  .number { font-size: 15px; letter-spacing: 3px; color: #C9DCD6; direction: ltr; }
+
+  .paper { padding: 18px 18px 20px; }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 18px;
+    margin-bottom: 18px;
+  }
+  .cell { text-decoration: none; color: inherit; display: block; min-width: 0; }
+  .label { font-size: 11px; font-weight: 700; color: var(--label); margin-bottom: 3px; }
+  .value {
+    font-size: 14px;
+    color: var(--ink);
+    direction: ltr;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .save {
+    width: 100%;
+    border: 0;
+    border-radius: 22px;
+    background: var(--sage);
+    color: #1B1B1B;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 14px 0;
+  }
+
+  /* ---- the app ---- */
+  .app {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    padding: 22px 20px 20px;
+  }
+  .app h2 { font-size: 22px; margin: 0 0 6px; }
+  .app .line { font-size: 14px; color: var(--sub); margin: 0 0 16px; line-height: 1.7; }
+  .dl {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 22px;
+    background: var(--sage);
+    color: #1B1B1B;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 14px 0;
+    margin-bottom: 18px;
+  }
+  .features { list-style: none; margin: 0; padding: 0; }
+  .features li {
+    font-size: 14px;
+    color: var(--ink);
+    padding: 9px 0 9px 0;
+    border-top: 1px solid var(--line);
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .features li:first-child { border-top: 0; }
+  .features li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--sage); flex: 0 0 6px; }
+  .foot { text-align: center; font-size: 11px; color: var(--sub); margin-top: 18px; }
+
+  /* the link carried no card: the app block stands alone */
+  body.bare .card { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card" id="card"></section>
+
+  <section class="app">
+    <h2>3R Phone</h2>
+    <p class="line">برنامج مكالمات عربي، خفيف وهادي. بيدير مكالماتك وجهات اتصالك ويخليك شايف اللي محتاجه في سطر واحد.</p>
+    <!-- زرار التحميل: هيتظبط على ملف الـ APK أول ما الموقع ينشر -->
+    <a class="dl" href="#" id="download">حمّل 3R Phone</a>
+    <ul class="features">
+      <li>جهات الاتصال: دمج المكرر وتنظيف الأرقام الزايدة</li>
+      <li>التحكم في المكالمات والأرقام الخاصة</li>
+      <li>عدّاد دقايق النهاردة في أعلى الشاشة</li>
+      <li>وضع ليلي وثيمات، عربي ومصري وإنجليزي</li>
+      <li>كارت شخصي بالكيو ار تبعته لأي حد</li>
+    </ul>
+  </section>
+
+  <div class="foot">Powered by Mohamed Gamil</div>
+</div>
+<script src="card.js"></script>
+</body>
+</html>
