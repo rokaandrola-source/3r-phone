@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 52) {
+            return new String[]{
+                    Loc.t("A VIP row carries a slow gold shine round its edge, and the colour of a VIP or a missed row closes on all four sides."),
+                    Loc.t("Recents: the dates have their own line with Any day first, and the call filters fill the line.")};
+        }
         if (code == 51) {
             return new String[]{
                     Loc.t("Glass look: a VIP call and a missed call wear their colour on the row again, not only on the name."),

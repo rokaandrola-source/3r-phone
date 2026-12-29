@@ -2404,11 +2404,18 @@ public class DialerActivity extends Activity {
             // covering the bottom of the coloured border. A row with its own border keeps no
             // hairline: the border is the edge.
             if (T.mode(DialerActivity.this) == 0 && h.row instanceof android.view.ViewGroup) {
-                // The hairline sits inside the same card as the row and is drawn after the row's
-                // background, so it was covering the bottom two pixels of the coloured border. A
-                // row that carries its own border keeps no hairline: the border is its edge.
-                View rule = ((android.view.ViewGroup) h.row).findViewWithTag("row:rule");
-                if (rule != null) rule.setVisibility(vip || missed ? View.GONE : View.VISIBLE);
+                // The hairline lives inside the row card. A tinted row does not want one at all: it
+                // is given no height, so nothing of it is laid out or drawn - hiding it was not
+                // enough, the strip still showed under the border.
+                android.view.ViewGroup card = (android.view.ViewGroup) h.row;
+                for (int ci = 0; ci < card.getChildCount(); ci++) {
+                    View child = card.getChildAt(ci);
+                    if (!"row:rule".equals(child.getTag())) continue;
+                    android.view.ViewGroup.LayoutParams lp = child.getLayoutParams();
+                    lp.height = (vip || missed) ? 0 : Math.max(1, dp(1));
+                    child.setLayoutParams(lp);
+                    child.setVisibility(View.VISIBLE);
+                }
             }
             h.nm.setText(Vip.name(DialerActivity.this, shown + (r.count > 1 ? "  (" + r.count + ")" : ""),
                     r.number, !Vip.lightSurface(DialerActivity.this)));

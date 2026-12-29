@@ -324,6 +324,8 @@ final class EgDict {
         m.put("Large", "\u0643\u0628\u064a\u0631");
         m.put("Last 7 days", "\u0622\u062e\u0631 7 \u0623\u064a\u0627\u0645");
         m.put("7 days", "٧ أيام");
+        m.put("A VIP row carries a slow gold shine round its edge, and the colour of a VIP or a missed row closes on all four sides.", "صف الـ VIP بقى عليه لمعة دهبي بتلف على الحد بهدوء، ولون صف الـ VIP والفايتة بيقفل من الأربع جهات.");
+        m.put("Recents: the dates have their own line with Any day first, and the call filters fill the line.", "الأخيرة: التواريخ ليها سطر لوحدها و«أي يوم» أول واحدة، وفلاتر المكالمات بعرض السطر.");
         m.put("Last First", "\u0627\u0644\u0639\u064a\u0644\u0629 \u062b\u0645 \u0627\u0644\u0627\u0633\u0645 \u0627\u0644\u0623\u0648\u0644");
         m.put("Last call: ", "\u0622\u062e\u0631 \u0645\u0643\u0627\u0644\u0645\u0629: ");
         m.put("Last name", "\u0627\u0633\u0645 \u0627\u0644\u0639\u064a\u0644\u0629");
