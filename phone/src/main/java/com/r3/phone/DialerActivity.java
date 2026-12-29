@@ -306,6 +306,7 @@ public class DialerActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
+        try { IconPick.heal(this); } catch (Throwable ignored) {}
         // A failure while building the first screen must show itself, not close the app: the
         // person sees what went wrong and the stack goes to a file we can ask for.
         try {

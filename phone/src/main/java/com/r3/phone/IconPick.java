@@ -33,7 +33,15 @@ final class IconPick {
     /** The gradient face ships as the default: it is the icon a fresh install shows. */
     static final int DEFAULT = 2;
 
-    static int current(Context c) { return T.sp(c).getInt(KEY, DEFAULT); }
+    static int current(Context c) { return DEFAULT; }   // one face now: the old pick is not read any more
+
+    /** Every alias now draws the same approved face. A phone that had another face chosen keeps
+     *  the alias it enabled before, so put the default one back once, on the next start. */
+    static void heal(Context c) {
+        if (!T.sp(c).contains(KEY) && T.sp(c).getInt(KEY, DEFAULT) == DEFAULT) return;
+        apply(c, DEFAULT);
+        T.sp(c).edit().remove(KEY).apply();
+    }
 
     static void apply(Context c, int index) {
         if (index < 0 || index >= ALIASES.length) return;
