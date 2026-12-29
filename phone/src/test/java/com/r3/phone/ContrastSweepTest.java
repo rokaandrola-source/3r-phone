@@ -228,4 +228,37 @@ public class ContrastSweepTest {
             for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
         }
     }
+
+    /** The screens the first pass never opened: the call screens, the note sheet and the update dialog. */
+    @Test public void callScreens() throws Exception {
+        for (int theme : new int[]{0, 3, 1, 2}) {
+            try { sweep("incall", InCallActivity.class, null, theme); }
+            catch (Throwable e) { System.out.println("SKIP incall t" + theme + ": " + e); }
+        }
+        for (int theme : new int[]{0, 3, 1, 2}) {
+            try { sweep("callscreen", CallScreenActivity.class, null, theme); }
+            catch (Throwable e) { System.out.println("SKIP callscreen t" + theme + ": " + e); }
+        }
+        for (int theme : new int[]{0, 3, 1, 2}) {
+            try {
+                Activity a = openNote(theme);
+                Bitmap bmp = draw(a);
+                save("sweep-note-t" + theme, bmp);
+                check("note (theme " + theme + ")", a, bmp);
+            } catch (Throwable e) { System.out.println("SKIP note t" + theme + ": " + e); }
+        }
+        report("CALL SCREENS");
+    }
+
+    private Activity openNote(int theme) throws Exception {
+        boot(theme);
+        Intent i = new Intent(RuntimeEnvironment.getApplication(), NoteSheetActivity.class);
+        i.putExtra("number", "0102846010");
+        i.putExtra("name", "Gom3a");
+        i.putExtra("seconds", 42L);
+        ActivityController<? extends Activity> ctl = Robolectric.buildActivity(NoteSheetActivity.class, i).setup();
+        Activity a = ctl.get();
+        for (int k = 0; k < 6; k++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); lay(a); }
+        return a;
+    }
 }

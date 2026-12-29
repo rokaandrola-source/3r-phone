@@ -437,9 +437,9 @@ public class CallScreenActivity extends Activity {
     }
 
     private TextView button(String s, boolean primary) {
-        TextView b = G.tv(this, s, 15, primary ? 0xFFFFFFFF : G.fg(this, 0xFFFFFFFF));
+        TextView b = G.tv(this, s, 15, primary ? T.onAccent(this) : G.fg(this, 0xFFFFFFFF));
         b.setTypeface(Loc.bold());
-        if (primary) b.setTextColor(0xFFFFFFFF);
+        if (primary) b.setTextColor(T.onAccent(this));   // dark on the sage, not white on it
         b.setGravity(Gravity.CENTER);
         b.setPadding(dp(10), dp(12), dp(10), dp(12));
         b.setBackground(G.round(this, 18, primary ? T.accent(this) : (G.calm(this) ? 0xFFEFF5F1 : 0x33FFFFFF)));
