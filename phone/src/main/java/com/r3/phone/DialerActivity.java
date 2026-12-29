@@ -1603,8 +1603,11 @@ public class DialerActivity extends Activity {
         });
         f.addView(recentsList);
         recEmpty = G.tv(this, com.r3.common.Loc.t("No calls"), 15, ink(0xB3FFFFFF));
-        recEmpty.setGravity(Gravity.CENTER);
-        f.addView(recEmpty, new FrameLayout.LayoutParams(-1, -1));
+        recEmpty.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        // Under the filters, not in the middle of the page: the middle is where the pad sits.
+        FrameLayout.LayoutParams relp = new FrameLayout.LayoutParams(-1, -2);
+        relp.topMargin = dp(56);
+        f.addView(recEmpty, relp);
 
         // The header keeps its own place in the page in every look: it is never taken away and it
         // never floats over the rows, so the list is always exactly the same size and starts at the

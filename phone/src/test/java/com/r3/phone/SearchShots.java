@@ -28,7 +28,7 @@ public class SearchShots {
     private Activity a;
 
     private void boot(String lang) throws Exception {
-        boolean ar = "ar".equals(lang);
+        boolean ar = !"en".equals(lang);
         RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
                 .edit().clear().putString("lang", lang).putInt("theme", 0).putInt("accent", 0).putInt("wall", 0)
                 .putBoolean(Tour.KEY_DONE, true).putInt("seenVc", BuildConfig.VERSION_CODE).apply();
@@ -97,10 +97,12 @@ public class SearchShots {
     }
 
     @Test public void arabic() throws Exception {
-        DialerActivity.OLD_SEG = true; PlainSearch.OLD = true;
-        shot("ar", "before", "محمد");
         DialerActivity.OLD_SEG = false; PlainSearch.OLD = false;
-        shot("ar", "after", "محمد");
         shot("ar", "empty", "محمدد");
+    }
+
+    @Test public void egyptian() throws Exception {
+        DialerActivity.OLD_SEG = false; PlainSearch.OLD = false;
+        shot("arz", "empty", "محمدد");
     }
 }
