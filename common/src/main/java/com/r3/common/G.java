@@ -364,8 +364,14 @@ public final class G {
         decor.setSystemUiVisibility(f);
     }
 
+    /** Told the inset the phone reports, so a surface can be sized to it. */
+    public interface InsetsCb { void on(int top, int bottom); }
+
     @SuppressWarnings("deprecation")
-    public static void insets(View root, View content) {
+    public static void insets(View root, View content) { insets(root, content, null); }
+
+    @SuppressWarnings("deprecation")
+    public static void insets(View root, View content, InsetsCb cb) {
         // The app's own language decides which way the screen reads: an Arabic page runs right to
         // left even on a phone set to English, and an English page runs left to right on an Arabic
         // phone. Without this the rows flipped but the words did not.
@@ -382,6 +388,7 @@ public final class G {
                 bottom = i.getSystemWindowInsetBottom();
             }
             content.setPadding(0, top, 0, bottom);
+            if (cb != null) cb.on(top, bottom);
             return i;
         });
     }

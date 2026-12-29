@@ -119,6 +119,8 @@ public class DialerActivity extends Activity {
     private int frostHeight = -1;
     /** The floating tab bar of the glass look, and the column of keys the sheet has to leave room for. */
     private View barRowRef;
+    /** The bar's own surface carried down to the last pixel of the screen, under the navigation inset. */
+    private View barFoot;
     private LinearLayout keypadCol;
     private boolean barPadApplied;
     /** The number, on its own pill above the pad: it only appears once there is something to show. */
@@ -167,6 +169,31 @@ public class DialerActivity extends Activity {
         if (T.mode(this) != 0 || barRowRef == null) return 0;
         int h = barRowRef.getHeight();
         return h > 0 ? h + dp(18) : 0;
+    }
+
+    /** The face of the bottom bar, made solid: the strip under it must not read as a window. */
+    private int barSurface() {
+        if (T.mode(this) == 0 || T.mode(this) == 3) return 0xFFFFFFFF;
+        int page = T.opaquePage(this);
+        int r = (int) (((page >> 16) & 255) * 0.86f + 255 * 0.14f);
+        int g = (int) (((page >> 8) & 255) * 0.86f + 255 * 0.14f);
+        int b = (int) ((page & 255) * 0.86f + 255 * 0.14f);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    /**
+     * Sizes the strip so it runs from the bottom of the screen up to the bottom edge of the bar,
+     * covering the navigation inset whatever its height: the gesture bar and the three buttons
+     * report different ones. The bar keeps its 12dp gap above the strip, so no band of picture is
+     * left between the two.
+     */
+    private void placeBarFoot(int bottomInset) {
+        if (barFoot == null) return;
+        int h = bottomInset + dp(12);
+        if (barFoot.getLayoutParams().height != h) {
+            barFoot.getLayoutParams().height = h;
+            barFoot.requestLayout();
+        }
     }
 
     /** The bar's height is only known after it lays out, so the padding is filled in then, once. */
@@ -338,7 +365,15 @@ public class DialerActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         root.addView(col, new FrameLayout.LayoutParams(-1, -1));
-        G.insets(root, col);
+        // The page stops at the navigation inset, so the bar's own colour is carried on down to the
+        // last pixel of the screen: nothing of the picture may show under the gesture bar or under
+        // the three buttons. Its height follows the inset, which differs between the two.
+        barFoot = new View(this);
+        barFoot.setBackgroundColor(barSurface());
+        FrameLayout.LayoutParams footLp = new FrameLayout.LayoutParams(-1, 0, Gravity.BOTTOM);
+        root.addView(barFoot, footLp);
+
+        G.insets(root, col, (top, bottom) -> placeBarFoot(bottom));
 
         // header
         LinearLayout head = new LinearLayout(this);
