@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 51) {
+            return new String[]{
+                    Loc.t("Glass look: a VIP call and a missed call wear their colour on the row again, not only on the name."),
+                    Loc.t("Contact cleanup: Smart select ticks every duplicate and leaves one name in each group. Deleting stays your press.")};
+        }
         if (code == 50) {
             return new String[]{
                     Loc.t("My card: your name, your number, a photo and a cover, and any other numbers or links you want on it."),

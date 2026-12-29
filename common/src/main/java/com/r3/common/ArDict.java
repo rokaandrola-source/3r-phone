@@ -1030,6 +1030,8 @@ final class ArDict {
         m.put("Contact cleanup", "تنضيف الأسماء");
         m.put("Delete selected", "احذف المختار");
         m.put("Smart select", "تحديد ذكي");
+        m.put("Glass look: a VIP call and a missed call wear their colour on the row again, not only on the name.", "في الزجاجي: صف الـ VIP وصف المكالمة الفايتة رجعوا ياخدوا لونهم على الصف نفسه، مش على الاسم بس.");
+        m.put("Contact cleanup: Smart select ticks every duplicate and leaves one name in each group. Deleting stays your press.", "تنضيف الأسماء: «تحديد ذكي» بيعلّم المكرر كله ويسيب اسم واحد في كل مجموعة. الحذف لسه بضغطتك.");
         m.put("Reading the address book…", "بقرا الأسماء…");
         m.put("The address book is clean", "الأسماء نضيفة، مفيش حاجة تتشال");
         m.put("The same number saved more than once", "نفس الرقم متسجل أكتر من مرة");
