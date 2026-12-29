@@ -242,7 +242,7 @@ public class ProfileActivity extends Activity {
             long secs = TalkTime.secondsThisMonth(this, in.number);
             String said = TalkTime.text(secs);
             TextView tt = G.tv(this, secs > 0 ? Loc.t("Talked this month") + "  \u2022  " + said : said,
-                    13, G.pageInk(this, 0x991B1B1B));
+                    13, G.pageInk(this, 0x99F2F4F8));
             tt.setGravity(Gravity.CENTER);
             tt.setPadding(0, dp(8), 0, 0);
             box.addView(tt);
