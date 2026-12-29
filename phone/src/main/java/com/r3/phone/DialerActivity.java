@@ -706,13 +706,24 @@ public class DialerActivity extends Activity {
     /** A list that is being scrolled must not be rebuilt under the finger: notifyDataSetChanged
      *  cancels the running fling, which is the dead stop the user feels. A refresh that arrives
      *  while the list moves waits for it to settle. */
-    private boolean listBusy, pendingRecentsRefresh;
+    private boolean listBusy, pendingRecentsRefresh, pendingRecentsReload;
     private int listState = 0, lastFirst = -1;
 
     private void refreshRecents() {
         if (recentsList != null && listBusy) { pendingRecentsRefresh = true; return; }
         ScrollWatch.dataChange(this, "refreshRecents");
         ra.notifyDataSetChanged();
+    }
+
+    /**
+     * A call-log load that has just landed. It carries new rows, so it must not be applied while
+     * the list is moving: swapping the data under the finger cancels the fling and drops the rows
+     * somewhere else. It waits for the list to settle, then rebuilds once.
+     */
+    private void applyRecentsLoad() {
+        if (recentsList != null && listBusy) { pendingRecentsReload = true; return; }
+        ra.filter();
+        rebuildHistory();
     }
 
     private void refreshPrivateRows() {
@@ -1479,18 +1490,28 @@ public class DialerActivity extends Activity {
 
     /** Latest call per number, newest first: the keypad suggestions are matched against this. */
     private void rebuildHistory() {
-        java.util.LinkedHashMap<String, Rec> by = new java.util.LinkedHashMap<>();
-        for (Rec r : ra.all) {
-            if (r.digits == null) r.digits = ContactsCache.digits(r.number);   // computed once, not on every keypress
-            if (r.key == null) r.key = G.key(r.number);
-            String k = r.key;
-            if (k.isEmpty()) k = r.number;
-            if (!by.containsKey(k)) by.put(k, r);          // ra.all is newest first
-        }
-        histByKey.clear();
-        histByKey.putAll(by);
-        histOrder = new ArrayList<>(by.values());
-        updateSmart();
+        final java.util.List<Rec> src = ra.all;
+        // The deduplication walks the whole log (800 rows). It runs off the UI thread and its
+        // result is applied in one pass, so the page never sees a half-built history.
+        new Thread(() -> {
+            java.util.LinkedHashMap<String, Rec> by = new java.util.LinkedHashMap<>();
+            for (Rec r : src) {
+                if (r.digits == null) r.digits = ContactsCache.digits(r.number);   // computed once, not on every keypress
+                if (r.key == null) r.key = G.key(r.number);
+                String k = r.key;
+                if (k.isEmpty()) k = r.number;
+                if (!by.containsKey(k)) by.put(k, r);          // ra.all is newest first
+            }
+            final java.util.LinkedHashMap<String, Rec> map = by;
+            final java.util.ArrayList<Rec> order = new java.util.ArrayList<>(by.values());
+            ui.post(() -> {
+                if (ra.all != src) return;   // a newer load has already landed; this one is stale
+                histByKey.clear();
+                histByKey.putAll(map);
+                histOrder = order;
+                updateSmart();
+            });
+        }).start();
     }
 
     private String kindOf(Rec r) {
@@ -1699,6 +1720,7 @@ public class DialerActivity extends Activity {
                 ScrollLog.w(DialerActivity.this, "STATE", "old=" + prev + " new=" + state);
                 ScrollWatch.state(DialerActivity.this, (ListView) v, state);
                 listBusy = state != android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
+                if (!listBusy && pendingRecentsReload) { pendingRecentsReload = false; applyRecentsLoad(); return; }
                 if (!listBusy && pendingRecentsRefresh) { pendingRecentsRefresh = false; ra.notifyDataSetChanged(); }
             }
             @Override public void onScroll(android.widget.AbsListView v, int first, int visible, int total) {
@@ -1862,7 +1884,7 @@ public class DialerActivity extends Activity {
     private void loadRecents() {
         if (!has(Manifest.permission.READ_CALL_LOG)) {
             logProblem = com.r3.common.Loc.t("The app cannot read the call log: the call-log permission is off");
-            ui.post(() -> { ra.all = new ArrayList<>(); ra.filter(); rebuildHistory(); });
+            ui.post(() -> { ra.all = new ArrayList<>(); applyRecentsLoad(); });
             return;
         }
         new Thread(() -> {
@@ -1892,7 +1914,7 @@ public class DialerActivity extends Activity {
                 problem = com.r3.common.Loc.t("Could not read the call log");
             } finally { if (c != null) c.close(); }
             final String p = problem;
-            ui.post(() -> { logProblem = p; ra.all = list; ra.filter(); rebuildHistory(); });
+            ui.post(() -> { logProblem = p; ra.all = list; applyRecentsLoad(); });
         }).start();
     }
 

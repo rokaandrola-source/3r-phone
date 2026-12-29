@@ -1135,5 +1135,7 @@ final class EgDict {
         m.put("The calls list no longer stops under your finger while you scroll, and the app icon is one flat green in every look.", "ليستة المكالمات مابقتش تقف تحت صباعك وأنت بتسحب، وأيقونة التطبيق بقت أخضر سادة في كل الأشكال.");
         m.put("The contacts list now stops above the tab bar, so the last name is never hidden behind it.", "ليستة جهات الاتصال بقت بتقف فوق شريط التابات، فآخر اسم مش بيتخبى وراه.");
         m.put("This build records what the calls list does while you drag it, so a stop in the scroll can be found and fixed.", "الإصدار ده بيسجّل اللي بيحصل في ليستة المكالمات وأنت بتسحب، عشان نلاقي وقفة السكرول ونصلحها.");
+        m.put("The calls list no longer rebuilds itself under your finger: a refresh that arrives while you scroll waits for the list to settle.", "ليستة المكالمات مابقتش تتبني من جديد تحت صباعك: التحديث اللي بيوصل وأنت بتسحب بيستنى لحد ما الليستة تهدى.");
+        m.put("This build also keeps a frame-by-frame record of the list, so if a stop is still there it says which line caused it.", "الإصدار ده كمان بيسجّل كل إطار في الليستة، فلو لسه فيه وقفة بيقول إيه السطر اللي عملها.");
     }
 }

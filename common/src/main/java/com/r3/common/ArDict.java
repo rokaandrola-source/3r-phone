@@ -1135,5 +1135,7 @@ final class ArDict {
         m.put("The calls list no longer stops under your finger while you scroll, and the app icon is one flat green in every look.", "قائمة المكالمات لم تعد تتوقف تحت إصبعك أثناء التمرير، وأيقونة التطبيق صارت أخضر سادة في كل الأشكال.");
         m.put("The contacts list now stops above the tab bar, so the last name is never hidden behind it.", "قائمة جهات الاتصال تقف الآن فوق شريط التبويبات، فلا يختفي آخر اسم خلفه.");
         m.put("This build records what the calls list does while you drag it, so a stop in the scroll can be found and fixed.", "هذا الإصدار يسجّل ما تفعله قائمة المكالمات أثناء السحب، حتى نجد توقف التمرير ونصلحه.");
+        m.put("The calls list no longer rebuilds itself under your finger: a refresh that arrives while you scroll waits for the list to settle.", "قائمة المكالمات لم تعد تُبنى من جديد تحت إصبعك: التحديث الذي يصل أثناء التمرير ينتظر حتى تستقر القائمة.");
+        m.put("This build also keeps a frame-by-frame record of the list, so if a stop is still there it says which line caused it.", "هذا الإصدار يحتفظ أيضًا بسجل لكل إطار من القائمة، فإذا بقي أي توقف يقول أي سطر سببه.");
     }
 }
