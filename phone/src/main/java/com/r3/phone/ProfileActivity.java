@@ -202,10 +202,16 @@ public class ProfileActivity extends Activity {
         AvatarView av = new AvatarView(this, 120);
         av.bind(in.name, in.photo, in.number);
         av.setRelation(Relations.of(this, in.id, in.number));
-        LinearLayout.LayoutParams al = (LinearLayout.LayoutParams) av.getLayoutParams();
-        al.gravity = Gravity.CENTER_HORIZONTAL;
-        al.topMargin = dp(6);
-        box.addView(av);
+        // The VIP mark sits on the photo itself, so it is reachable the moment the page opens and
+        // never needs a row of its own. It is its own control: it reads and writes Vip only.
+        android.widget.FrameLayout photo = new android.widget.FrameLayout(this);
+        photo.addView(av, new android.widget.FrameLayout.LayoutParams(dp(120), dp(120)));
+        photo.addView(vipMark(in), vipWhere());
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(dp(120), dp(120));
+        pl.gravity = Gravity.CENTER_HORIZONTAL;
+        pl.topMargin = dp(6);
+        if (vipPlace == 2) pl.bottomMargin = dp(8);
+        box.addView(photo, pl);
 
         TextView nm = G.tv(this, in.name.isEmpty() ? (in.number.isEmpty() ? com.r3.common.Loc.t("Unknown") : in.number) : in.name, 28, G.pageInk(this, 0xFFFFFFFF));
         nm.setTypeface(com.r3.common.Loc.bold());
@@ -350,8 +356,6 @@ public class ProfileActivity extends Activity {
         TextView ringNote = G.tv(this, Consent.warningLine(), 12, Consent.muted(this));
         ringNote.setPadding(dp(58), 0, dp(14), dp(10));
         T.add(this, cg, ringNote);
-        T.add(this, cg, toggle(R.drawable.ic_star, Vip.GOLD, com.r3.common.Loc.t("VIP contact"),
-                Vip.has(this, in.number), on -> Vip.set(this, in.number, on)));
         T.add(this, cg, toggle(R.drawable.ic_block, 0xFFFF453A, com.r3.common.Loc.t("Block this number"), in.blocked, on -> setBlocked(on)));
         T.add(this, cg, T.row(this, R.drawable.ic_copy, 0x998A8A85, com.r3.common.Loc.t("Copy number"), "", () -> {
             ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
@@ -451,6 +455,54 @@ public class ProfileActivity extends Activity {
                 .setPositiveButton(com.r3.common.Loc.t("Open settings"), (d, w) -> Silence.ask(this))
                 .setNegativeButton(com.r3.common.Loc.t("Later"), null)
                 .show();
+    }
+
+
+    /** Which corner the VIP mark takes: 0 top-start, 1 top-end, 2 a pill on the photo's lower edge. */
+    static int vipPlace = 1;
+
+    private android.widget.FrameLayout.LayoutParams vipWhere() {
+        int size = dp(38);
+        android.widget.FrameLayout.LayoutParams l;
+        if (vipPlace == 2) {
+            l = new android.widget.FrameLayout.LayoutParams(dp(38), dp(26), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            l.bottomMargin = -dp(6);
+        } else {
+            l = new android.widget.FrameLayout.LayoutParams(size, size,
+                    Gravity.TOP | (vipPlace == 0 ? Gravity.START : Gravity.END));
+            l.topMargin = dp(2);
+            if (vipPlace == 0) l.leftMargin = -dp(4); else l.rightMargin = -dp(4);
+        }
+        return l;
+    }
+
+    /**
+     * The VIP control: a small round badge on the corner of the photo. Off, it is a quiet outline
+     * star; on, the gold star with the same gold fill the log uses. It never touches Favorite.
+     */
+    private View vipMark(final Info in) {
+        final boolean on = Vip.has(this, in.number);
+        LinearLayout pill = new LinearLayout(this);
+        pill.setGravity(Gravity.CENTER);
+        pill.setOrientation(LinearLayout.HORIZONTAL);
+        if (on) pill.setBackground(G.round(this, vipPlace == 2 ? 13 : 19, Vip.GOLD));
+        else pill.setBackground(T.card(this, vipPlace == 2 ? 13 : 19));
+        android.widget.ImageView star = new android.widget.ImageView(this);
+        star.setImageResource(on ? R.drawable.ic_star : R.drawable.ic_star_border);
+        star.setColorFilter(on ? 0xFFFFFFFF : G.pageInk(this, 0x99000000));
+        int starDp = vipPlace == 2 ? 15 : 20;
+        pill.addView(star, new LinearLayout.LayoutParams(dp(starDp), dp(starDp)));
+        if (vipPlace == 2) {
+            TextView t = G.tv(this, "VIP", 10, on ? 0xFFFFFFFF : G.pageInk(this, 0x8AFFFFFF));
+            t.setTypeface(com.r3.common.Loc.bold());
+            t.setPadding(dp(2), 0, dp(6), 0);
+            pill.addView(t);
+        }
+        pill.setOnClickListener(v -> {
+            Vip.set(this, in.number, !Vip.has(this, in.number));
+            build();
+        });
+        return pill;
     }
 
     private View toggle(int icon, int color, String title, boolean checked, BoolCb cb) {
