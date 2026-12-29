@@ -89,6 +89,11 @@ public class PadFollowTest {
         return (Integer) m.invoke(a);
     }
 
+    /** The finger travel the sheet needs to be gone: a third of its own travel, never under 140dp. */
+    private int span() throws Exception {
+        return (int) Math.ceil(Math.max(com.r3.common.G.dp(a, 140), padHeight() / 3f)) + 1;
+    }
+
     private float padY() { return keys.getTranslationY(); }
 
     private void send(int action, float x, float y, long down, long when) {
@@ -109,6 +114,31 @@ public class PadFollowTest {
         }
         send(android.view.MotionEvent.ACTION_UP, x, fromY - by, down, when + 16);
         lay();
+        // the pull always finishes on release, so let its short settle run
+        for (int k = 0; k < 6; k++) { Thread.sleep(60); org.robolectric.shadows.ShadowLooper.idleMainLooper(); lay(); }
+    }
+
+    /** A drag that has not been let go of yet: the sheet is caught in the middle of its travel. */
+    private void dragHeld(float fromY, float by, int steps) throws Exception {
+        long down = 7000, when = 7000;
+        send(android.view.MotionEvent.ACTION_DOWN, 400, fromY, down, when);
+        for (int i = 1; i <= steps; i++) {
+            when += 16;
+            send(android.view.MotionEvent.ACTION_MOVE, 400, fromY - by * i / steps, down, when);
+            lay();
+        }
+    }
+
+    @Test public void theFirstPixelOfTheDragStartsIt() throws Exception {
+        // no touch slop: a single pixel of movement already moves the sheet
+        long down = 9000, when = 9000;
+        send(android.view.MotionEvent.ACTION_DOWN, 400, 700, down, when);
+        send(android.view.MotionEvent.ACTION_MOVE, 400, 699, down, when + 8);
+        send(android.view.MotionEvent.ACTION_MOVE, 400, 690, down, when + 12);
+        lay();
+        assertTrue("a pixel or two is enough", padY() > 0);
+        send(android.view.MotionEvent.ACTION_UP, 400, 690, down, when + 16);
+        lay();
     }
 
     @Test public void theDragPullsTheSheetAway() throws Exception {
@@ -116,9 +146,13 @@ public class PadFollowTest {
         assertTrue("the sheet has somewhere to go", travel > 200);
         assertEquals("pad up: nothing is pulled away", 0f, padY(), 0.5f);
 
-        drag(700, 60, 6);
+        dragHeld(700, 60, 6);
         assertTrue("the very first slice of the drag already moves it", padY() > 0);
         assertTrue("but it is not gone yet", padY() < travel);
+        send(android.view.MotionEvent.ACTION_UP, 400, 640, 7000, 7100);
+        lay();
+        for (int k = 0; k < 6; k++) { Thread.sleep(60); org.robolectric.shadows.ShadowLooper.idleMainLooper(); lay(); }
+        assertEquals("letting go finishes the pull", travel, padY(), 1f);
 
         drag(700, travel, 20);
         assertEquals("the drag takes it right out of the page", travel, padY(), 1f);
@@ -128,7 +162,7 @@ public class PadFollowTest {
         int firstBefore = list.getFirstVisiblePosition();
         int topBefore = list.getChildAt(0).getTop();
 
-        drag(700, padHeight() / 2, 10);
+        drag(700, span() / 2, 8);
         assertTrue("the sheet moved", padY() > 0);
         assertEquals("the list did not move at all", topBefore, list.getChildAt(0).getTop());
         assertEquals("not even by a row", firstBefore, list.getFirstVisiblePosition());
@@ -172,9 +206,12 @@ public class PadFollowTest {
         assertTrue("the header has a height", headH > 100);
         assertEquals("pad up: the header is off the top edge", -headH, header.getTranslationY(), 1f);
 
-        drag(700, padHeight() / 2, 10);
+        dragHeld(700, span() / 2, 8);
         assertTrue("half way: the header is on its way in",
                 header.getTranslationY() > -headH && header.getTranslationY() < 0);
+        send(android.view.MotionEvent.ACTION_UP, 400, 700 - span() / 2, 7000, 7100);
+        lay();
+        for (int k = 0; k < 6; k++) { Thread.sleep(60); org.robolectric.shadows.ShadowLooper.idleMainLooper(); lay(); }
 
         drag(700, padHeight(), 20);
         assertEquals("pad gone: the header sits where it belongs", 0f, header.getTranslationY(), 1f);

@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 40) {
+            return new String[]{
+                    Loc.t("The keypad sheet now leaves the page the moment your finger moves, and the tab bar keeps its place under it."),
+                    Loc.t("Scrolling is quicker: the list follows the finger straight away and the fling carries further.")};
+        }
         if (code == 39) {
             return new String[]{
                     Loc.t("The end of a call is cleaner: only our own line under the number, with nothing extra from the system."),

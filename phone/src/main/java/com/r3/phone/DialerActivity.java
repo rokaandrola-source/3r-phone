@@ -736,6 +736,7 @@ public class DialerActivity extends Activity {
 
     /** How far the finger has pulled the sheet down so far, in pixels of the sheet's own travel. */
     private float padPulled;
+    private android.animation.ValueAnimator padAnim;
 
     /**
      * The glass pad is a sheet lying over the list. A drag on the page pulls it down with the finger
@@ -748,7 +749,7 @@ public class DialerActivity extends Activity {
         if (pageKeys == null || T.mode(this) != 0) return;
         int travel = padTravel();
         if (travel <= 0) return;
-        float span = Math.max(dp(160), travel / 2f);
+        float span = Math.max(dp(140), travel / 3f);
         if (dy > 0) {
             float left = Math.max(0f, span - padPulled);
             float used = Math.min(dy, left);
@@ -764,7 +765,7 @@ public class DialerActivity extends Activity {
         if (pageKeys == null || T.mode(this) != 0) return;
         int travel = padTravel();
         if (travel <= 0) return;
-        float span = Math.max(dp(160), travel / 2f);
+        float span = Math.max(dp(140), travel / 3f);
         float p = padAway ? 1f : Math.min(1f, padPulled / span);
         if (p >= 1f) padAway = true;
         pageKeys.setTranslationY(travel * p);
@@ -795,10 +796,14 @@ public class DialerActivity extends Activity {
                 case android.view.MotionEvent.ACTION_DOWN:
                     downY = e.getY();
                     downX = e.getX();
+                    if (padAnim != null) padAnim.cancel();
                     return false;
                 case android.view.MotionEvent.ACTION_MOVE:
                     float dy = downY - e.getY();
-                    if (Math.abs(dy) > dp(8) && Math.abs(dy) > Math.abs(e.getX() - downX)) {
+                    // No touch slop: the very first movement of the finger starts the sheet, so the
+                    // page never feels like it is waiting for the drag to be recognised. A tap never
+                    // moves, so rows keep working exactly as before.
+                    if (Math.abs(dy) > 0 && Math.abs(dy) > Math.abs(e.getX() - downX)) {
                         pulling = true;
                         lastY = e.getY();
                         return true;
@@ -819,10 +824,27 @@ public class DialerActivity extends Activity {
                 case android.view.MotionEvent.ACTION_UP:
                 case android.view.MotionEvent.ACTION_CANCEL:
                     pulling = false;
+                    settlePad();
                     break;
             }
             return true;
         }
+    }
+
+    /**
+     * A pull that has started always finishes: once the sheet is moving it leaves the page, it
+     * never rests half way down over the rows or over the tab bar.
+     */
+    private void settlePad() {
+        if (pageKeys == null || T.mode(this) != 0 || padAway) return;
+        int travel = padTravel();
+        if (travel <= 0 || padPulled <= 0f) return;
+        float span = Math.max(dp(140), travel / 3f);
+        final float from = padPulled;
+        padAnim = android.animation.ValueAnimator.ofFloat(from, span);
+        padAnim.setDuration(150);
+        padAnim.addUpdateListener(an -> { padPulled = (Float) an.getAnimatedValue(); placePad(); });
+        padAnim.start();
     }
 
     /** The list above the pad: normal scrolling once the sheet is out of the way. */
@@ -1532,6 +1554,10 @@ public class DialerActivity extends Activity {
         recentsList.setClipToPadding(false);
         recentsList.setPadding(dp(14), dp(2), dp(14), dp(10) + barExtraPad());
         recentsList.setAdapter(ra);
+        // Scrolling follows the finger with no damping at all, and the fling is quicker than the
+        // platform default: the same gesture carries further instead of crawling to a stop.
+        recentsList.setVelocityScale(1.6f);
+        recentsList.setFriction(0.008f);
         // The frost behind the pad follows the list: it is redrawn whenever the list lays out.
         recentsList.addOnLayoutChangeListener((v, l, tp, r, b, ol, ot, orr, ob) -> {
             if (T.mode(this) == 0 && tab == 0) ui.post(this::frostSnapshot);
