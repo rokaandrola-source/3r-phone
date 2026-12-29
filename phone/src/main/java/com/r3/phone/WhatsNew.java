@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 50) {
+            return new String[]{
+                    Loc.t("My card: your name, your number, a photo and a cover, and any other numbers or links you want on it."),
+                    Loc.t("The square is made from everything you write, and it changes the moment you change a field. Save the card to your contacts or as a picture.")};
+        }
         if (code == 49) {
             return new String[]{
                     Loc.t("The calls list scrolls the way it did before: the refresh no longer waits and no longer rebuilds behind your finger."),

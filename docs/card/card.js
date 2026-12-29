@@ -23,7 +23,7 @@
   /** The link's hash as a card: name, number and the rows he wrote, in the order he wrote them. */
   function decodeHash(hash) {
     var h = String(hash || '').replace(/^#/, '');
-    var card = { name: '', number: '', rows: [] };
+    var card = { name: '', number: '', photo: '', rows: [] };
     if (!h) return card;
     h.split('|').forEach(function (part) {
       var at = part.indexOf(':');
@@ -32,6 +32,7 @@
       if (!value) return;
       if (key === 'n') { card.name = value; return; }
       if (key === 'p') { card.number = value; return; }
+      if (key === 'ph') { card.photo = value; return; }
       card.rows.push({ key: key, label: LABELS[key] || LABELS.u, value: value, href: href(key, value) });
     });
     return card;
@@ -92,8 +93,18 @@
 
     var block = el('div', 'block');
     block.appendChild(el('div', 'mark'));
-    var avatar = el('div', 'avatar', initials(card.name));
-    block.appendChild(avatar);
+    if (card.photo) {
+      var img = el('img', 'avatar photo');
+      img.src = card.photo;
+      img.alt = card.name || '';
+      img.addEventListener('error', function () {
+        var back = el('div', 'avatar', initials(card.name));
+        img.parentNode.replaceChild(back, img);
+      });
+      block.appendChild(img);
+    } else {
+      block.appendChild(el('div', 'avatar', initials(card.name)));
+    }
     block.appendChild(el('h1', 'name', card.name || '3R Phone'));
     if (card.number) block.appendChild(el('div', 'number', card.number));
     host.appendChild(block);

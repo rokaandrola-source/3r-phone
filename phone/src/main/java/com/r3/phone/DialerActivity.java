@@ -370,6 +370,18 @@ public class DialerActivity extends Activity {
         mb.leftMargin = dp(10);
         head.addView(minutesBadge, mb);
 
+        // The card, one tap from the main screen: the same 44dp box and the same glyph weight as
+        // the star beside it, drawn flat - it is a way in, not a badge of its own.
+        FrameLayout cardBtn = new FrameLayout(this);
+        ImageView qrIcon = new ImageView(this);
+        qrIcon.setImageResource(R.drawable.ic_qr);
+        qrIcon.setColorFilter(ink(0xFFFFFFFF));
+        cardBtn.addView(qrIcon, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        qlp.leftMargin = dp(10);
+        cardBtn.setLayoutParams(qlp);
+        cardBtn.setOnClickListener(v -> startActivity(new Intent(this, MyCardActivity.class)));
+        head.addView(cardBtn);
         // Supporters badge, as rendered and approved: a 28dp gold disc inside a 44dp touch box,
         // with the gear's 10dp gap. Gold is the About card's sparkle gold, deepened for the bar.
         FrameLayout sup = new FrameLayout(this);

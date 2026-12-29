@@ -1,20 +1,17 @@
 package com.r3.phone;
 
 import android.app.Activity;
+import android.content.ContentValues;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
-import android.telephony.TelephonyManager;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextWatcher;
+import android.provider.ContactsContract;
+import android.provider.MediaStore;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -27,32 +24,33 @@ import com.r3.common.Loc;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.OutputStream;
 
 /**
- * The card he can show instead of reading his number out loud: name, number and a square that any
- * camera turns back into a contact. The square is drawn by {@link Qr}, nothing is sent anywhere.
+ * His card, the way he chose it: the sage block with his badge, his photo, his name and his number,
+ * and the white paper below with the details in columns and the square that carries them.
  */
 public class MyCardActivity extends Activity {
     @Override protected void attachBaseContext(android.content.Context base) {
         super.attachBaseContext(Loc.wrap(base));
     }
 
-    static final String K_NAME = "cardName";
-    static final String K_NUMBER = "cardNumber";
+    /** Kept where the older screens look for them; the card itself lives in {@link CardStore}. */
+    static final String K_NAME = CardStore.K_NAME, K_NUMBER = CardStore.K_NUMBER;
 
-    private SharedPreferences sp;
-    private ImageView square;
-    private TextView hint;
-    private String name = "", number = "";
+    private CardView card;
+    private CardStore data;
+    private TextView note;
+
     private int dp(float v) { return G.dp(this, v); }
+
+    /** Ink that reads on the accent fill: from the accent's own lightness, not from the theme. */
+    private int accentInk() { return T.lightSurface(T.accent(this)) ? 0xFF1B1B1B : 0xFFFFFFFF; }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         G.style(this);
-        sp = T.sp(this);
-        name = sp.getString(K_NAME, "");
-        number = sp.getString(K_NUMBER, "");
-        if (number.isEmpty()) number = line1();
+        data = CardStore.load(this);
 
         FrameLayout root = new FrameLayout(this);
         T.root(this, root);
@@ -64,140 +62,132 @@ public class MyCardActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(14), dp(12), dp(16), dp(6));
-        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), com.r3.common.G.pageInk(this, 0xFFFFFFFF));
+        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> finish());
         head.addView(back);
-        TextView t = G.tv(this, Loc.t("My card"), 20, 0xFFFFFFFF);
+        TextView t = G.tv(this, Loc.t("My card"), 20, G.pageInk(this, 0xFFFFFFFF));
         t.setTypeface(Loc.bold());
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
         head.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView share = G.tv(this, Loc.t("Share"), 14, 0xFFFFFFFF);
-        share.setTypeface(Loc.bold());
-        share.setGravity(Gravity.CENTER);
-        share.setPadding(dp(18), dp(9), dp(18), dp(9));
-        share.setBackground(T.accentBg(this, 20));
-        share.setOnClickListener(v -> shareCard());
-        head.addView(share);
+        TextView edit = G.tv(this, Loc.t("Edit"), 14, accentInk());
+        edit.setTypeface(Loc.bold());
+        edit.setGravity(Gravity.CENTER);
+        edit.setPadding(dp(18), dp(9), dp(18), dp(9));
+        edit.setBackground(T.accentBg(this, 20));
+        edit.setOnClickListener(v -> startActivity(new Intent(this, CardEditActivity.class)));
+        head.addView(edit);
         col.addView(head);
 
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(8), dp(16), dp(30));
+        box.setPadding(dp(16), dp(10), dp(16), dp(30));
         sv.addView(box);
         col.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setBackground(T.card(this, 22));
-        card.setPadding(dp(18), dp(20), dp(18), dp(18));
+        card = new CardView(this);
+        box.addView(card, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView title = G.tv(this, name.isEmpty() ? Loc.t("3R Phone") : name, 22, 0xFFFFFFFF);
-        title.setTypeface(Loc.bold());
-        title.setGravity(Gravity.CENTER);
-        card.addView(title);
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setPadding(0, dp(18), 0, 0);
+        TextView save = G.tv(this, Loc.t("Save to contacts"), 15, accentInk());
+        save.setTypeface(Loc.bold());
+        save.setGravity(Gravity.CENTER);
+        save.setPadding(0, dp(13), 0, dp(13));
+        save.setBackground(T.accentBg(this, 22));
+        save.setOnClickListener(v -> saveToContacts());
+        actions.addView(save, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView export = G.tv(this, Loc.t("Export image"), 15, G.pageInk(this, 0xFFFFFFFF));
+        export.setTypeface(Loc.bold());
+        export.setGravity(Gravity.CENTER);
+        export.setPadding(0, dp(13), 0, dp(13));
+        export.setBackground(T.card(this, 22));
+        export.setOnClickListener(v -> exportImage());
+        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(0, -2, 1f);
+        el.leftMargin = dp(10);
+        actions.addView(export, el);
+        box.addView(actions);
 
-        TextView num = G.tv(this, number.isEmpty() ? Loc.t("Write your number first") : number, 17, G.pageInk(this, 0x99F2F4F8));
-        num.setGravity(Gravity.CENTER);
-        num.setPadding(0, dp(4), 0, dp(14));
-        card.addView(num);
+        note = G.tv(this, "", 12, G.pageInk(this, 0x99FFFFFF));
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(dp(6), dp(12), dp(6), 0);
+        note.setVisibility(View.GONE);
+        box.addView(note);
 
-        square = new ImageView(this);
-        square.setAdjustViewBounds(true);
-        card.addView(square, new LinearLayout.LayoutParams(dp(230), dp(230)));
-
-        hint = G.tv(this, Loc.t("Point any camera at the square and the number lands in their phone"),
-                12, G.pageInk(this, 0x99F2F4F8));
-        hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, dp(14), 0, 0);
-        card.addView(hint);
-        box.addView(card);
-
-        box.addView(section(Loc.t("The name on the card")));
-        EditText nameIn = Loc.edit(this);
-        nameIn.setText(name);
-        nameIn.setHint(Loc.t("Your name"));
-        nameIn.setTextColor(G.pageInk(this, 0xFFF2F4F8));
-        nameIn.setHintTextColor(G.pageInk(this, 0x99F2F4F8));
-        nameIn.setBackground(T.card(this, 14));
-        nameIn.setPadding(dp(14), dp(12), dp(14), dp(12));
-        nameIn.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b2, int c) {}
-            public void onTextChanged(CharSequence s, int a, int b2, int c) {}
-            public void afterTextChanged(Editable e) {
-                name = e.toString().trim();
-                sp.edit().putString(K_NAME, name).apply();
-                title.setText(name.isEmpty() ? Loc.t("3R Phone") : name);
-                draw();
-            }
-        });
-        box.addView(nameIn);
-
-        box.addView(section(Loc.t("The number on the card")));
-        EditText numIn = Loc.edit(this);
-        numIn.setText(number);
-        numIn.setHint(Loc.t("Your number"));
-        numIn.setInputType(InputType.TYPE_CLASS_PHONE);
-        numIn.setTextColor(G.pageInk(this, 0xFFF2F4F8));
-        numIn.setHintTextColor(G.pageInk(this, 0x99F2F4F8));
-        numIn.setBackground(T.card(this, 14));
-        numIn.setPadding(dp(14), dp(12), dp(14), dp(12));
-        numIn.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b2, int c) {}
-            public void onTextChanged(CharSequence s, int a, int b2, int c) {}
-            public void afterTextChanged(Editable e) {
-                number = e.toString().trim();
-                sp.edit().putString(K_NUMBER, number).apply();
-                num.setText(number.isEmpty() ? Loc.t("Write your number first") : number);
-                draw();
-            }
-        });
-        box.addView(numIn);
         setContentView(root);
-        draw();
     }
 
-    private void draw() {
-        if (number.isEmpty()) { square.setImageDrawable(null); return; }
-        Bitmap b = qrBitmap(vcard(), dp(230));
-        if (b != null) square.setImageBitmap(b);
-    }
-
-    private String vcard() {
-        return "BEGIN:VCARD\nVERSION:3.0\nFN:" + (name.isEmpty() ? "3R Phone" : name)
-                + "\nTEL;TYPE=CELL:" + number + "\nEND:VCARD";
-    }
-
-    private Bitmap qrBitmap(String text, int px) {
-        boolean[][] m = Qr.encode(text);
-        if (m == null) return null;
-        int n = m.length, quiet = 4, total = n + quiet * 2;
-        int scale = Math.max(2, px / total);
-        int size = total * scale;
-        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        int[] pix = new int[size * size];
-        for (int y = 0; y < size; y++) {
-            for (int x = 0; x < size; x++) {
-                int mx = x / scale - quiet, my = y / scale - quiet;
-                boolean dark = mx >= 0 && my >= 0 && mx < n && my < n && m[my][mx];
-                pix[y * size + x] = dark ? 0xFF111111 : 0xFFFFFFFF;
+    @Override protected void onResume() {
+        super.onResume();
+        data = CardStore.load(this);
+        card.setData(data);
+        if (note != null) {
+            int filled = data.filledRows(), fits = data.rowsInCode();
+            if (fits < filled) {
+                note.setText(Loc.t("The square carries") + " " + fits + " / " + filled + " "
+                        + Loc.t("details; the rest is saved in the contact"));
+                note.setVisibility(View.VISIBLE);
+            } else {
+                note.setVisibility(View.GONE);
             }
         }
-        bmp.setPixels(pix, 0, size, 0, 0, size, size);
-        return bmp;
     }
 
-    private void shareCard() {
-        if (number.isEmpty()) {
-            Toast.makeText(this, Loc.t("Write your number first"), Toast.LENGTH_SHORT).show();
-            return;
+    /** Hands the card to the contacts app, filled in, so he only taps save there. */
+    private void saveToContacts() {
+        Intent i = new Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI);
+        i.putExtra(ContactsContract.Intents.Insert.NAME, data.name);
+        if (!data.number.isEmpty()) i.putExtra(ContactsContract.Intents.Insert.PHONE, data.number);
+        StringBuilder notes = new StringBuilder();
+        for (String[] r : data.rows) {
+            if (r[1] == null || r[1].trim().isEmpty()) continue;
+            if (notes.length() > 0) notes.append('\n');
+            notes.append(CardStore.label(r[0])).append(": ").append(r[1].trim());
         }
+        if (notes.length() > 0) i.putExtra(ContactsContract.Intents.Insert.NOTES, notes.toString());
         try {
-            Bitmap b = qrBitmap(vcard(), dp(230));
-            if (b == null) return;
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, Loc.t("No contacts app to save into"), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** The card as a picture, saved where his gallery can find it. */
+    private void exportImage() {
+        try {
+            Bitmap b = card.export();
+            String name = "3R-Phone-card-" + System.currentTimeMillis() + ".png";
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+                v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/3R Phone");
+                Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (u == null) throw new Exception("no place to write");
+                OutputStream o = getContentResolver().openOutputStream(u);
+                b.compress(Bitmap.CompressFormat.PNG, 100, o);
+                if (o != null) o.close();
+            } else {
+                File dir = new File(getExternalFilesDir(null), "cards");
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, name);
+                FileOutputStream o = new FileOutputStream(f);
+                b.compress(Bitmap.CompressFormat.PNG, 100, o);
+                o.close();
+            }
+            Toast.makeText(this, Loc.t("Saved to your pictures"), Toast.LENGTH_SHORT).show();
+            share(b);
+        } catch (Exception e) {
+            Toast.makeText(this, Loc.t("Could not save the image"), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Also offers the picture to whoever he wants to send it to. */
+    private void share(Bitmap b) {
+        try {
             File dir = new File(getCacheDir(), "card");
             if (!dir.exists()) dir.mkdirs();
             File f = new File(dir, "3r-card.png");
@@ -207,28 +197,8 @@ public class MyCardActivity extends Activity {
             Uri u = FileProvider.getUriForFile(this, getPackageName() + ".files", f);
             Intent i = new Intent(Intent.ACTION_SEND).setType("image/png")
                     .putExtra(Intent.EXTRA_STREAM, u)
-                    .putExtra(Intent.EXTRA_TEXT, vcard())
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(Intent.createChooser(i, Loc.t("Share the card")));
-        } catch (Exception e) {
-            Toast.makeText(this, Loc.t("Could not share the card"), Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    /** The phone's own number when the SIM knows it; often it does not, and the field stays empty. */
-    private String line1() {
-        try {
-            TelephonyManager tm = (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
-            String n = tm == null ? null : tm.getLine1Number();
-            return n == null ? "" : n.trim();
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    private View section(String label) {
-        View v = T.section(this, label);
-        v.setPadding(dp(6), dp(18), dp(6), dp(8));
-        return v;
+        } catch (Exception ignored) {}
     }
 }

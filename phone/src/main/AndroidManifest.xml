@@ -91,6 +91,7 @@
         <activity android:name=".NoteSheetActivity" android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name=".MyCardActivity" android:exported="false" />
+        <activity android:name=".CardEditActivity" android:exported="false" />
         <activity android:name=".CleanupActivity" android:exported="false" />
         <activity android:name=".EmergencyNumbersActivity" android:exported="false" />
         <!-- One of these three is the app's face on the home screen; the person picks which. -->
