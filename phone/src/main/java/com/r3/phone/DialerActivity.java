@@ -1674,14 +1674,26 @@ public class DialerActivity extends Activity {
             chips.addView(dateChips[2]);
             chips.addView(dateChips[3]);
             chips.addView(pickChip);
+            // The call filters take the whole line, the way the dates do: the four pills share the
+            // width equally and the filter icon sits at the end of the same line.
+            if (!OLD_SEG && seg instanceof LinearLayout) {
+                LinearLayout sbox = (LinearLayout) seg;
+                for (int i = 0; i < sbox.getChildCount(); i++) {
+                    View child = sbox.getChildAt(i);
+                    if (!(child instanceof LinearLayout)) continue;
+                    LinearLayout pills = (LinearLayout) child;
+                    for (int k = 0; k < pills.getChildCount(); k++)
+                        pills.getChildAt(k).setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+                }
+            }
             LinearLayout fixed = new LinearLayout(this);
             fixed.setGravity(Gravity.CENTER_VERTICAL);
-            fixed.addView(seg, new LinearLayout.LayoutParams(OLD_SEG ? dp(188) : -2, -2));
+            fixed.addView(seg, new LinearLayout.LayoutParams(OLD_SEG ? dp(188) : 0, -2, OLD_SEG ? 0f : 1f));
             if (segIcon) fixed.addView(chipIcon);
             LinearLayout outer = new LinearLayout(this);
             outer.setGravity(Gravity.CENTER_VERTICAL);
             outer.setPadding(dp(14), 0, dp(14), 0);
-            outer.addView(fixed, new LinearLayout.LayoutParams(-2, -2));
+            outer.addView(fixed, new LinearLayout.LayoutParams(-1, -2));
             recHeader.addView(outer, new LinearLayout.LayoutParams(-1, -2));
             recHeader.addView(hsv, new LinearLayout.LayoutParams(-1, -2));
         } else {

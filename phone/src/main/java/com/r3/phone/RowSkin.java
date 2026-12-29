@@ -36,9 +36,9 @@ final class RowSkin {
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.RECTANGLE);
         d.setCornerRadius(G.dp(c, 16));
-        int line = Math.max(1, Math.round(G.dp(c, 1)));
+        int line = Math.max(1, Math.round(G.dp(c, 1.5f)));   // the same weight as the VIP line
         d.setColor(0x24FF453A);
-        d.setStroke(line, 0x59C0392B);
+        d.setStroke(line, 0x66C0392B);
         return new android.graphics.drawable.InsetDrawable(d, side, top, side, top);
     }
 

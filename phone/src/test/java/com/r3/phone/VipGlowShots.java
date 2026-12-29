@@ -25,16 +25,22 @@ import java.io.FileOutputStream;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class VipGlowShots {
 
-    @Test public void shineNearTheStart() throws Exception { shot("shine-a", 0.12f); }
+    @Test public void englishGlass() throws Exception { shot("en-glass", "en", 0, 0.12f); }
 
-    @Test public void shineHalfway() throws Exception { shot("shine-b", 0.55f); }
+    @Test public void englishCalm() throws Exception { shot("en-calm", "en", 3, 0.55f); }
 
-    private void shot(String name, float phase) throws Exception {
+    @Test @Config(qualifiers = "ar-rEG-w411dp-h891dp-xhdpi")
+    public void arabicGlass() throws Exception { shot("ar-glass", "ar", 0, 0.55f); }
+
+    @Test @Config(qualifiers = "ar-rEG-w411dp-h891dp-xhdpi")
+    public void arabicCalm() throws Exception { shot("ar-calm", "ar", 3, 0.12f); }
+
+    private void shot(String name, String lang, int theme, float phase) throws Exception {
         android.content.SharedPreferences sp = RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0);
-        sp.edit().clear().putString("lang", "en").putInt("theme", 0).putInt("accent", 0).putInt("wall", 0)
-                .putString("vip", "01002846010")
+        sp.edit().clear().putString("lang", lang).putInt("theme", theme).putInt("accent", 0).putInt("wall", 0)
+                .putString("vip", "01002846010,01001112222")
                 .putBoolean(Tour.KEY_DONE, true).putInt("seenVc", BuildConfig.VERSION_CODE).apply();
-        com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "en");
+        com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), lang);
         org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(
                 android.Manifest.permission.READ_CONTACTS, android.Manifest.permission.READ_CALL_LOG,
                 android.Manifest.permission.CALL_PHONE);

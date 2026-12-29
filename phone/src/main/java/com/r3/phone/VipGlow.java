@@ -38,6 +38,7 @@ final class VipGlow extends Drawable {
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint shinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF box = new RectF();
     private final Matrix shift = new Matrix();
     private final float radius;
@@ -47,10 +48,13 @@ final class VipGlow extends Drawable {
 
     private VipGlow(Context c) {
         radius = G.dp(c, 16);
-        stroke = Math.max(1f, G.dp(c, 1.4f));
+        stroke = Math.max(1f, G.dp(c, 1.5f));
         fill.setColor(0x2ED9AE4A);
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeWidth(stroke);
+        line.setColor(0xFFC9A227);
+        shinePaint.setStyle(Paint.Style.STROKE);
+        shinePaint.setStrokeWidth(stroke);
         LIVE.add(new WeakReference<>(this));
     }
 
@@ -99,24 +103,27 @@ final class VipGlow extends Drawable {
         float half = stroke / 2f;
         box.set(b.left + half, b.top + half, b.right - half, b.bottom - half);
         cv.drawRoundRect(box, radius, radius, fill);
-        if (still) {
-            line.setShader(null);
-            line.setColor(0x99C9A227);
-        } else {
+        // The border itself is one solid gold line, drawn whole: no part of it can fade into the
+        // row, which is what made it look broken. The shine is a separate, additive pass on top of
+        // that line, so the line is continuous whatever the shine is doing.
+        cv.drawRoundRect(box, radius, radius, line);
+        if (!still) {
             float span = b.width() + b.height();
             if (shine == null || shineSpan != span) {
+                // A warm light gold, never white: the line under it must stay gold at every
+                // point of the sweep, so no part of the border can read as missing.
                 shine = new LinearGradient(0, 0, span, 0,
-                        new int[]{0xFFB0861F, 0xFFFFF2BE, 0xFFB0861F},
-                        new float[]{0.32f, 0.5f, 0.68f}, Shader.TileMode.MIRROR);
+                        new int[]{0x00EBCB6A, 0x66EBCB6A, 0x00EBCB6A},
+                        new float[]{0.18f, 0.5f, 0.82f}, Shader.TileMode.MIRROR);
                 shineSpan = span;
             }
             // The band starts off the left edge and sweeps past the right one: a slow pass, not a
             // flicker.
             shift.setTranslate(phase * span * 2f - span * 0.5f, 0);
             shine.setLocalMatrix(shift);
-            line.setShader(shine);
+            shinePaint.setShader(shine);
+            cv.drawRoundRect(box, radius, radius, shinePaint);
         }
-        cv.drawRoundRect(box, radius, radius, line);
     }
 
     @Override public void setAlpha(int alpha) {
