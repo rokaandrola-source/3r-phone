@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 37) {
+            return new String[]{
+                    Loc.t("The keypad and the bar under it are one surface now: same colour, same frost, no strip between them, and the digits sit far apart the way your photo does."),
+                    Loc.t("A number on the private list stays private on the call screen too - no name, no photo, no number - and the caller photo is bright again instead of sitting under a black wash.")};
+        }
         if (code == 36) {
             return new String[]{
                     Loc.t("The calm look has its own colours again: the private list, the settings rows and the small icons are sage and gold, with no bright blue anywhere."),

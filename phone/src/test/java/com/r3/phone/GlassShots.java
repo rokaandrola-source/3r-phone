@@ -220,6 +220,63 @@ public class GlassShots {
         com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
     }
 
+    /** The call screen on the near-black page, with a real picture behind it: one plain, one private. */
+    private void callWith(String lang, int theme, String name, boolean priv) throws Exception {
+        boot(lang, theme);
+        if (priv) {
+            Private.setPin(RuntimeEnvironment.getApplication(), "1234");
+            Private.add(RuntimeEnvironment.getApplication(), "01002846010", Private.MODE_HIDDEN);
+            Private.lock(RuntimeEnvironment.getApplication());
+        }
+        Call call = mock(Call.class);
+        Call.Details det = mock(Call.Details.class);
+        when(call.getState()).thenReturn(Call.STATE_ACTIVE);
+        when(call.getDetails()).thenReturn(det);
+        when(det.getHandle()).thenReturn(Uri.fromParts("tel", "01002846010", null));
+        when(det.getConnectTimeMillis()).thenReturn(System.currentTimeMillis() - 65000L);
+        when(det.getCallDirection()).thenReturn(Call.Details.DIRECTION_OUTGOING);
+        GlassInCallService.current = call;
+        GlassInCallService.calls.clear();
+        GlassInCallService.calls.add(call);
+        org.robolectric.android.controller.ActivityController<InCallActivity> c = Robolectric.buildActivity(InCallActivity.class).setup();
+        for (int k = 0; k < 6; k++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
+        // A stand-in picture, so the wash over it can be judged: the harness has no contact photo.
+        try {
+            java.lang.reflect.Field bf = InCallActivity.class.getDeclaredField("bg");
+            bf.setAccessible(true);
+            android.widget.ImageView bg = (android.widget.ImageView) bf.get(c.get());
+            bg.setImageBitmap(standInPhoto());
+            bg.setVisibility(View.VISIBLE);
+        } catch (Exception ignored) {}
+        for (int k = 0; k < 4; k++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
+        save(c.get(), name);
+        c.close();
+        com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
+    }
+
+    /** A bright picture to stand in for the caller's photo: a warm wall, a face, a shirt. */
+    private Bitmap standInPhoto() {
+        int w = 720, h = 1560;
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(b);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        android.graphics.LinearGradient wall = new android.graphics.LinearGradient(0, 0, 0, h,
+                new int[]{0xFFF3E4CE, 0xFFE0C9A8, 0xFFCFB48F}, null, android.graphics.Shader.TileMode.CLAMP);
+        p.setShader(wall); cv.drawRect(0, 0, w, h, p);
+        p.setShader(null);
+        p.setColor(0xFFD8A981);                                   // face
+        cv.drawOval(w * 0.24f, h * 0.14f, w * 0.76f, h * 0.50f, p);
+        p.setColor(0xFF6E8FAE);                                   // shirt
+        cv.drawRoundRect(w * 0.06f, h * 0.50f, w * 0.94f, h, w * 0.2f, w * 0.2f, p);
+        p.setColor(0xFFB4C6D6);                                   // collar
+        cv.drawRoundRect(w * 0.34f, h * 0.50f, w * 0.66f, h * 0.60f, w * 0.06f, w * 0.06f, p);
+        return b;
+    }
+
+    @Test public void callDarkPlain() throws Exception { callWith("en", 1, "call-dark-en", false); }
+    @Test public void callDarkPrivate() throws Exception { callWith("en", 1, "call-dark-private-en", true); }
+    @Test public void callGlassPrivate() throws Exception { callWith("en", 0, "call-glass-private-en", true); }
+
     @Test public void callArabic() throws Exception { call("ar", "call-ar"); }
     @Test public void callEnglish() throws Exception { call("en", "call-en"); }
 }

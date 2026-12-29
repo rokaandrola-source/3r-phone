@@ -78,7 +78,7 @@ public class AboutActivity extends Activity {
         // ---- top bar ----
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), 0xFFFFFFFF);
+        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), com.r3.common.G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> finish());
         top.addView(back);
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));

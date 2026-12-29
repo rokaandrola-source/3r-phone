@@ -143,9 +143,13 @@ final class CallOverlay {
         final Context c = ctx.getApplicationContext();
         hideIncoming(c);
         String num = GlassInCallService.numberOf(call);
-        ContactsCache.C ct = ContactsCache.find(num);
-        String name = ct != null ? ct.name : G.name(c, num);
-        Relations.R rel = Relations.of(c, ct == null ? -1 : ct.id, num);
+        // A number on the private list rings as Private Number: no name, no photo, no relationship,
+        // and no number under it. The pop-up is the first thing anyone sees, so it hides the most.
+        final boolean priv = Private.anonymous(c, num);
+        ContactsCache.C ct = priv ? null : ContactsCache.find(num);
+        String name = priv ? com.r3.common.Loc.t("Private Number") : (ct != null ? ct.name : G.name(c, num));
+        Relations.R rel = priv ? null : Relations.of(c, ct == null ? -1 : ct.id, num);
+        final String avatarNum = priv ? "" : num;
 
         FrameLayout wrap = new FrameLayout(c);
         wrap.setPadding(G.dp(c, 10), 0, G.dp(c, 10), 0);
@@ -155,7 +159,7 @@ final class CallOverlay {
         card.setBackground(G.grad(c, 30, new int[]{0xF0243263, 0xF0161F42}, rel == null ? 0x55FFFFFF : rel.color));
         card.setElevation(G.dp(c, 8));
         AvatarView av = new AvatarView(c, 52);
-        av.bind(name, ct == null ? null : ct.photo, num);
+        av.bind(name, ct == null ? null : ct.photo, avatarNum);
         av.setRelation(rel);
         card.addView(av);
         LinearLayout mid = new LinearLayout(c);

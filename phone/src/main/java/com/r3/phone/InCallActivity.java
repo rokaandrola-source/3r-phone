@@ -129,12 +129,14 @@ public class InCallActivity extends Activity {
         View dim = new View(this);
         // Calm and glass are both light pages: the same flat surface, the same dark ink on it.
         int calm = (T.mode(this) == 3 || T.mode(this) == 0) ? 1 : 0;
-        int ov = calm == 1 ? 0x00FAFAF8 : 0xDD080B14;
+        // The photo used to sit under an 87% black wash, which buried it. It is light enough to read
+        // now across the middle, and still darkest at the foot, where the button deck needs a floor.
+        int ov = calm == 1 ? 0x00FAFAF8 : 0x990A0D16;
         if (calm == 1) {
             dim.setBackgroundColor(com.r3.common.G.glassLook(this) ? com.r3.common.G.GLASS_PAGE : 0xFFFAFAF8);
         } else {
             dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{ov, (ov & 0x00FFFFFF) | 0x44000000, (ov & 0x00FFFFFF) | 0xBB000000}));
+                    new int[]{ov, (ov & 0x00FFFFFF) | 0x22000000, (ov & 0x00FFFFFF) | 0xB8000000}));
         }
         root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
         effect = new EffectView(this);
@@ -305,8 +307,10 @@ public class InCallActivity extends Activity {
         }
         contactName = "";
         contactLabel = "";
-        // A private number says nothing on the call screen either: no name, no number, no photo.
-        priv = Private.masked(this, number);
+        // A number on the private list says nothing on the call screen either, in either mode: no
+        // name, no number, no photo, no relationship. It was only masked for one of the two modes,
+        // so a number marked "hidden completely" still showed its name here.
+        priv = Private.anonymous(this, number);
         nameT.setText(priv ? com.r3.common.Loc.t("Private Number")
                 : Vip.name(this, number.isEmpty() ? com.r3.common.Loc.t("Unknown") : number, number, true));
         nameT.setTextSize(Math.round((number.length() > 12 ? 30 : 36) * ui));
@@ -332,6 +336,14 @@ public class InCallActivity extends Activity {
     }
 
     private void applyRelation() {
+        if (priv) {   // the relationship chip would name her as surely as her photo would
+            rel = null;
+            avatar.setRelation(null);
+            effect.setEffect(0);
+            pulse.setColor(T.lighten(T.accent(this), 0.25f));
+            relChip.setVisibility(View.GONE);
+            return;
+        }
         rel = Relations.of(this, contactId, number);
         avatar.setRelation(rel);
         effect.setEffect(rel == null ? 0 : rel.effect);
@@ -376,7 +388,8 @@ public class InCallActivity extends Activity {
 
     private String callLabel(Call c) {
         String n = GlassInCallService.numberOf(c);
-        String nm = G.name(this, n);
+        String nm = Private.anonymous(this, n) ? "" : G.name(this, n);
+        if (Private.anonymous(this, n)) n = com.r3.common.Loc.t("Private Number");
         String st = c.getState() == Call.STATE_ACTIVE ? com.r3.common.Loc.t("active")
                 : c.getState() == Call.STATE_HOLDING ? com.r3.common.Loc.t("On hold") : com.r3.common.Loc.t("calling");
         return (nm.isEmpty() ? n : nm) + "  \u2022  " + st;
@@ -794,7 +807,7 @@ public class InCallActivity extends Activity {
         } else {
             final String ended = number;
             final long seconds = connectedSeconds();
-            final String who = G.name(this, ended);
+            final String who = Private.anonymous(this, ended) ? com.r3.common.Loc.t("Private Number") : G.name(this, ended);
             h.postDelayed(() -> {
                 if (Notes.on(this)) NoteSheetActivity.open(this, ended, who, seconds);
                 finish();

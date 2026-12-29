@@ -46,10 +46,10 @@ public class KeepInTouchActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(14), dp(12), dp(16), dp(8));
-        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), 0xFFFFFFFF);
+        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), com.r3.common.G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> finish());
         head.addView(back);
-        TextView title = G.tv(this, Loc.t("Keep in touch"), 20, G.fg(this, 0xFF000000));
+        TextView title = G.tv(this, Loc.t("Keep in touch"), 20, G.pageInk(this, 0xFFF2F4F8));
         title.setTypeface(Loc.bold());
         title.setGravity(Gravity.CENTER);
         title.setSingleLine(true);
@@ -66,7 +66,7 @@ public class KeepInTouchActivity extends Activity {
 
         TextView hint = G.tv(this,
                 Loc.t("Pick a person and how often. When the gap gets longer, a notification reminds you, and its button calls them."),
-                12, G.fg(this, 0x99000000));
+                12, G.pageInk(this, 0x99F2F4F8));
         hint.setPadding(dp(4), dp(4), dp(4), dp(12));
         box.addView(hint);
 
@@ -88,7 +88,7 @@ public class KeepInTouchActivity extends Activity {
         list.removeAllViews();
         List<String> all = KeepInTouch.numbers(this);
         if (all.isEmpty()) {
-            TextView none = G.tv(this, Loc.t("Nobody yet"), 14, G.fg(this, 0x99000000));
+            TextView none = G.tv(this, Loc.t("Nobody yet"), 14, G.pageInk(this, 0x99F2F4F8));
             none.setPadding(dp(4), dp(16), dp(4), dp(16));
             list.addView(none);
             return;
@@ -99,14 +99,14 @@ public class KeepInTouchActivity extends Activity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(14), dp(12), dp(10), dp(12));
             String name = KeepInTouch.name(this, number);
-            TextView nm = G.tv(this, (name.isEmpty() ? number : name + "\n" + number), 15, G.fg(this, 0xFF000000));
+            TextView nm = G.tv(this, (name.isEmpty() ? number : name + "\n" + number), 15, G.pageInk(this, 0xFFF2F4F8));
             row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
             TextView every = G.tv(this, KeepInTouch.intervalText(this, KeepInTouch.days(this, number)), 12, T.accent(this));
             every.setTypeface(Loc.bold());
             every.setPadding(dp(8), dp(8), dp(8), dp(8));
             every.setOnClickListener(v -> pickInterval(number, name));
             row.addView(every);
-            TextView off = G.tv(this, Loc.t("Remove"), 12, G.fg(this, 0x99000000));
+            TextView off = G.tv(this, Loc.t("Remove"), 12, G.pageInk(this, 0x99F2F4F8));
             off.setPadding(dp(8), dp(8), dp(8), dp(8));
             off.setOnClickListener(v -> { KeepInTouch.remove(this, number); fill(); });
             row.addView(off);

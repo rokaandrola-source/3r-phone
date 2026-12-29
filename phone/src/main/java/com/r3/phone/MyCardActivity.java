@@ -64,7 +64,7 @@ public class MyCardActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(14), dp(12), dp(16), dp(6));
-        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), 0xFFFFFFFF);
+        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), com.r3.common.G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> finish());
         head.addView(back);
         TextView t = G.tv(this, Loc.t("My card"), 20, 0xFFFFFFFF);
@@ -100,7 +100,7 @@ public class MyCardActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         card.addView(title);
 
-        TextView num = G.tv(this, number.isEmpty() ? Loc.t("Write your number first") : number, 17, 0x991B1B1B);
+        TextView num = G.tv(this, number.isEmpty() ? Loc.t("Write your number first") : number, 17, G.pageInk(this, 0x99F2F4F8));
         num.setGravity(Gravity.CENTER);
         num.setPadding(0, dp(4), 0, dp(14));
         card.addView(num);
@@ -110,7 +110,7 @@ public class MyCardActivity extends Activity {
         card.addView(square, new LinearLayout.LayoutParams(dp(230), dp(230)));
 
         hint = G.tv(this, Loc.t("Point any camera at the square and the number lands in their phone"),
-                12, 0x991B1B1B);
+                12, G.pageInk(this, 0x99F2F4F8));
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(0, dp(14), 0, 0);
         card.addView(hint);
@@ -120,8 +120,8 @@ public class MyCardActivity extends Activity {
         EditText nameIn = Loc.edit(this);
         nameIn.setText(name);
         nameIn.setHint(Loc.t("Your name"));
-        nameIn.setTextColor(G.fg(this, 0xFF1B1B1B));
-        nameIn.setHintTextColor(0x991B1B1B);
+        nameIn.setTextColor(G.pageInk(this, 0xFFF2F4F8));
+        nameIn.setHintTextColor(G.pageInk(this, 0x99F2F4F8));
         nameIn.setBackground(T.card(this, 14));
         nameIn.setPadding(dp(14), dp(12), dp(14), dp(12));
         nameIn.addTextChangedListener(new TextWatcher() {
@@ -141,8 +141,8 @@ public class MyCardActivity extends Activity {
         numIn.setText(number);
         numIn.setHint(Loc.t("Your number"));
         numIn.setInputType(InputType.TYPE_CLASS_PHONE);
-        numIn.setTextColor(G.fg(this, 0xFF1B1B1B));
-        numIn.setHintTextColor(0x991B1B1B);
+        numIn.setTextColor(G.pageInk(this, 0xFFF2F4F8));
+        numIn.setHintTextColor(G.pageInk(this, 0x99F2F4F8));
         numIn.setBackground(T.card(this, 14));
         numIn.setPadding(dp(14), dp(12), dp(14), dp(12));
         numIn.addTextChangedListener(new TextWatcher() {

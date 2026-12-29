@@ -69,12 +69,12 @@ public class NoteSheetActivity extends Activity {
         gl.bottomMargin = dp(14);
         sheet.addView(grab, gl);
 
-        TextView title = G.tv(this, "كتبت حاجة؟", 19, G.fg(this, 0xFF000000));
+        TextView title = G.tv(this, "كتبت حاجة؟", 19, G.pageInk(this, 0xFFF2F4F8));
         title.setTypeface(Loc.bold());
         sheet.addView(title);
         String who = name == null || name.trim().isEmpty() ? number : name;
         String sub = who + " · " + number + (seconds > 0 ? " · " + Stats.length(seconds) : "");
-        TextView subT = G.tv(this, sub, 12, G.fg(this, 0x99000000));
+        TextView subT = G.tv(this, sub, 12, G.pageInk(this, 0x99F2F4F8));
         subT.setPadding(0, dp(4), 0, dp(12));
         sheet.addView(subT);
 

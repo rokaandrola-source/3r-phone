@@ -40,7 +40,7 @@ public class RelationsActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(14), dp(12), dp(16), dp(4));
-        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), 0xFFFFFFFF);
+        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), com.r3.common.G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> finish());
         head.addView(back);
         TextView t = G.tv(this, com.r3.common.Loc.t("Relations & effects"), 22, 0xFFFFFFFF);

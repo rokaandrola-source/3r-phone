@@ -25,9 +25,11 @@ import java.io.FileOutputStream;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class PrivateShots {
 
-    private void boot(String lang, boolean withSecret) throws Exception {
+    private void boot(String lang, boolean withSecret) throws Exception { boot(lang, withSecret, 3); }
+
+    private void boot(String lang, boolean withSecret, int theme) throws Exception {
         android.content.SharedPreferences sp = RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0);
-        sp.edit().clear().putString("lang", lang).putInt("theme", 3).putInt("accent", 0).putInt("wall", 0)
+        sp.edit().clear().putString("lang", lang).putInt("theme", theme).putInt("accent", 0).putInt("wall", 0)
                 .putBoolean(Tour.KEY_DONE, true).putInt("seenVc", BuildConfig.VERSION_CODE).apply();
         com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), lang);
         org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(
@@ -73,12 +75,44 @@ public class PrivateShots {
         com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
     }
 
+    /** The contact page in the light glass look: the Share circle had a white icon on white. */
+    @Test public void theContactPageGlass() throws Exception { contactPage("ar", 0, "prv-profile-glass-ar"); }
+    @Test public void theContactPageDark() throws Exception { contactPage("ar", 1, "prv-profile-dark-ar"); }
+
+    /** The private list in the light glass look: its back arrow had a white icon on a white circle. */
+    @Test public void theListGlass() throws Exception { listShot("ar", 0, "prv-list-glass-ar"); }
+    @Test public void theListDark() throws Exception { listShot("ar", 1, "prv-list-dark-ar"); }
+
+    /** The gate on the near-black page: its subtitle and footer used to be black on black. */
+    @Test public void theGateDark() throws Exception { gateShot("ar", 1, "prv-gate-dark-ar"); }
+
+    private void listShot(String lang, int theme, String name) throws Exception {
+        boot(lang, true, theme);
+        FakeContacts.LIST = new String[][]{{"أم ركان", "01002846010"}, {"منى", "01001112222"}};
+        FakeContacts.FIRST = null;
+        Robolectric.buildContentProvider(FakeContacts.class).create(android.provider.ContactsContract.AUTHORITY).get();
+        Private.add(RuntimeEnvironment.getApplication(), "01002846010", Private.MODE_HIDDEN);
+        Private.add(RuntimeEnvironment.getApplication(), "01001112222");
+        Private.unlock(RuntimeEnvironment.getApplication());
+        saveAs(name);
+        com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
+    }
+
+    private void gateShot(String lang, int theme, String name) throws Exception {
+        boot(lang, true, theme);
+        Private.lock(RuntimeEnvironment.getApplication());
+        saveAs(name);
+        com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
+    }
+
     /** The contact page, where the label under the green call circle was white on white. */
     @Test public void theContactPage() throws Exception { contactPage("ar"); }
     @Test public void theContactPageEnglish() throws Exception { contactPage("en"); }
 
-    private void contactPage(String lang) throws Exception {
-        boot(lang, true);
+    private void contactPage(String lang) throws Exception { contactPage(lang, 3, "prv-profile-" + lang); }
+
+    private void contactPage(String lang, int theme, String name) throws Exception {
+        boot(lang, true, theme);
         FakeContacts.LIST = new String[][]{{"أم ركان", "01002846010"}};
         FakeContacts.FIRST = null;
         Robolectric.buildContentProvider(FakeContacts.class).create(android.provider.ContactsContract.AUTHORITY).get();
@@ -96,10 +130,10 @@ public class PrivateShots {
         decor.layout(0, 0, w, h);
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         decor.draw(new Canvas(bmp));
-        java.io.FileOutputStream fos = new java.io.FileOutputStream(new java.io.File("/tmp/study/prv-profile-" + lang + ".png"));
+        java.io.FileOutputStream fos = new java.io.FileOutputStream(new java.io.File("/tmp/study/" + name + ".png"));
         bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
         fos.close();
-        System.out.println("SHOT prv-profile-" + lang);
+        System.out.println("SHOT " + name);
         c.close();
         com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
     }
@@ -123,6 +157,59 @@ public class PrivateShots {
         Private.unlock(RuntimeEnvironment.getApplication());
         save("list-" + lang);
         com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
+    }
+
+    /** Three more pages that carry dark inks: they must read on a dark page too. */
+    @Test public void theDarkScreens() throws Exception {
+        boot("ar", false, 1);
+        shoot(StatsActivity.class, "prv-stats-dark-ar");
+        shoot(BlockedActivity.class, "prv-blocked-dark-ar");
+        shoot(KeepInTouchActivity.class, "prv-keep-dark-ar");
+        shoot(MyCardActivity.class, "prv-mycard-dark-ar");
+    }
+
+    @Test public void theMyCardLight() throws Exception {
+        boot("ar", false, 0);
+        shoot(MyCardActivity.class, "prv-mycard-glass-ar");
+    }
+
+    private void shoot(Class<? extends Activity> cls, String name) throws Exception {
+        ActivityController<? extends Activity> c = Robolectric.buildActivity(cls).setup();
+        Activity a = c.get();
+        View decor = a.getWindow().getDecorView();
+        int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;
+        decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, w, h);
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        decor.draw(new Canvas(bmp));
+        File dir = new File("/tmp/study");
+        dir.mkdirs();
+        FileOutputStream fos = new FileOutputStream(new File(dir, name + ".png"));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        fos.close();
+        System.out.println("SHOT " + name);
+        c.close();
+    }
+
+    /** The same shot, written under the name given, with no prefix. */
+    private void saveAs(String name) throws Exception {
+        ActivityController<PrivateActivity> c = Robolectric.buildActivity(PrivateActivity.class).setup();
+        Activity a = c.get();
+        View decor = a.getWindow().getDecorView();
+        int w = a.getResources().getDisplayMetrics().widthPixels, h = a.getResources().getDisplayMetrics().heightPixels;
+        decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, w, h);
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        decor.draw(new Canvas(bmp));
+        File dir = new File("/tmp/study");
+        dir.mkdirs();
+        FileOutputStream fos = new FileOutputStream(new File(dir, name + ".png"));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        fos.close();
+        System.out.println("SHOT " + name);
+        c.close();
     }
 
     private void save(String name) throws Exception {

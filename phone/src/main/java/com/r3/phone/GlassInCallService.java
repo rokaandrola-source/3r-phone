@@ -267,6 +267,7 @@ public class GlassInCallService extends InCallService {
 
     static String label(Context c, Call call) {
         String num = numberOf(call);
+        if (Private.anonymous(c, num)) return com.r3.common.Loc.t("Private Number");
         ContactsCache.C ct = ContactsCache.find(num);
         String name = ct != null ? ct.name : G.name(c, num);
         if (name != null && !name.isEmpty()) return name;
@@ -447,7 +448,9 @@ public class GlassInCallService extends InCallService {
                     new Intent(this, InCallActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             String num = numberOf(call);
-            String name = G.name(this, num);
+            // A private number rings without its name, its picture or its number, like any unknown caller.
+            boolean priv = Private.anonymous(this, num);
+            String name = priv ? com.r3.common.Loc.t("Private Number") : G.name(this, num);
             PendingIntent ans = PendingIntent.getBroadcast(this, 1,
                     new Intent(this, CallActionReceiver.class).setAction(ACTION_ANSWER),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -456,7 +459,7 @@ public class GlassInCallService extends InCallService {
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Notification n = new Notification.Builder(this, "calls")
                     .setSmallIcon(android.R.drawable.sym_action_call)
-                    .setContentTitle(name.isEmpty() ? num : name)
+                    .setContentTitle(name.isEmpty() ? (priv ? com.r3.common.Loc.t("Private Number") : num) : name)
                     .setContentText(com.r3.common.Loc.t("Incoming call"))
                     .setCategory(Notification.CATEGORY_CALL)
                     .setOngoing(true)

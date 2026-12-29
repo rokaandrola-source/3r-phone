@@ -45,10 +45,10 @@ public class BlockedActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(14), dp(12), dp(16), dp(8));
-        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), 0xFFFFFFFF);
+        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), com.r3.common.G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> finish());
         head.addView(back);
-        TextView title = G.tv(this, Loc.t("Blocked numbers"), 20, G.fg(this, 0xFF000000));
+        TextView title = G.tv(this, Loc.t("Blocked numbers"), 20, G.pageInk(this, 0xFFF2F4F8));
         title.setTypeface(Loc.bold());
         title.setGravity(Gravity.CENTER);
         title.setSingleLine(true);
@@ -63,14 +63,14 @@ public class BlockedActivity extends Activity {
         sv.addView(box);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        TextView hint = G.tv(this, Loc.t("A blocked number does not ring. This needs the call-screening switch in Settings."), 12, G.fg(this, 0x99000000));
+        TextView hint = G.tv(this, Loc.t("A blocked number does not ring. This needs the call-screening switch in Settings."), 12, G.pageInk(this, 0x99F2F4F8));
         hint.setPadding(dp(4), dp(4), dp(4), dp(12));
         box.addView(hint);
 
         // add one by hand: a label over the field so the card always says what it wants,
         // then the field and the button on one line.
         LinearLayout add = T.group(this);
-        TextView lbl = G.tv(this, Loc.t("Number to block"), 12, G.fg(this, 0x8A000000));
+        TextView lbl = G.tv(this, Loc.t("Number to block"), 12, G.pageInk(this, 0x8AF2F4F8));
         lbl.setPadding(dp(16), dp(12), dp(16), dp(2));
         add.addView(lbl);
         LinearLayout line = new LinearLayout(this);
@@ -83,8 +83,8 @@ public class BlockedActivity extends Activity {
         field.setSingleLine(true);
         field.setPadding(dp(14), dp(12), dp(14), dp(12));
         field.setTextSize(15);
-        field.setTextColor(0xFF1C1C1E);
-        field.setHintTextColor(0x8A1C1C1E);
+        field.setTextColor(G.pageInk(this, 0xFFF2F4F8));
+        field.setHintTextColor(G.pageInk(this, 0x8AF2F4F8));
         field.setBackground(G.round(this, 14, 0x0F000000));
         line.addView(field, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView btn = G.tv(this, Loc.t("Block"), 14, 0xFFFFFFFF);
@@ -118,7 +118,7 @@ public class BlockedActivity extends Activity {
         list.removeAllViews();
         List<String> all = Blocked.all(this);
         if (all.isEmpty()) {
-            TextView none = G.tv(this, Loc.t("No blocked numbers yet"), 14, G.fg(this, 0x99000000));
+            TextView none = G.tv(this, Loc.t("No blocked numbers yet"), 14, G.pageInk(this, 0x99F2F4F8));
             none.setPadding(dp(4), dp(16), dp(4), dp(16));
             list.addView(none);
             return;
@@ -128,7 +128,7 @@ public class BlockedActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(14), dp(12), dp(10), dp(12));
-            TextView num = G.tv(this, n, 15, G.fg(this, 0xFF000000));
+            TextView num = G.tv(this, n, 15, G.pageInk(this, 0xFFF2F4F8));
             row.addView(num, new LinearLayout.LayoutParams(0, -2, 1f));
             TextView un = G.tv(this, Loc.t("Unblock"), 13, T.accent(this));
             un.setTypeface(Loc.bold());

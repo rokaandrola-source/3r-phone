@@ -88,7 +88,7 @@ public class ContactEditActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(14), dp(12), dp(16), dp(6));
-        View back = T.badge(this, R.drawable.ic_close, 44, 22, T.card(this, 22), 0xFFFFFFFF);
+        View back = T.badge(this, R.drawable.ic_close, 44, 22, T.card(this, 22), com.r3.common.G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> finish());
         head.addView(back);
         TextView t = G.tv(this, contactId > 0 ? com.r3.common.Loc.t("Edit contact") : com.r3.common.Loc.t("New contact"), 22, 0xFFFFFFFF);
@@ -187,7 +187,7 @@ public class ContactEditActivity extends Activity {
     private EditText field(String hint, int flags) {
         EditText e = com.r3.common.Loc.edit(this);
         e.setHint(hint);
-        e.setHintTextColor(0x99FFFFFF);
+        e.setHintTextColor(com.r3.common.G.pageInk(this, 0x99FFFFFF));
         e.setTextColor(com.r3.common.G.fg(this, 0xFFFFFFFF));
         e.setTextSize(16);
         e.setInputType(InputType.TYPE_CLASS_TEXT | flags);

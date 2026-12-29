@@ -72,13 +72,17 @@ public class PrivateActivity extends Activity {
 
         col.addView(space(0.9f));
 
+        // The gate is drawn on both the light page and the near-black one: a fill or a line that is
+        // faint black reads on one and disappears on the other, so each follows the page.
+        final boolean lightPage = G.inkPage(this);
+        final int fill = lightPage ? 0x14000000 : 0x1FFFFFFF;
         FrameLayout disc = new FrameLayout(this);
-        disc.setBackground(G.round(this, 38, 0x14000000));
+        disc.setBackground(G.round(this, 38, fill));
         disc.addView(T.icon(this, R.drawable.ic_shield, 34, T.accent(this)),
                 new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         col.addView(disc, new LinearLayout.LayoutParams(dp(76), dp(76)));
 
-        TextView title = G.tv(this, Loc.t("Private"), 24, G.fg(this, 0xFF000000));
+        TextView title = G.tv(this, Loc.t("Private"), 24, G.fg(this, 0xFFFFFFFF));
         title.setTypeface(Loc.bold());
         title.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
@@ -87,7 +91,7 @@ public class PrivateActivity extends Activity {
 
         TextView sub = G.tv(this, first
                 ? Loc.t("Choose 4 to 6 digits. You will type them to open the list.")
-                : Loc.t("A locked list. Enter the password to open it."), 13, G.fg(this, 0x99000000));
+                : Loc.t("A locked list. Enter the password to open it."), 13, G.fg(this, 0xB3FFFFFF));
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(dp(24), dp(6), dp(24), 0);
         col.addView(sub);
@@ -98,7 +102,7 @@ public class PrivateActivity extends Activity {
         field.setSingleLine(true);
         field.setGravity(Gravity.CENTER);
         field.setTextSize(20);
-        field.setBackground(G.round(this, 16, 0x14000000));
+        field.setBackground(G.round(this, 16, fill));
         field.setPadding(dp(18), 0, dp(18), 0);
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, dp(58));
         fp.topMargin = dp(26);
@@ -117,7 +121,7 @@ public class PrivateActivity extends Activity {
         op.rightMargin = dp(22);
         col.addView(open, op);
 
-        final TextView note = G.tv(this, Loc.t("Locks itself after two minutes without use"), 11, G.fg(this, 0x80000000));
+        final TextView note = G.tv(this, Loc.t("Locks itself after two minutes without use"), 11, G.fg(this, 0x99FFFFFF));
         note.setGravity(Gravity.CENTER);
         note.setPadding(dp(24), dp(12), dp(24), 0);
         col.addView(note);
@@ -165,10 +169,10 @@ public class PrivateActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(14), dp(12), dp(16), dp(8));
-        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), 0xFFFFFFFF);
+        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), com.r3.common.G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> { Private.lock(this); finish(); });
         head.addView(back);
-        TextView title = G.tv(this, Loc.t("Private contacts"), 20, G.fg(this, 0xFF000000));
+        TextView title = G.tv(this, Loc.t("Private contacts"), 20, G.pageInk(this, 0xFFF2F4F8));
         title.setTypeface(Loc.bold());
         title.setGravity(Gravity.CENTER);
         title.setSingleLine(true);
@@ -185,7 +189,7 @@ public class PrivateActivity extends Activity {
 
         TextView hint = G.tv(this,
                 Loc.t("These numbers show in the log with no name and no number."),
-                12, G.fg(this, 0x99000000));
+                12, G.pageInk(this, 0x99F2F4F8));
         hint.setPadding(dp(4), dp(4), dp(4), dp(12));
         box.addView(hint);
 
@@ -209,7 +213,7 @@ public class PrivateActivity extends Activity {
         list.removeAllViews();
         List<String> all = Private.all(this);
         if (all.isEmpty()) {
-            TextView none = G.tv(this, Loc.t("No private numbers yet"), 14, G.fg(this, 0x99000000));
+            TextView none = G.tv(this, Loc.t("No private numbers yet"), 14, G.pageInk(this, 0x99F2F4F8));
             none.setPadding(dp(4), dp(16), dp(4), dp(16));
             list.addView(none);
             addRow();
@@ -231,7 +235,7 @@ public class PrivateActivity extends Activity {
             LinearLayout names = new LinearLayout(this);
             names.setOrientation(LinearLayout.VERTICAL);
             names.setGravity(Gravity.START);
-            TextView who = G.tv(this, name.isEmpty() ? n : name, 16, G.fg(this, 0xFF000000));
+            TextView who = G.tv(this, name.isEmpty() ? n : name, 16, G.pageInk(this, 0xFFF2F4F8));
             who.setTypeface(Loc.bold());
             who.setSingleLine(true);
             who.setGravity(Gravity.START);

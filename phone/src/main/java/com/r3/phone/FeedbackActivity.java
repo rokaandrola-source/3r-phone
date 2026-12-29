@@ -285,7 +285,7 @@ public class FeedbackActivity extends Activity {
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        View back = T.badge(this, R.drawable.ic_back, 44, 20, T.card(this, 22), 0xFFFFFFFF);
+        View back = T.badge(this, R.drawable.ic_back, 44, 20, T.card(this, 22), com.r3.common.G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> finish());
         head.addView(back);
         TextView title = G.tv(this, Loc.t("Suggestion or complaint"), 20, 0xFFFFFFFF);

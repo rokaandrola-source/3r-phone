@@ -41,10 +41,10 @@ public class StatsActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(14), dp(12), dp(16), dp(8));
-        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), 0xFFFFFFFF);
+        View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), com.r3.common.G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> finish());
         head.addView(back);
-        TextView title = G.tv(this, Loc.t("Call statistics"), 20, G.fg(this, 0xFF000000));
+        TextView title = G.tv(this, Loc.t("Call statistics"), 20, G.pageInk(this, 0xFFF2F4F8));
         title.setTypeface(Loc.bold());
         title.setGravity(Gravity.CENTER);
         title.setSingleLine(true);
@@ -67,10 +67,10 @@ public class StatsActivity extends Activity {
         LinearLayout pad = new LinearLayout(this);
         pad.setOrientation(LinearLayout.VERTICAL);
         pad.setPadding(dp(18), dp(16), dp(18), dp(16));
-        TextView big = G.tv(this, Stats.length(weekSeconds), 30, G.fg(this, 0xFF000000));
+        TextView big = G.tv(this, Stats.length(weekSeconds), 30, G.pageInk(this, 0xFFF2F4F8));
         big.setTypeface(Loc.bold());
         pad.addView(big);
-        TextView sub = G.tv(this, Loc.t("Talk time in the last seven days"), 13, G.fg(this, 0x99000000));
+        TextView sub = G.tv(this, Loc.t("Talk time in the last seven days"), 13, G.pageInk(this, 0x99F2F4F8));
         pad.addView(sub);
         hero.addView(pad);
         box.addView(hero);
@@ -84,7 +84,7 @@ public class StatsActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(14), dp(10), dp(14), dp(10));
-            TextView day = G.tv(this, name.format(new Date(d.start)), 14, G.fg(this, 0xFF000000));
+            TextView day = G.tv(this, name.format(new Date(d.start)), 14, G.pageInk(this, 0xFFF2F4F8));
             row.addView(day, new LinearLayout.LayoutParams(dp(74), -2));
             LinearLayout barBox = new LinearLayout(this);
             barBox.setGravity(Gravity.CENTER_VERTICAL);
@@ -100,7 +100,7 @@ public class StatsActivity extends Activity {
             bl.leftMargin = dp(6);
             bl.rightMargin = dp(6);
             row.addView(barBox, bl);
-            TextView len = G.tv(this, d.seconds == 0 ? Loc.t("No calls") : Stats.length(d.seconds), 12, G.fg(this, 0x99000000));
+            TextView len = G.tv(this, d.seconds == 0 ? Loc.t("No calls") : Stats.length(d.seconds), 12, G.pageInk(this, 0x99F2F4F8));
             len.setPadding(dp(12), 0, 0, 0);
             row.addView(len);
             T.add(this, days, row);
@@ -111,7 +111,7 @@ public class StatsActivity extends Activity {
         LinearLayout people = T.group(this);
         List<Stats.Person> top = Stats.top(this, 10);
         if (top.isEmpty()) {
-            TextView none = G.tv(this, Loc.t("No calls yet"), 14, G.fg(this, 0x99000000));
+            TextView none = G.tv(this, Loc.t("No calls yet"), 14, G.pageInk(this, 0x99F2F4F8));
             none.setPadding(dp(16), dp(14), dp(16), dp(14));
             people.addView(none);
         }
@@ -120,9 +120,9 @@ public class StatsActivity extends Activity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(14), dp(10), dp(14), dp(10));
             String label = p.name == null || p.name.trim().isEmpty() ? p.number : p.name;
-            TextView nm = G.tv(this, label, 15, G.fg(this, 0xFF000000));
+            TextView nm = G.tv(this, label, 15, G.pageInk(this, 0xFFF2F4F8));
             row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
-            TextView meta = G.tv(this, p.calls + " " + Loc.t("calls") + "  ·  " + Stats.length(p.seconds), 12, G.fg(this, 0x99000000));
+            TextView meta = G.tv(this, p.calls + " " + Loc.t("calls") + "  ·  " + Stats.length(p.seconds), 12, G.pageInk(this, 0x99F2F4F8));
             row.addView(meta);
             T.add(this, people, row);
         }
@@ -130,7 +130,7 @@ public class StatsActivity extends Activity {
     }
 
     private TextView sec(String text) {
-        TextView v = G.tv(this, text, 12, G.fg(this, 0x99000000));
+        TextView v = G.tv(this, text, 12, G.pageInk(this, 0x99F2F4F8));
         v.setPadding(dp(8), dp(18), 0, dp(6));
         return v;
     }

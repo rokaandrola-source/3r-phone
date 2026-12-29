@@ -192,6 +192,16 @@ final class Private {
         return MODE_HIDDEN.equals(mode(c, number));
     }
 
+    /**
+     * True when this number must not be identified anywhere right now - the call screen, the
+     * notification, the pop-up, the note sheet - because it is on the list and the list is locked.
+     * Both modes count: the log already calls one of them Private Number and leaves the other out.
+     */
+    static boolean anonymous(Context c, String number) {
+        if (!hasPin(c) || unlocked(c)) return false;
+        return is(c, number);
+    }
+
     /** True when the row must be shown as «Private Number» right now. */
     static boolean masked(Context c, String number) {
         if (!hasPin(c) || unlocked(c)) return false;

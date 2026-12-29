@@ -67,7 +67,9 @@ public final class MissedCalls extends BroadcastReceiver {
             ch.setShowBadge(true);
             nm.createNotificationChannel(ch);
 
-            String name = G.name(c, number);
+            // A private number never names itself, not even in the missed-call notice.
+            boolean priv = Private.anonymous(c, number);
+            String name = priv ? com.r3.common.Loc.t("Private Number") : G.name(c, number);
             PendingIntent open = PendingIntent.getActivity(c, 4,
                     new Intent(c, DialerActivity.class).setData(Uri.fromParts("tel", number, null))
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
@@ -82,8 +84,8 @@ public final class MissedCalls extends BroadcastReceiver {
             Notification n = new Notification.Builder(c, "calls")
                     .setSmallIcon(android.R.drawable.sym_action_call)
                     .setColor(0xFFFF453A)
-                    .setContentTitle(name == null || name.isEmpty() ? number : name)
-                    .setContentText(com.r3.common.Loc.t("Missed call") + "  \u2022  " + number)
+                    .setContentTitle(name == null || name.isEmpty() ? (priv ? com.r3.common.Loc.t("Private Number") : number) : name)
+                    .setContentText(com.r3.common.Loc.t("Missed call") + (priv ? "" : "  \u2022  " + number))
                     .setCategory(Notification.CATEGORY_MISSED_CALL)
                     .setAutoCancel(true)
                     .setOnlyAlertOnce(true)

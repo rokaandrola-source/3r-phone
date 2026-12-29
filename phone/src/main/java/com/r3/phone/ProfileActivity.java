@@ -244,13 +244,13 @@ public class ProfileActivity extends Activity {
         boolean fav = known && in.starred;
         acts.addView(action(R.drawable.ic_call, com.r3.common.Loc.t("Call"), G.green(this, 28), true, () -> Dial.call(this, in.number)));
         acts.addView(action(R.drawable.ic_sms, com.r3.common.Loc.t("Message"), T.accentBg(this, 28), () -> Dial.sms(this, in.number)));
-        acts.addView(action(R.drawable.ic_share, com.r3.common.Loc.t("Share"), T.card(this, 28), () -> {
+        acts.addView(action(R.drawable.ic_share, com.r3.common.Loc.t("Share"), T.card(this, 28), onCard(), () -> {
             Intent i = new Intent(Intent.ACTION_SEND).setType(com.r3.common.Loc.t("text/plain"))
                     .putExtra(Intent.EXTRA_TEXT, (in.name.isEmpty() ? "" : in.name + com.r3.common.Loc.t("\n")) + in.number);
             startActivity(Intent.createChooser(i, com.r3.common.Loc.t("Share contact")));
         }));
         if (known) acts.addView(action(fav ? R.drawable.ic_star : R.drawable.ic_star_border, fav ? com.r3.common.Loc.t("Favorite") : com.r3.common.Loc.t("Favorite"),
-                fav ? G.round(this, 28, 0xFFFFA000) : T.card(this, 28), () -> {
+                fav ? G.round(this, 28, 0xFFFFA000) : T.card(this, 28), fav ? 0xFFFFFFFF : onCard(), () -> {
                     toggleFav();
                     build();
                 }));
@@ -369,11 +369,28 @@ public class ProfileActivity extends Activity {
 
     private View action(int icon, String label, android.graphics.drawable.Drawable bg, Runnable r) { return action(icon, label, bg, false, r); }
 
+    /** A circle button: white on a coloured circle, page ink on a plain white one - never white on white. */
+    private int onCard() { return G.pageInk(this, 0xFFFFFFFF); }
+
+    private View action(int icon, String label, android.graphics.drawable.Drawable bg, int tint, Runnable r) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.addView(T.badge(this, icon, 56, 26, bg, tint));
+        TextView l = G.tv(this, label, 12, G.pageInk(this, 0xFFFFFFFF));
+        l.setGravity(Gravity.CENTER);
+        l.setPadding(0, dp(6), 0, 0);
+        c.addView(l, new LinearLayout.LayoutParams(-1, -2));
+        c.setOnClickListener(v -> r.run());
+        c.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        return c;
+    }
+
     private View action(int icon, String label, android.graphics.drawable.Drawable bg, boolean onAccent, Runnable r) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        c.addView(onAccent ? T.onAccent(T.badge(this, icon, 56, 26, bg, 0xFFFFFFFF)) : T.badge(this, icon, 56, 26, bg, 0xFFFFFFFF));
+        c.addView(onAccent ? T.onAccent(T.badge(this, icon, 56, 26, bg, 0xFFFFFFFF)) : T.badge(this, icon, 56, 26, bg, onCard()));
         // The label sits on the page, not on the circle, so it follows the page's ink: white type
         // under the green call circle was invisible on the light page.
         TextView l = G.tv(this, label, 12, G.pageInk(this, 0xFFFFFFFF));
