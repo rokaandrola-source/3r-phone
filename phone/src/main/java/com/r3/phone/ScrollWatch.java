@@ -11,37 +11,37 @@ import android.widget.ListView;
 import java.util.Map;
 
 /**
- * Temporary, per-frame trace for the recents-list jump. The previous trace recorded what happened
- * around the stall; this one records what happens inside it:
+ * Temporary trace for the recents-list jump. The older trace recorded what happened around a stop;
+ * this one records what happens inside it, without costing a frame itself:
  *
  * <ul>
- *   <li>STALL + STACK - a watchdog thread notices the UI thread has stopped answering its 50 ms
- *       heartbeat for a quarter of a second and prints the main thread's own stack, so the line
- *       that held it is named instead of guessed.</li>
- *   <li>FRAME - every frame the choreographer skips for more than 80 ms, so a freeze shows up even
- *       when the finger is still and no touch event arrives.</li>
- *   <li>TOUCH - per event: how late it was handled ("late"), the list's real offset ("off"), the
- *       first visible row and its top, and whether the list itself consumed the event
- *       ("used") - a finger that keeps moving while "off" does not is a blocked thread, not a
- *       list that ignores the gesture.</li>
- *   <li>FLING - the offset when a fling starts, sampled every 120 ms, and the distance it covered
- *       when it ends: a single run-away fling and a stall look the same on video, and this tells
- *       them apart.</li>
+ *   <li>STALL + STACK - a single watchdog thread notices the UI thread has stopped answering its
+ *       heartbeat and prints the main thread's own stack, so the line that held it is named
+ *       instead of guessed. One report per stall, then it stays quiet.</li>
+ *   <li>FRAME - frames the choreographer skips while a gesture is in flight. The callback only
+ *       exists while a finger is down or a fling is running, so the app is never kept awake by
+ *       this trace.</li>
+ *   <li>TOUCH - per event: how late it was handled and where the list sits. The event is left to
+ *       the list exactly as before: nothing here consumes or replays a gesture.</li>
+ *   <li>FLING - where a fling starts, a sample every 120 ms, and how many rows it covered.</li>
  *   <li>DATA - every rebuild of the list with the four call sites that asked for it.</li>
  * </ul>
+ *
+ * <p>Everything is written through {@link ScrollLog}, which queues the line and writes it on a
+ * background thread: no line in here touches the disk on the UI thread.</p>
  */
 final class ScrollWatch {
 
-    private static final long STALL_MS = 250;
+    private static final long STALL_MS = 400;
 
     private static volatile long beat;
-    private static long lastFrame, flingStart, lastSample;
-    private static boolean flinging, started;
+    private static long lastFrame, flingStart, lastSample, frameUntil;
+    private static boolean flinging, started, frameOn;
     private static Context app;
 
     private ScrollWatch() {}
 
-    /** Once per process: heartbeat, frame watch and the stall watchdog. */
+    /** Once per process: heartbeat, gesture-gated frame watch and the stall watchdog. */
     static void start(Context c) {
         if (started) return;
         started = true;
@@ -52,18 +52,7 @@ final class ScrollWatch {
         h.post(new Runnable() {
             @Override public void run() {
                 beat = SystemClock.uptimeMillis();
-                h.postDelayed(this, 50);
-            }
-        });
-
-        Choreographer.getInstance().postFrameCallback(new Choreographer.FrameCallback() {
-            @Override public void doFrame(long ns) {
-                long ms = ns / 1000000L;
-                if (lastFrame != 0 && ms - lastFrame > 80) {
-                    ScrollLog.w(app, "FRAME", "gap=" + (ms - lastFrame) + "ms");
-                }
-                lastFrame = ms;
-                Choreographer.getInstance().postFrameCallback(this);
+                h.postDelayed(this, 100);
             }
         });
 
@@ -71,11 +60,11 @@ final class ScrollWatch {
             @Override public void run() {
                 long quietUntil = 0;
                 while (true) {
-                    try { Thread.sleep(80); } catch (InterruptedException e) { return; }
+                    try { Thread.sleep(150); } catch (InterruptedException e) { return; }
                     long now = SystemClock.uptimeMillis();
                     long gap = now - beat;
                     if (gap <= STALL_MS || now < quietUntil) continue;
-                    quietUntil = now + 2000;   // one report per stall
+                    quietUntil = now + 3000;   // one report per stall, then silence
                     ScrollLog.w(app, "STALL", "ui thread silent " + gap + "ms");
                     Map<Thread, StackTraceElement[]> all = Thread.getAllStackTraces();
                     StackTraceElement[] st = all.get(Looper.getMainLooper().getThread());
@@ -99,27 +88,26 @@ final class ScrollWatch {
         t.start();
     }
 
-    /**
-     * What the list itself sees. A MOVE is handed to the list here so its answer is on record; the
-     * other actions are left to the normal path untouched, so the gesture behaves exactly as it did.
-     */
-    static void touch(final ListView list, final Context c) {
-        list.setOnTouchListener((v, e) -> {
-            int a = e.getActionMasked();
-            long late = SystemClock.uptimeMillis() - e.getEventTime();
-            boolean used = false;
-            if (a == MotionEvent.ACTION_MOVE) used = v.onTouchEvent(e);
-            ScrollLog.w(c, "TOUCH", "a=" + a + " late=" + late + "ms pos=" + pos(list)
-                    + (a == MotionEvent.ACTION_MOVE ? " used=" + used : ""));
-            return a == MotionEvent.ACTION_MOVE && used;
-        });
-    }
-
     /** The list's place on the page: which row is first, and where its top edge sits. */
     static String pos(ListView l) {
         int first = l.getFirstVisiblePosition();
         android.view.View c0 = l.getChildAt(0);
         return first + "@" + (c0 == null ? 0 : c0.getTop());
+    }
+
+    /**
+     * What the list itself sees. The gesture is never taken, replayed or consumed here: the event
+     * goes to the list exactly as it always did, and this only records what it looked like.
+     */
+    static void touch(final ListView list, final Context c) {
+        list.setOnTouchListener((v, e) -> {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) frameWatch(true);
+            ScrollLog.w(c, "TOUCH", "a=" + a + " late=" + (SystemClock.uptimeMillis() - e.getEventTime())
+                    + "ms pos=" + pos(list));
+            if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) frameWatch(false);
+            return false;
+        });
     }
 
     /** Fling bookkeeping: when it starts, where it is going, and how far it went. */
@@ -128,11 +116,13 @@ final class ScrollWatch {
             flinging = true;
             flingStart = l.getFirstVisiblePosition();
             lastSample = SystemClock.uptimeMillis();
+            frameWatch(true);
             ScrollLog.w(c, "FLING", "start pos=" + pos(l));
         } else if (flinging) {
             flinging = false;
             ScrollLog.w(c, "FLING", "end pos=" + pos(l) + " rows=" + (l.getFirstVisiblePosition() - flingStart));
         }
+        if (state == 0) frameWatch(false);
     }
 
     static void tick(Context c, ListView l) {
@@ -156,4 +146,32 @@ final class ScrollWatch {
         }
         ScrollLog.w(c, "DATA", b.toString());
     }
+
+    /**
+     * The frame callback exists only while something is actually moving. Once the gesture has
+     * ended it stops for good, so this trace never keeps the app asking for frames.
+     */
+    private static void frameWatch(boolean on) {
+        if (on) {
+            frameUntil = SystemClock.uptimeMillis() + 4000;   // a fling can outlast the finger
+            if (frameOn) return;
+            frameOn = true;
+            lastFrame = 0;
+            Choreographer.getInstance().postFrameCallback(FRAME);
+        } else {
+            frameUntil = Math.min(frameUntil, SystemClock.uptimeMillis() + 600);
+        }
+    }
+
+    private static final Choreographer.FrameCallback FRAME = new Choreographer.FrameCallback() {
+        @Override public void doFrame(long ns) {
+            long ms = ns / 1000000L;
+            if (lastFrame != 0 && ms - lastFrame > 80) {
+                ScrollLog.w(app, "FRAME", "gap=" + (ms - lastFrame) + "ms");
+            }
+            lastFrame = ms;
+            if (!flinging && SystemClock.uptimeMillis() > frameUntil) { frameOn = false; return; }
+            Choreographer.getInstance().postFrameCallback(this);
+        }
+    };
 }

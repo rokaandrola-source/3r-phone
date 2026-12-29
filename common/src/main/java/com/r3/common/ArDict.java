@@ -1137,5 +1137,7 @@ final class ArDict {
         m.put("This build records what the calls list does while you drag it, so a stop in the scroll can be found and fixed.", "هذا الإصدار يسجّل ما تفعله قائمة المكالمات أثناء السحب، حتى نجد توقف التمرير ونصلحه.");
         m.put("The calls list no longer rebuilds itself under your finger: a refresh that arrives while you scroll waits for the list to settle.", "قائمة المكالمات لم تعد تُبنى من جديد تحت إصبعك: التحديث الذي يصل أثناء التمرير ينتظر حتى تستقر القائمة.");
         m.put("This build also keeps a frame-by-frame record of the list, so if a stop is still there it says which line caused it.", "هذا الإصدار يحتفظ أيضًا بسجل لكل إطار من القائمة، فإذا بقي أي توقف يقول أي سطر سببه.");
+        m.put("The calls list scrolls the way it did before: the refresh no longer waits and no longer rebuilds behind your finger.", "قائمة المكالمات رجعت تتمرجح زي الأول: التحديث لم يعد ينتظر ولم يعد يُبنى من جديد تحت إصبعك.");
+        m.put("This build keeps a lighter record of the list, so a stop in the scroll can still be found without the record itself slowing it down.", "هذا الإصدار يحتفظ بسجل أخف للقائمة، حتى يظل توقف التمرير قابلًا للاكتشاف دون أن يُبطئه السجل نفسه.");
     }
 }

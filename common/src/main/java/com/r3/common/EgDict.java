@@ -1137,5 +1137,7 @@ final class EgDict {
         m.put("This build records what the calls list does while you drag it, so a stop in the scroll can be found and fixed.", "الإصدار ده بيسجّل اللي بيحصل في ليستة المكالمات وأنت بتسحب، عشان نلاقي وقفة السكرول ونصلحها.");
         m.put("The calls list no longer rebuilds itself under your finger: a refresh that arrives while you scroll waits for the list to settle.", "ليستة المكالمات مابقتش تتبني من جديد تحت صباعك: التحديث اللي بيوصل وأنت بتسحب بيستنى لحد ما الليستة تهدى.");
         m.put("This build also keeps a frame-by-frame record of the list, so if a stop is still there it says which line caused it.", "الإصدار ده كمان بيسجّل كل إطار في الليستة، فلو لسه فيه وقفة بيقول إيه السطر اللي عملها.");
+        m.put("The calls list scrolls the way it did before: the refresh no longer waits and no longer rebuilds behind your finger.", "ليستة المكالمات رجعت تتسحب زي الأول: التحديث مابقاش يستنى ومابقاش يتبني من جديد تحت صباعك.");
+        m.put("This build keeps a lighter record of the list, so a stop in the scroll can still be found without the record itself slowing it down.", "الإصدار ده بيسجّل الليستة بسجل أخف، عشان لو لسه فيه وقفة نلاقيها من غير ما السجل نفسه يبطّأها.");
     }
 }

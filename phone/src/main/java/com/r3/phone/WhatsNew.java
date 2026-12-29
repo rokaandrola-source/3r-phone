@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 49) {
+            return new String[]{
+                    Loc.t("The calls list scrolls the way it did before: the refresh no longer waits and no longer rebuilds behind your finger."),
+                    Loc.t("This build keeps a lighter record of the list, so a stop in the scroll can still be found without the record itself slowing it down.")};
+        }
         if (code == 48) {
             return new String[]{
                     Loc.t("The calls list no longer rebuilds itself under your finger: a refresh that arrives while you scroll waits for the list to settle."),

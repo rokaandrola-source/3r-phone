@@ -354,14 +354,20 @@ public class CallScreenActivity extends Activity {
         return r;
     }
 
+    /**
+     * The grip is the only thing that says a row can be dragged, so it has to be seen: three solid
+     * lines in the page's own ink, not hairlines that vanish on the card.
+     */
     private LinearLayout grip() {
         LinearLayout g = new LinearLayout(this);
         g.setOrientation(LinearLayout.VERTICAL);
-        g.setPadding(0, 0, dp(12), 0);
+        g.setGravity(Gravity.CENTER_VERTICAL);
+        g.setPadding(dp(2), 0, dp(14), 0);
+        int ink = G.pageInk(this, 0xCCFFFFFF);   // dark grip on a light page, light grip on a dark one
         for (int i = 0; i < 3; i++) {
             View line = new View(this);
-            line.setBackground(G.round(this, 1, G.calm(this) ? 0xFFC9C9C3 : 0x66FFFFFF));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(16), dp(2));
+            line.setBackground(G.round(this, 1.5f, ink));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(18), dp(2.5f));
             lp.topMargin = i == 0 ? 0 : dp(3);
             g.addView(line, lp);
         }
@@ -404,18 +410,16 @@ public class CallScreenActivity extends Activity {
     interface Bool { void on(boolean on); }
 
     /** The switch: the knob travels to the other side, so on and off cannot be confused. */
+    /**
+     * The switch on this page is the app's own switch, not a copy of it: the same track, the same
+     * knob and the same colours as every other settings page, so an off row reads as off here too
+     * and the knob always sits inside the pill at any display size.
+     */
     private View pill(boolean on, Bool cb) {
-        FrameLayout f = new FrameLayout(this);
-        f.setBackground(G.round(this, 14, on ? T.accent(this) : (G.calm(this) ? 0xFFD9D9D3 : 0x66FFFFFF)));
-        View knob = new View(this);
-        knob.setBackground(G.round(this, 12, 0xFFFFFFFF));
-        FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(dp(20), dp(20));
-        kp.gravity = (on ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
-        kp.setMargins(dp(2), 0, dp(2), 0);
-        f.addView(knob, kp);
-        f.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(24)));
-        f.setOnClickListener(v -> cb.on(!on));
-        return f;
+        T.Toggle sw = new T.Toggle(this);
+        sw.setChecked(on);
+        sw.setOnChange(v -> cb.on(v == 1));
+        return sw;
     }
 
     // ---- save, reset, back ----
