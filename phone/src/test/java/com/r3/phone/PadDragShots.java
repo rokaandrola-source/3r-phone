@@ -84,6 +84,24 @@ public class PadDragShots {
         ev.recycle();
     }
 
+    @Test public void beforeAndAfterALongPull() throws Exception {
+        boot();
+        ActivityController<DialerActivity> c = Robolectric.buildActivity(DialerActivity.class).setup();
+        Activity a = c.get();
+        for (int k = 0; k < 6; k++) { Thread.sleep(200); org.robolectric.shadows.ShadowLooper.idleMainLooper(); lay(a); }
+        save(a, "pull-before");
+        // one long pull: the sheet leaves, the list must stay exactly where it was
+        float x = 400, fromY = 900;
+        long down = 1000, when = 1000;
+        send(a, android.view.MotionEvent.ACTION_DOWN, x, fromY, down, when);
+        for (int i = 1; i <= 30; i++) { when += 16; send(a, android.view.MotionEvent.ACTION_MOVE, x, fromY - 40 * i, down, when); lay(a); }
+        send(a, android.view.MotionEvent.ACTION_UP, x, fromY - 1200, down, when + 16);
+        lay(a);
+        for (int k = 0; k < 8; k++) { Thread.sleep(80); org.robolectric.shadows.ShadowLooper.idleMainLooper(); lay(a); }
+        save(a, "pull-after");
+        c.close();
+    }
+
     @Test public void theDrag() throws Exception {
         boot();
         ActivityController<DialerActivity> c = Robolectric.buildActivity(DialerActivity.class).setup();

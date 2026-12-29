@@ -766,7 +766,6 @@ public class DialerActivity extends Activity {
         float p = padAway ? 1f : Math.min(1f, padPulled / span);
         if (p >= 1f) padAway = true;
         pageKeys.setTranslationY(travel * p);
-        if (recHeaderBox != null) recHeaderBox.setTranslationY(-recHeaderBox.getHeight() * (1f - p));
     }
 
     /** How far the sheet has to go to be out of the page: the part of it that is on screen. */
@@ -880,8 +879,6 @@ public class DialerActivity extends Activity {
         pageKeys.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
         boolean behindSheet = glassPage && tab == 0;
         if (pageRecents != null) pageRecents.setVisibility(tab == 1 || behindSheet ? View.VISIBLE : View.GONE);
-        // The header is never taken out of the page: in glass it slides in from the top edge with the
-        // pad's own motion, so the list is never resized and never jumps under the finger.
         if (recHeaderBox != null) recHeaderBox.setVisibility(View.VISIBLE);
         if (blurScrim != null) blurScrim.setVisibility(behindSheet ? View.VISIBLE : View.GONE);
         if (behindSheet) {
@@ -892,7 +889,6 @@ public class DialerActivity extends Activity {
             padAway = false;
             if (recentsList != null) recentsList.setSelectionFromTop(0, 0);
             if (pageKeys != null) pageKeys.setTranslationY(0);
-            if (recHeaderBox != null) recHeaderBox.setTranslationY(-recHeaderBox.getHeight());
         }
         if (pageContacts != null) pageContacts.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
         for (int k = 0; k < 3; k++) {
@@ -1564,18 +1560,9 @@ public class DialerActivity extends Activity {
         recEmpty.setGravity(Gravity.CENTER);
         f.addView(recEmpty, new FrameLayout.LayoutParams(-1, -1));
 
-        if (T.mode(this) == 0) {
-            // Glass: the header floats over the rows instead of sitting above them in the flow, so
-            // the list keeps one size whether the pad is over it or gone. It is a solid band that
-            // slides in from the top edge with the pad's motion (placePad).
-            FrameLayout glass = new FrameLayout(this);
-            glass.addView(f, new FrameLayout.LayoutParams(-1, -1));
-            glass.addView(recHeader, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
-            recHeader.setBackgroundColor(T.opaquePage(this));
-            recHeader.setTranslationY(-10000);
-            refreshChips();
-            return glass;
-        }
+        // The header keeps its own place in the page in every look: it is never taken away and it
+        // never floats over the rows, so the list is always exactly the same size and starts at the
+        // same place - the pad moves, nothing else does.
         LinearLayout lin = new LinearLayout(this);
         lin.setOrientation(LinearLayout.VERTICAL);
         lin.addView(recHeader, new LinearLayout.LayoutParams(-1, -2));

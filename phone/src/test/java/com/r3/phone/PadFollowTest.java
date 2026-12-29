@@ -207,20 +207,16 @@ public class PadFollowTest {
         assertEquals("asking for the keypad puts the sheet back up", 0f, padY(), 1f);
     }
 
-    @Test public void theHeaderRidesTheSameMotion() throws Exception {
+    @Test public void theHeaderKeepsItsPlace() throws Exception {
         int headH = header.getHeight();
         assertTrue("the header has a height", headH > 100);
-        assertEquals("pad up: the header is off the top edge", -headH, header.getTranslationY(), 1f);
+        int listTop = list.getTop();
 
-        dragHeld(700, span() / 2, 8);
-        assertTrue("half way: the header is on its way in",
-                header.getTranslationY() > -headH && header.getTranslationY() < 0);
-        send(android.view.MotionEvent.ACTION_UP, 400, 700 - span() / 2, 7000, 7100);
-        lay();
-        for (int k = 0; k < 6; k++) { Thread.sleep(60); org.robolectric.shadows.ShadowLooper.idleMainLooper(); lay(); }
-
-        drag(700, padHeight(), 20);
-        assertEquals("pad gone: the header sits where it belongs", 0f, header.getTranslationY(), 1f);
+        drag(900, padHeight() + 300, 30);
+        assertEquals("the sheet is gone", padHeight(), padY(), 1f);
+        assertEquals("the header never moves", 0f, header.getTranslationY(), 0.5f);
+        assertEquals("and it keeps its height", headH, header.getHeight());
+        assertEquals("the list starts where it always starts", listTop, list.getTop());
     }
 
     @Test public void theListNeverChangesSizeOrPosition() throws Exception {
