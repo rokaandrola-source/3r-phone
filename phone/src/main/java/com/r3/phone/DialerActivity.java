@@ -763,7 +763,7 @@ public class DialerActivity extends Activity {
             fc.drawColor(paper);
             pageRecents.draw(fc);
             for (View v : rules) v.setVisibility(View.VISIBLE);
-            final int shrink = 4;
+            final int shrink = 5;
             android.graphics.Bitmap small = android.graphics.Bitmap.createScaledBitmap(full,
                     Math.max(1, w / shrink), Math.max(1, h / shrink), true);
             full.recycle();
@@ -799,7 +799,7 @@ public class DialerActivity extends Activity {
     /** The pad sheet: white and a little translucent, only its top corners rounded. */
     private GradientDrawable sheetBg() {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0xC4FFFFFF);
+        g.setColor(0xEEFFFFFF);
         float r = dp(28);
         g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         g.setStroke(Math.max(1, dp(1)), 0xFFE7EAEF);

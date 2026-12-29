@@ -21,6 +21,7 @@ import android.widget.FrameLayout;
 final class GlassSheet extends FrameLayout {
 
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint veil = new Paint();
     private final Path clip = new Path();
     private final RectF bounds = new RectF();
     private Bitmap snap;
@@ -60,6 +61,10 @@ final class GlassSheet extends FrameLayout {
         cv.save();
         cv.clipPath(clip);
         cv.drawBitmap(snap, new Rect(0, sy, sw, ey), new Rect(0, 0, w, dstH), paint);
+        // A wash of paper over the frost: what sits behind the pad is a soft shape, never a name or
+        // a number you can read. Too opaque is the right side to err on.
+        veil.setColor(0xD8FFFFFF);
+        cv.drawRect(0, 0, w, h, veil);
         cv.restore();
     }
 }
