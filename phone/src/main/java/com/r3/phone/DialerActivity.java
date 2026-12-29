@@ -171,14 +171,23 @@ public class DialerActivity extends Activity {
 
     /** The bar's height is only known after it lays out, so the padding is filled in then, once. */
     private void applyBarPad() {
-        if (barPadApplied) return;
         int extra = barExtraPad();
         if (extra <= 0) return;
-        barPadApplied = true;
+        // Every page is given the room again whenever it is opened: a page built later than the bar
+        // would otherwise keep the padding it got while the bar was still zero high, and its last
+        // row would sit under the tabs.
         if (keypadCol != null) keypadCol.setPadding(0, dp(8), 0, dp(10) + extra);
         if (recentsList != null) recentsList.setPadding(dp(14), dp(2), dp(14), dp(10) + extra);
         if (contactsList != null) contactsList.setPadding(dp(14), dp(2), dp(14), dp(10) + extra);
-        if (frost != null) ui.post(this::frostSnapshot);
+        if (!barPadApplied) {
+            barPadApplied = true;
+            if (frost != null) ui.post(this::frostSnapshot);
+        }
+    }
+
+    /** The tab bar is drawn last, always: a page opened later must never cover the way back to it. */
+    private void barOnTop() {
+        if (barRowRef != null) barRowRef.bringToFront();
     }
 
     /** Ink for this page: on a light look every word has to be dark, not white on a light wallpaper. */
@@ -890,9 +899,13 @@ public class DialerActivity extends Activity {
         }
         if (tab == 2 && pageContacts == null) {
             pageContacts = buildContacts();
-            body.addView(pageContacts);
+            // Under the bar, never over it: a page added last is drawn last, and the tabs have to
+            // stay reachable from every page.
+            body.addView(pageContacts, T.mode(this) == 0 ? 0 : body.getChildCount());
             ca.filter(csearch == null ? "" : csearch.getText().toString());
         }
+        barOnTop();
+        applyBarPad();
         pageKeys.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
         boolean behindSheet = glassPage && tab == 0;
         if (pageRecents != null) pageRecents.setVisibility(tab == 1 || behindSheet ? View.VISIBLE : View.GONE);
@@ -2377,7 +2390,9 @@ public class DialerActivity extends Activity {
         contactsList.setSelector(android.R.color.transparent);
         contactsList.setVerticalScrollBarEnabled(false);
         contactsList.setFastScrollEnabled(true);
-        contactsList.setClipToPadding(false);
+        // The rows stop at the bar: the bottom padding is the bar's own room, and letting the list
+        // draw into it put a row under the tabs and a sliver of one below them.
+        contactsList.setClipToPadding(true);
         contactsList.setPadding(dp(14), dp(2), dp(14), dp(10) + barExtraPad());
         contactsList.setAdapter(ca);
         f.addView(contactsList);
