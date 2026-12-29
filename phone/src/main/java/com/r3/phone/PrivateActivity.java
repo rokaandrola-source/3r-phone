@@ -121,7 +121,7 @@ public class PrivateActivity extends Activity {
         op.rightMargin = dp(22);
         col.addView(open, op);
 
-        final TextView note = G.tv(this, Loc.t("Locks itself after two minutes without use"), 11, G.fg(this, 0x99FFFFFF));
+        final TextView note = G.tv(this, Loc.t("Locks itself after two minutes without use"), 11, G.fg(this, 0xB3FFFFFF));
         note.setGravity(Gravity.CENTER);
         note.setPadding(dp(24), dp(12), dp(24), 0);
         col.addView(note);
