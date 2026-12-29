@@ -736,6 +736,8 @@ public class DialerActivity extends Activity {
 
     /** Header layout under comparison: 0 = as shipped, 1 = hides while the pad is up, 2 = one compact row. */
     static int HEAD = 2;
+    /** The one row of filters and dates in the compact header, scrolled to keep the choice in view. */
+    private HorizontalScrollView chipsScroll;
     /** How far the finger has pulled the sheet down so far, in pixels of the sheet's own travel. */
     private float padPulled;
     private android.animation.ValueAnimator padAnim;
@@ -1528,6 +1530,9 @@ public class DialerActivity extends Activity {
         if (HEAD != 2) recHeader.addView(seg, new LinearLayout.LayoutParams(-1, -2));
 
         HorizontalScrollView hsv = new HorizontalScrollView(this);
+        chipsScroll = hsv;
+        // The row is only measurable once it is laid out, and its width decides how far it scrolls.
+        hsv.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> ui.post(this::showChosenDate));
         hsv.setHorizontalScrollBarEnabled(false);
         LinearLayout chips = new LinearLayout(this);
         chips.setGravity(Gravity.CENTER_VERTICAL);
@@ -1646,7 +1651,23 @@ public class DialerActivity extends Activity {
         if (dateChips[0] == null || pickChip == null) return;
         for (int k = 0; k < 4; k++) dateChips[k].setBackground(dateMode == k ? T.accentBg(this, 16) : T.card(this, 16));
         pickChip.setBackground(dateMode == 4 ? T.accentBg(this, 16) : T.card(this, 16));
+        ui.post(this::showChosenDate);
         pickChip.setText(dateMode == 4 ? new SimpleDateFormat(com.r3.common.Loc.t("EEE d MMM yyyy"), appLocale()).format(new Date(customDay)) : com.r3.common.Loc.t("Pick a date"));
+    }
+
+    /**
+     * The row of dates is wider than the screen, so it is scrolled to whatever is chosen: the date
+     * filter in use is always the one on screen, even when it is the last chip in the row.
+     */
+    private void showChosenDate() {
+        if (HEAD != 2 || chipsScroll == null || chipsScroll.getWidth() == 0) return;
+        View chip = dateMode == 4 ? pickChip : dateChips[Math.max(0, Math.min(3, dateMode))];
+        View row = chipsScroll.getChildAt(0);
+        if (chip == null || row == null || row.getWidth() == 0) return;
+        // The row runs right to left, so a chip is brought into view by its own left edge.
+        int target = Math.max(0, Math.min(chip.getLeft() - dp(10), row.getWidth() - chipsScroll.getWidth()));
+        if (Math.abs(chipsScroll.getScrollX() - target) < 2) return;
+        chipsScroll.scrollTo(target, 0);
     }
 
     private void pickDate() {
