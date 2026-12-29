@@ -734,6 +734,8 @@ public class DialerActivity extends Activity {
     }
 
 
+    /** Header layout under comparison: 0 = as shipped, 1 = hides while the pad is up, 2 = one compact row. */
+    static int HEAD = 0;
     /** How far the finger has pulled the sheet down so far, in pixels of the sheet's own travel. */
     private float padPulled;
     private android.animation.ValueAnimator padAnim;
@@ -766,6 +768,9 @@ public class DialerActivity extends Activity {
         float p = padAway ? 1f : Math.min(1f, padPulled / span);
         if (p >= 1f) padAway = true;
         pageKeys.setTranslationY(travel * p);
+        // Option 1: the header only exists once the sheet is out of the way, so the rows get the
+        // whole page while the pad is up.
+        if (recHeaderBox != null && HEAD == 1 && !padAway) recHeaderBox.setVisibility(View.GONE);
     }
 
     /** How far the sheet has to go to be out of the page: the part of it that is on screen. */
@@ -840,6 +845,13 @@ public class DialerActivity extends Activity {
         padAnim = android.animation.ValueAnimator.ofFloat(from, span);
         padAnim.setDuration(150);
         padAnim.addUpdateListener(an -> { padPulled = (Float) an.getAnimatedValue(); placePad(); });
+        // Option 1: the header comes back only once the pull is over and the finger is off the
+        // glass, so nothing moves under the finger.
+        padAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator an) {
+                if (HEAD == 1 && padAway && recHeaderBox != null) recHeaderBox.setVisibility(View.VISIBLE);
+            }
+        });
         padAnim.start();
     }
 
@@ -879,7 +891,7 @@ public class DialerActivity extends Activity {
         pageKeys.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
         boolean behindSheet = glassPage && tab == 0;
         if (pageRecents != null) pageRecents.setVisibility(tab == 1 || behindSheet ? View.VISIBLE : View.GONE);
-        if (recHeaderBox != null) recHeaderBox.setVisibility(View.VISIBLE);
+        if (recHeaderBox != null) recHeaderBox.setVisibility(HEAD == 1 && behindSheet ? View.GONE : View.VISIBLE);
         if (blurScrim != null) blurScrim.setVisibility(behindSheet ? View.VISIBLE : View.GONE);
         if (behindSheet) {
             ui.postDelayed(this::frostSnapshot, 180);
@@ -1512,8 +1524,8 @@ public class DialerActivity extends Activity {
         });
         recBox.addView(recX, rxl);
         recHeader.addView(recBox, rsl);
-        recHeader.addView(T.segment(this, null, new String[]{com.r3.common.Loc.t("All"), com.r3.common.Loc.t("Missed"), com.r3.common.Loc.t("Incoming"), com.r3.common.Loc.t("Outgoing")}, 0, v -> { typeFilter = v; ra.filter(); }),
-                new LinearLayout.LayoutParams(-1, -2));
+        View seg = T.segment(this, null, new String[]{com.r3.common.Loc.t("All"), com.r3.common.Loc.t("Missed"), com.r3.common.Loc.t("Incoming"), com.r3.common.Loc.t("Outgoing")}, 0, v -> { typeFilter = v; ra.filter(); });
+        if (HEAD != 2) recHeader.addView(seg, new LinearLayout.LayoutParams(-1, -2));
 
         HorizontalScrollView hsv = new HorizontalScrollView(this);
         hsv.setHorizontalScrollBarEnabled(false);
@@ -1529,6 +1541,14 @@ public class DialerActivity extends Activity {
             chips.addView(dateChips[i]);
         }
         pickChip = chip(com.r3.common.Loc.t("Pick a date"), this::pickDate);
+        if (HEAD == 2) {
+            seg.setPadding(dp(6), dp(2), dp(6), dp(2));
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(206), -2);
+            slp.rightMargin = dp(8);
+            chips.addView(seg, 0, slp);
+            // The date picker sits right after the filters, so it is on screen without a swipe.
+            chips.addView(pickChip, 1);
+        }
         hsv.addView(chips);
         recHeader.addView(hsv, new LinearLayout.LayoutParams(-1, -2));
 
@@ -1536,8 +1556,10 @@ public class DialerActivity extends Activity {
         LinearLayout chipRow2 = new LinearLayout(this);
         chipRow2.setGravity(Gravity.CENTER_VERTICAL);
         chipRow2.setPadding(dp(14), 0, dp(14), dp(8));
-        chipRow2.addView(pickChip);
-        recHeader.addView(chipRow2, new LinearLayout.LayoutParams(-1, -2));
+        if (HEAD != 2) {
+            chipRow2.addView(pickChip);
+            recHeader.addView(chipRow2, new LinearLayout.LayoutParams(-1, -2));
+        }
 
         FrameLayout f = new FrameLayout(this);
         recentsList = new ListView(this);
