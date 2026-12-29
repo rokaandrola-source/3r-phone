@@ -185,7 +185,7 @@ public final class G {
     }
 
     // ---------- wallpaper (shared through the launcher's provider) ----------
-    public static void invalidateWall() { wallKey = -1; }
+    public static void invalidateWall() { wallKey = -1; wallIdCache = -2; }
 
     private static Bitmap decode(InputStream in) {
         BitmapFactory.Options o = new BitmapFactory.Options();
@@ -256,49 +256,69 @@ public final class G {
     /** The near-white page the glass look is built on: light frosted white, no wallpaper. */
     public static final int GLASS_PAGE = 0xFFF7F8FA;
 
+    /** -2 means "not looked up yet"; -1 means no background was chosen at all. */
+    private static int wallIdCache = -2;
+
+    /**
+     * The background picture in force, or -1 when nobody has chosen one: the picker in the phone
+     * app writes it, and the other apps of ours read it from the launcher's provider.
+     */
+    public static int wallId(Context c) {
+        if (wallIdCache != -2) return wallIdCache;
+        int id = -1;
+        android.content.SharedPreferences sp = c.getSharedPreferences("p", 0);
+        int chosen = sp.getInt("wall", -1);
+        if (c.getPackageName().equals(LAUNCHER_PKG)) {
+            id = sp.getInt("wall", 0);
+        } else if (chosen >= 0 && chosen <= 3) {
+            id = chosen;
+        } else {
+            Cursor cur = null;
+            try {
+                cur = c.getContentResolver().query(Uri.parse("content://" + LAUNCHER_PKG + ".wall/wall"), null, null, null, null);
+                if (cur != null && cur.moveToFirst()) id = cur.getInt(0);
+            } catch (Exception ignored) {
+            } finally { if (cur != null) cur.close(); }
+        }
+        if (id < 0 || id > 3) id = -1;
+        wallIdCache = id;
+        return id;
+    }
+
+    /** True when there is a picture behind the app, so the page has to leave room for it. */
+    public static boolean hasWall(Context c) { return wallId(c) >= 0; }
+
+    /**
+     * The picture behind every look. The page colour is not painted solid over it any more: the
+     * page lays a scrim in the theme's own colour (light looks get a light one, dark looks a dark
+     * one) so the words keep their contrast while the picture shows around the cards.
+     */
     public static void wall(Activity a) {
-        // The glass look is no longer a picture behind the app: it is a near-white page with frosted
-        // white surfaces on it, so the wallpaper is not drawn at all in that look.
-        if (a.getSharedPreferences("phone", 0).getInt("theme", 0) == 0) {
-            a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(GLASS_PAGE));
+        int id = wallId(a);
+        if (id < 0) {
+            // Nothing chosen: the glass look keeps its near-white page, and the other looks paint
+            // their own page on the root view exactly as they always did.
+            if (glassLook(a)) a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(GLASS_PAGE));
             return;
         }
         boolean local = a.getPackageName().equals(LAUNCHER_PKG);
         android.content.SharedPreferences sp = a.getSharedPreferences("p", 0);
-        int id = 0;
         long ver = 0;
         // Frosted by default: a sharp wallpaper behind translucent cards reads as a flat colour,
         // not as glass. The slider in the settings moves it either way.
-        int blur = sp.getInt("wallBlur", 14);
-        if (local) {
-            id = sp.getInt("wall", 0);
-            if (id == 3) ver = new File(a.getFilesDir(), "wall.jpg").lastModified();
-        } else if (sp.getInt("wall", -1) >= 0 && sp.getInt("wall", -1) <= 3) {
-            id = sp.getInt("wall", 0);
-            if (id == 3) ver = new File(a.getFilesDir(), "wall.jpg").lastModified();
-        } else {
-            Cursor c = null;
-            try {
-                c = a.getContentResolver().query(Uri.parse("content://" + LAUNCHER_PKG + ".wall/wall"), null, null, null, null);
-                if (c != null && c.moveToFirst()) { id = c.getInt(0); ver = c.getLong(1); }
-            } catch (Exception ignored) {
-            } finally { if (c != null) c.close(); }
-        }
+        int blur = sp.getInt("wallBlur", 6);
+        if (id == 3) ver = new File(a.getFilesDir(), "wall.jpg").lastModified();
         long key = id * 1000003L + ver + blur * 7919L;
         if (wallBmp == null || wallKey != key) {
             Bitmap b = loadWall(a, id, local);
-            // His own photo is busy: a scrim over it keeps every label readable on top of it.
-            if (id == 3 && b != null) {
-                Bitmap scrim = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888);
-                Canvas cv = new Canvas(scrim);
-                cv.drawBitmap(b, 0, 0, null);
-                cv.drawColor(calm(a) ? 0x59FFFFFF : 0x73000000);
-                b = scrim;
-            }
-            wallBmp = blur > 0 ? blur(b, blur) : b;
+            wallBmp = (b == null || blur <= 0) ? b : blur(b, blur);
             wallKey = key;
         }
-        a.getWindow().setBackgroundDrawable(new BitmapDrawable(a.getResources(), wallBmp));
+        if (wallBmp != null) {
+            a.getWindow().setBackgroundDrawable(new BitmapDrawable(a.getResources(), wallBmp));
+        } else if (glassLook(a)) {
+            a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(GLASS_PAGE));
+        }
     }
 
     public static void style(Activity a) {

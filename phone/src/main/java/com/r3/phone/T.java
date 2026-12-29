@@ -177,7 +177,6 @@ public final class T {
         return G.grad(c, r, new int[]{0x2EFFFFFF, 0x14FFFFFF}, 0x33FFFFFF);
     }
 
-    /** Dark overlay painted over the wallpaper (none in glass mode). */
     /** The page colour with no transparency: a page whose text must read over any wallpaper. */
     public static int opaquePage(Context c) {
         int m = mode(c);
@@ -199,7 +198,27 @@ public final class T {
         return 0xF2000000 | (r << 16) | (g << 8) | b;
     }
 
-    public static void root(Context c, View v) { v.setBackgroundColor(overlay(c)); }
+    /**
+     * The colour laid on the page. With a picture behind the app the page is no longer painted
+     * solid: it lays a scrim in the theme's own colour, light in the light looks and dark in the
+     * dark ones, so the words keep their contrast and the picture shows around the cards.
+     */
+    public static int page(Context c) {
+        return G.hasWall(c) ? scrim(c) : overlay(c);
+    }
+
+    /** The scrim over the picture: as opaque as the words need, as clear as the picture allows. */
+    public static int scrim(Context c) {
+        int m = mode(c);
+        if (m == 0) return 0x80FFFFFF;   // glass: a light wash, so the frosted cards still read as glass
+        if (m == 3) return 0x8CFFFFFF;   // calm: a touch more white, the calm page is the flattest of all
+        if (m == 2) return 0xEE000000;   // black: the picture is only a hint
+        int a = accent(c);
+        int r = (0x0B * 9 + ((a >> 16) & 255)) / 10, g = (0x10 * 9 + ((a >> 8) & 255)) / 10, b = (0x1A * 9 + (a & 255)) / 10;
+        return 0xDE000000 | (r << 16) | (g << 8) | b;
+    }
+
+    public static void root(Context c, View v) { v.setBackgroundColor(page(c)); }
 
 
     /** On the accent fill every mark is white: the calm look's ink mapping is skipped for these. */
