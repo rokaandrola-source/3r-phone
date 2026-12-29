@@ -256,7 +256,7 @@ public final class T {
         g.addView(v);
     }
 
-    private static View iconBox(Context c, int res, int color) {
+    public static View iconBox(Context c, int res, int color) {
         // The glass page carries one palette: a row of iOS purples and oranges is not it.
         if (G.glassLook(c)) color = accent(c);
         FrameLayout f = badge(c, res, 30, 18, G.round(c, 8, color), 0xFFFFFFFF);

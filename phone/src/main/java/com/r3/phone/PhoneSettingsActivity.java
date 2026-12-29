@@ -168,20 +168,43 @@ public class PhoneSettingsActivity extends Activity {
      */
     private void buildTop() {
         LinearLayout card = T.group(this);
-        cat(card, "look", R.drawable.ic_palette, T.ACCENTS[T.SAGE], "Appearance & look", "Theme, background, text size, language");
-        cat(card, "calls", R.drawable.ic_call, T.ACCENTS[T.SAGE], "Calls & answering", "Answering, call screen, photos, reminders");
-        cat(card, "dialer", R.drawable.ic_dialpad, T.ACCENTS[T.SAGE], "Dialer & log", "Opening tab, taps, swipes, speed dial");
-        cat(card, "block", R.drawable.ic_block, T.ACCENTS[T.SAGE], "Blocking & spam", "Blocking, silencing, verification codes");
-        cat(card, "privacy", R.drawable.ic_shield, T.ACCENTS[T.SAGE], "Privacy & lock", "App lock, private contacts");
-        cat(card, "sos", R.drawable.ic_alarm, T.ACCENTS[T.SAGE], "Emergency", "Contact, five presses, numbers");
-        cat(card, "tools", R.drawable.ic_heart, T.ACCENTS[T.SAGE], "Tools & backup", "Card, cleanup, backup, Excel");
-        cat(card, "help", R.drawable.ic_info, T.ACCENTS[T.SAGE], "About & help", "Suggestion, support, updates");
+        cat(card, "look", R.drawable.ic_palette, T.ACCENTS[0], "Appearance & look", "Theme, background, text size, language");
+        cat(card, "calls", R.drawable.ic_call, T.ACCENTS[0], "Calls & answering", "Answering, call screen, photos, reminders");
+        cat(card, "dialer", R.drawable.ic_dialpad, T.ACCENTS[0], "Dialer & log", "Opening tab, taps, swipes, speed dial");
+        cat(card, "block", R.drawable.ic_block, T.ACCENTS[0], "Blocking & spam", "Blocking, silencing, verification codes");
+        cat(card, "privacy", R.drawable.ic_shield, T.ACCENTS[0], "Privacy & lock", "App lock, private contacts");
+        cat(card, "sos", R.drawable.ic_alarm, T.ACCENTS[0], "Emergency", "Contact, five presses, numbers");
+        cat(card, "tools", R.drawable.ic_heart, T.ACCENTS[0], "Tools & backup", "Card, cleanup, backup, Excel");
+        cat(card, "help", R.drawable.ic_info, T.ACCENTS[0], "About & help", "Suggestion, support, updates");
         box.addView(card);
     }
 
+    /**
+     * One category: the title on its own line and the description under it, both starting at the
+     * same left edge as every other row. Side by side, each description started wherever its title
+     * ended, so the column never lined up and long ones were cut mid-word.
+     */
     private void cat(LinearLayout card, String key, int icon, int color, String title, String sub) {
-        T.add(this, card, T.row(this, icon, color, com.r3.common.Loc.t(title), com.r3.common.Loc.t(sub),
-                () -> startActivity(new Intent(this, PhoneSettingsActivity.class).putExtra("group", key))));
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14), dp(12), dp(14), dp(12));
+        row.addView(T.iconBox(this, icon, color));
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(14), 0, dp(8), 0);
+        TextView t = G.tv(this, com.r3.common.Loc.t(title), 16, T.onCard(this, 0xFFFFFFFF));
+        t.setMaxLines(2);
+        TextView d = G.tv(this, com.r3.common.Loc.t(sub), 13, T.onCard(this, 0xCCFFFFFF));
+        d.setSingleLine(true);
+        d.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        col.addView(d, new LinearLayout.LayoutParams(-1, -2));
+        row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        row.addView(T.icon(this, R.drawable.ic_chevron, 20, T.onCard(this, 0x99FFFFFF)));
+        row.setOnClickListener(v -> startActivity(new Intent(this, PhoneSettingsActivity.class).putExtra("group", key)));
+        T.add(this, card, row);
     }
 
     private void build() {
