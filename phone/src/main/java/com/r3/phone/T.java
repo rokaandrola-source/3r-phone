@@ -264,8 +264,8 @@ public final class T {
     }
 
     public static View iconBox(Context c, int res, int color) {
-        // The glass page carries one palette: a row of iOS purples and oranges is not it.
-        if (G.glassLook(c)) color = accent(c);
+        // One palette on every page: a row of iOS purples and oranges is not this app, in any look.
+        color = accent(c);
         FrameLayout f = badge(c, res, 30, 18, G.round(c, 8, color), 0xFFFFFFFF);
         return f;
     }

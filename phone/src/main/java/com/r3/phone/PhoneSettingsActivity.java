@@ -126,7 +126,7 @@ public class PhoneSettingsActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(14), dp(8), dp(14), dp(8));
-        View icon = T.badge(this, R.drawable.ic_shield, 30, 18, G.round(this, 8, 0xFF5E5CE6), G.pageInk(this, 0xFFFFFFFF));
+        View icon = T.badge(this, R.drawable.ic_shield, 30, 18, G.round(this, 8, T.accent(this)), G.pageInk(this, 0xFFFFFFFF));
         row.addView(icon);
         TextView t = G.tv(this, com.r3.common.Loc.t("Lock the app with the fingerprint"), 16, G.pageInk(this, 0xFFFFFFFF));
         t.setPadding(dp(14), 0, dp(6), 0);
@@ -221,10 +221,10 @@ public class PhoneSettingsActivity extends Activity {
             LinearLayout cs = T.group(this);
             T.add(this, cs, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Answer style"),
                     AnswerPick.currentName(this), () -> AnswerPick.picker(this)));
-            T.add(this, cs, T.switchRow(this, R.drawable.ic_person, 0xFF5E5CE6, com.r3.common.Loc.t("Contact photo on incoming calls"), "photoIn", true));
-            T.add(this, cs, T.switchRow(this, R.drawable.ic_person, 0xFF5E5CE6, com.r3.common.Loc.t("Contact photo on outgoing calls"), "photoOut", true));
-            T.add(this, cs, T.switchRow(this, R.drawable.ic_palette, 0xFFBF5AF2, com.r3.common.Loc.t("Blur the photo"), "photoBlur", false));
-            T.add(this, cs, T.switchRow(this, R.drawable.ic_ring, 0xFFFF9F0A, com.r3.common.Loc.t("Vibrate when the call connects"), "vibConnect", true));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_person, T.accent(this), com.r3.common.Loc.t("Contact photo on incoming calls"), "photoIn", true));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_person, T.accent(this), com.r3.common.Loc.t("Contact photo on outgoing calls"), "photoOut", true));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_palette, T.accent(this), com.r3.common.Loc.t("Blur the photo"), "photoBlur", false));
+            T.add(this, cs, T.switchRow(this, R.drawable.ic_ring, T.accent(this), com.r3.common.Loc.t("Vibrate when the call connects"), "vibConnect", true));
             T.add(this, cs, T.switchRow(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Turn screen off at your ear"), "proximity", true));
             LinearLayout ic = cs;   // the same card: one Calls section, not four
             T.add(this, ic, T.segment(this, com.r3.common.Loc.t("Incoming call style"), new String[]{com.r3.common.Loc.t("Auto"), com.r3.common.Loc.t("Pop-up"), com.r3.common.Loc.t("Full screen")}, sp.getInt("inStyle", 0),
@@ -251,7 +251,7 @@ public class PhoneSettingsActivity extends Activity {
                         .setNegativeButton(com.r3.common.Loc.t("Cancel"), null)
                         .show();
             };
-            T.add(this, ic, T.row(this, R.drawable.ic_info, 0xFF5E5CE6, com.r3.common.Loc.t("Display over other apps"), canDraw ? com.r3.common.Loc.t("Allowed") : com.r3.common.Loc.t("Allow"), askOverlay));
+            T.add(this, ic, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Display over other apps"), canDraw ? com.r3.common.Loc.t("Allowed") : com.r3.common.Loc.t("Allow"), askOverlay));
             // The ringer can only come back on a silent phone with this access, so it is asked for plainly,
             // right beside the other incoming-call switches it belongs to.
             if (!Silence.allowed(this)) {
@@ -290,7 +290,7 @@ public class PhoneSettingsActivity extends Activity {
                     v -> sp.edit().putInt("tapAction", v).apply()));
             T.add(this, dl, T.segment(this, com.r3.common.Loc.t("Swipe a name to the right"), new String[]{com.r3.common.Loc.t("Calls"), com.r3.common.Loc.t("Messages")}, sp.getInt("swipeRight", 0),
                     v -> sp.edit().putInt("swipeRight", v).apply()));
-            T.add(this, dl, T.switchRow(this, R.drawable.ic_history, 0xFF5E5CE6, com.r3.common.Loc.t("Merge repeated numbers (per day)"), "mergeLog", true));
+            T.add(this, dl, T.switchRow(this, R.drawable.ic_history, T.accent(this), com.r3.common.Loc.t("Merge repeated numbers (per day)"), "mergeLog", true));
             T.add(this, dl, T.switchRow(this, R.drawable.ic_sim, T.accent(this), com.r3.common.Loc.t("Ask which SIM for every call"), "askSim", false));
             T.add(this, dl, T.row(this, R.drawable.ic_dialpad, 0xFF8E8E93, com.r3.common.Loc.t("Speed dial (hold keys 1-9)"), speedCount() + com.r3.common.Loc.t(" set"), this::speedDialMenu));
 
@@ -314,7 +314,7 @@ public class PhoneSettingsActivity extends Activity {
                         G.invalidateWall();
                         recreate();
                     }));
-            T.add(this, ap, T.row(this, R.drawable.ic_image, 0xFF5E5CE6, com.r3.common.Loc.t("Choose my own background photo"), "", this::pickPhoto));
+            T.add(this, ap, T.row(this, R.drawable.ic_image, T.accent(this), com.r3.common.Loc.t("Choose my own background photo"), "", this::pickPhoto));
             LinearLayout bl = new LinearLayout(this);
             bl.setOrientation(LinearLayout.VERTICAL);
             bl.setPadding(dp(14), dp(10), dp(14), dp(12));
@@ -400,7 +400,7 @@ public class PhoneSettingsActivity extends Activity {
             }
             T.add(this, nc, T.switchRow(this, R.drawable.ic_block, 0xFFFF453A,
                     com.r3.common.Loc.t("Block the numbers in my list"), "screenBlocked", false));
-            T.add(this, nc, T.switchRow(this, R.drawable.ic_info, 0xFFFF9F0A,
+            T.add(this, nc, T.switchRow(this, R.drawable.ic_info, T.accent(this),
                     com.r3.common.Loc.t("Silence unknown numbers that keep calling"), "screenSpam", false));
             T.add(this, nc, T.switchRow(this, R.drawable.ic_info, T.accent(this),
                     com.r3.common.Loc.t("Read verification codes"), Otp.KEY_ON, true));
@@ -439,7 +439,7 @@ public class PhoneSettingsActivity extends Activity {
                     () -> startActivity(new Intent(this, RelationsActivity.class))));
             T.add(this, bp, T.row(this, R.drawable.ic_person, 0xFF4E9E6A, com.r3.common.Loc.t("My card"),
                     com.r3.common.Loc.t("Your number as a square"), () -> startActivity(new Intent(this, MyCardActivity.class))));
-            T.add(this, bp, T.row(this, R.drawable.ic_people, 0xFFFF9F0A, com.r3.common.Loc.t("Contact cleanup"),
+            T.add(this, bp, T.row(this, R.drawable.ic_people, T.accent(this), com.r3.common.Loc.t("Contact cleanup"),
                     com.r3.common.Loc.t("Duplicates and empty names"), () -> startActivity(new Intent(this, CleanupActivity.class))));
 
             box.addView(sec("Backup and tools"));
@@ -450,7 +450,7 @@ public class PhoneSettingsActivity extends Activity {
                     com.r3.common.Loc.t("From a file, on any phone"), () -> Backup.restore(this)));
             T.add(this, bp, T.row(this, R.drawable.ic_download, T.accent(this), com.r3.common.Loc.t("Export names and calls to Excel"),
                     com.r3.common.Loc.t("One Excel file"), () -> Export.start(this)));
-            T.add(this, bp, T.row(this, R.drawable.ic_info, 0xFFFF9F0A, com.r3.common.Loc.t("Something went wrong?"),
+            T.add(this, bp, T.row(this, R.drawable.ic_info, T.accent(this), com.r3.common.Loc.t("Something went wrong?"),
                     com.r3.common.Loc.t("Send the last error with one tap"), this::showBugReport));
             box.addView(bp);
         }
