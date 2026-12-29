@@ -27,9 +27,11 @@ import static org.mockito.Mockito.when;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class GlassShots {
 
-    private void boot(String lang) throws Exception {
+    private void boot(String lang) throws Exception { boot(lang, 0); }
+
+    private void boot(String lang, int theme) throws Exception {
         android.content.SharedPreferences sp = RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0);
-        sp.edit().clear().putString("lang", lang).putInt("theme", 0).putInt("accent", 0).putInt("wall", 0)
+        sp.edit().clear().putString("lang", lang).putInt("theme", theme).putInt("accent", 0).putInt("wall", 0)
                 .putBoolean(Tour.KEY_DONE, true).putInt("seenVc", BuildConfig.VERSION_CODE).apply();
         com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), lang);
         org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(
@@ -79,46 +81,6 @@ public class GlassShots {
         return l;
     }
 
-    /** A plain box blur over one band of the picture, standing in for the device's real blur. */
-    private static void blurRange(Bitmap bmp, int top, int bottom) {
-        int w = bmp.getWidth(), h = bmp.getHeight();
-        top = Math.max(0, top); bottom = Math.min(h, bottom);
-        int rows = bottom - top;
-        if (rows <= 2) return;
-        int r = 14;
-        int[] px = new int[w * rows];
-        bmp.getPixels(px, 0, w, 0, top, w, rows);
-        int[] tmp = new int[w * rows];
-        for (int pass = 0; pass < 3; pass++) {
-            for (int y = 0; y < rows; y++) {
-                int row = y * w;
-                for (int x = 0; x < w; x++) {
-                    int a = 0, rr = 0, gg = 0, bb = 0, n = 0;
-                    for (int k = -r; k <= r; k++) {
-                        int xx = x + k;
-                        if (xx < 0 || xx >= w) continue;
-                        int c = px[row + xx];
-                        a += (c >>> 24); rr += (c >> 16) & 255; gg += (c >> 8) & 255; bb += c & 255; n++;
-                    }
-                    tmp[row + x] = ((a / n) << 24) | ((rr / n) << 16) | ((gg / n) << 8) | (bb / n);
-                }
-            }
-            for (int x = 0; x < w; x++) {
-                for (int y = 0; y < rows; y++) {
-                    int a = 0, rr = 0, gg = 0, bb = 0, n = 0;
-                    for (int k = -r; k <= r; k++) {
-                        int yy = y + k;
-                        if (yy < 0 || yy >= rows) continue;
-                        int c = tmp[yy * w + x];
-                        a += (c >>> 24); rr += (c >> 16) & 255; gg += (c >> 8) & 255; bb += c & 255; n++;
-                    }
-                    px[y * w + x] = ((a / n) << 24) | ((rr / n) << 16) | ((gg / n) << 8) | (bb / n);
-                }
-            }
-        }
-        bmp.setPixels(px, 0, w, 0, top, w, rows);
-    }
-
     private void dialer(String lang, boolean recents) throws Exception {
         boot(lang);
         org.robolectric.android.controller.ActivityController<DialerActivity> c = Robolectric.buildActivity(DialerActivity.class).setup();
@@ -131,6 +93,24 @@ public class GlassShots {
         c.close();
         com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
     }
+
+    /** The same pad in the dark theme, where the look is the plain one: nothing there may shift. */
+    private void dialerTheme(String lang, int theme, String name) throws Exception {
+        boot(lang, theme);
+        org.robolectric.android.controller.ActivityController<DialerActivity> c = Robolectric.buildActivity(DialerActivity.class).setup();
+        Activity a = c.get();
+        java.lang.reflect.Method showTab = DialerActivity.class.getDeclaredMethod("showTab", int.class);
+        showTab.setAccessible(true);
+        showTab.invoke(a, 0);
+        for (int k = 0; k < 10; k++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
+        save(a, name);
+        c.close();
+        com.r3.common.Loc.setMode(RuntimeEnvironment.getApplication(), "ar");
+    }
+
+    @Test public void keypadDarkEnglish() throws Exception { dialerTheme("en", 1, "dialer-keypad-en-dark"); }
+    @Test public void keypadDarkArabic() throws Exception { dialerTheme("ar", 1, "dialer-keypad-ar-dark"); }
+    @Test public void keypadBlackEnglish() throws Exception { dialerTheme("en", 2, "dialer-keypad-en-black"); }
 
     @Test public void keypadArabic() throws Exception { dialer("ar", false); }
     @Test public void keypadEnglish() throws Exception { dialer("en", false); }

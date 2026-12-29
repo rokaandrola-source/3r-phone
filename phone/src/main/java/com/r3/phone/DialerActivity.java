@@ -117,6 +117,10 @@ public class DialerActivity extends Activity {
     private View sheetView;
     private GlassSheet frost;
     private int frostHeight = -1;
+    /** The floating tab bar of the glass look, and the column of keys the sheet has to leave room for. */
+    private View barRowRef;
+    private LinearLayout keypadCol;
+    private boolean barPadApplied;
     /** The number, on its own pill above the pad: it only appears once there is something to show. */
     private View glassFieldPill;
     private LinearLayout pasteBar;
@@ -150,6 +154,29 @@ public class DialerActivity extends Activity {
     private List<Rec> histOrder = new ArrayList<>();
 
     private int dp(float v) { return G.dp(this, v); }
+
+    /**
+     * How much room the floating tab bar takes at the bottom of the glass page. The pad's sheet and
+     * the lists give themselves this much padding, so the bar floats over the surface instead of
+     * sitting on a strip of its own colour.
+     */
+    private int barExtraPad() {
+        if (T.mode(this) != 0 || barRowRef == null) return 0;
+        int h = barRowRef.getHeight();
+        return h > 0 ? h + dp(18) : 0;
+    }
+
+    /** The bar's height is only known after it lays out, so the padding is filled in then, once. */
+    private void applyBarPad() {
+        if (barPadApplied) return;
+        int extra = barExtraPad();
+        if (extra <= 0) return;
+        barPadApplied = true;
+        if (keypadCol != null) keypadCol.setPadding(0, dp(8), 0, dp(10) + extra);
+        if (recentsList != null) recentsList.setPadding(dp(14), dp(2), dp(14), dp(10) + extra);
+        if (contactsList != null) contactsList.setPadding(dp(14), dp(2), dp(14), dp(10) + extra);
+        if (frost != null) ui.post(this::frostSnapshot);
+    }
 
     /** Ink for this page: on a light look every word has to be dark, not white on a light wallpaper. */
     private int ink(int color) { return G.pageInk(this, color); }
@@ -438,7 +465,9 @@ public class DialerActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setTag("tour:tabs");
         bar.setPadding(dp(6), dp(6), dp(6), dp(6));
-        bar.setBackground(T.card(this, 28));
+        // Glass: a solid pill, like the suggestion cards - the page behind it is the pad's own surface
+        // now, and a see-through bar let the list read straight through the tabs.
+        bar.setBackground(T.mode(this) == 0 ? solidPill(28) : T.card(this, 28));
         int[] icons = {R.drawable.ic_dialpad, R.drawable.ic_history, R.drawable.ic_people};
         String[] names = {com.r3.common.Loc.t("Keypad"), com.r3.common.Loc.t("Recents"), com.r3.common.Loc.t("Contacts")};
         for (int i = 0; i < 3; i++) {
@@ -459,17 +488,23 @@ public class DialerActivity extends Activity {
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
         bp.setMargins(dp(14), dp(6), dp(14), dp(12));
         if (T.mode(this) == 0) {
-            // Glass: the frosted pill of tabs and, beside it, the round grid button of its own.
+            // Glass: the frosted pill of tabs and, beside it, the round grid button of its own. It sits
+            // ON the keypad's own surface - the sheet runs behind it to the bottom of the page - so the
+            // page never shows two tones, one for the pad and another for the strip under it.
             LinearLayout barRow = new LinearLayout(this);
             barRow.setGravity(Gravity.CENTER_VERTICAL);
             barRow.addView(bar, new LinearLayout.LayoutParams(0, -2, 1f));
-            View grid = T.badge(this, R.drawable.ic_grid, 56, 22, T.card(this, 28), ink(0xFFFFFFFF));
+            View grid = T.badge(this, R.drawable.ic_grid, 56, 22, solidPill(28), ink(0xFFFFFFFF));
             grid.setTag("tour:grid");
             grid.setOnClickListener(v -> openExtras());
             LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(dp(56), dp(56));
             glp.leftMargin = dp(8);
             barRow.addView(grid, glp);
-            col.addView(barRow, bp);
+            FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+            flp.setMargins(dp(14), 0, dp(14), dp(12));
+            barRowRef = barRow;
+            body.addView(barRow, flp);
+            barRow.addOnLayoutChangeListener((v, l, tp, r, bt, ol, ot, orr, ob) -> applyBarPad());
         } else {
             col.addView(bar, bp);
         }
@@ -978,7 +1013,8 @@ public class DialerActivity extends Activity {
             // end of this method, so the column here carries no background of its own.
             // No side padding here: each row carries its own, so the three columns can spread to the
             // edges of the sheet the way the reference shows them.
-            k.setPadding(0, dp(8), 0, dp(10));
+            keypadCol = k;
+            k.setPadding(0, dp(8), 0, dp(10) + barExtraPad());
             k.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         }
 
@@ -1376,7 +1412,7 @@ public class DialerActivity extends Activity {
         recentsList.setSelector(android.R.color.transparent);
         recentsList.setVerticalScrollBarEnabled(false);
         recentsList.setClipToPadding(false);
-        recentsList.setPadding(dp(14), dp(2), dp(14), dp(10));
+        recentsList.setPadding(dp(14), dp(2), dp(14), dp(10) + barExtraPad());
         recentsList.setAdapter(ra);
         // The frost behind the pad follows the list: it is redrawn whenever the list lays out.
         recentsList.addOnLayoutChangeListener((v, l, tp, r, b, ol, ot, orr, ob) -> {
@@ -2091,7 +2127,7 @@ public class DialerActivity extends Activity {
         contactsList.setVerticalScrollBarEnabled(false);
         contactsList.setFastScrollEnabled(true);
         contactsList.setClipToPadding(false);
-        contactsList.setPadding(dp(14), dp(2), dp(14), dp(10));
+        contactsList.setPadding(dp(14), dp(2), dp(14), dp(10) + barExtraPad());
         contactsList.setAdapter(ca);
         f.addView(contactsList);
         contEmpty = G.tv(this, com.r3.common.Loc.t("Loading contacts\u2026"), 15, ink(0xB3FFFFFF));
