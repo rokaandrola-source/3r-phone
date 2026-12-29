@@ -745,31 +745,31 @@ public class DialerActivity extends Activity {
         if (frost == null || pageRecents == null || sheetView == null) return;
         int w = pageRecents.getWidth(), h = pageRecents.getHeight();
         if (w <= 0 || h <= 0 || sheetView.getHeight() <= 0) return;
+        final int offY = Math.max(0, topInBody(sheetView) - topInBody(pageRecents));
+        final int sh = Math.min(sheetView.getHeight(), Math.max(1, h - offY));
         try {
-            android.graphics.Bitmap full = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Bitmap region = android.graphics.Bitmap.createBitmap(w, sh, android.graphics.Bitmap.Config.ARGB_8888);
             // The hairlines between rows are not something to show through the glass: with them in,
             // a pale line cut straight across the sheet under the keys.
             java.util.List<View> rules = new java.util.ArrayList<>();
             collectTagged(pageRecents, "row:rule", rules);
             for (View v : rules) v.setVisibility(View.INVISIBLE);
-            // The page paper goes in first: the list itself paints no background, and without this the
-            // frost came out see-through and the sharp list underneath bled its hairlines up through it.
-            android.graphics.Canvas fc = new android.graphics.Canvas(full);
+            android.graphics.Canvas fc = new android.graphics.Canvas(region);
             int paper = 0xFFFFFFFF;
             android.graphics.drawable.Drawable bgd = body.getBackground();
             if (bgd instanceof android.graphics.drawable.ColorDrawable) {
                 paper = ((android.graphics.drawable.ColorDrawable) bgd).getColor();
             }
             fc.drawColor(paper);
+            fc.translate(0, -offY);
             pageRecents.draw(fc);
             for (View v : rules) v.setVisibility(View.VISIBLE);
-            final int shrink = 5;
-            android.graphics.Bitmap small = android.graphics.Bitmap.createScaledBitmap(full,
-                    Math.max(1, w / shrink), Math.max(1, h / shrink), true);
-            full.recycle();
-
-            frost.setSnapshot(small, 1f / shrink, topInBody(sheetView) - topInBody(pageRecents));
-        } catch (Throwable ignored) {}
+            // A real blur on the pixels themselves, at their own size: nothing is scaled up, so the
+            // haze is smooth instead of a grid of enlarged squares.
+            android.graphics.Bitmap soft = Blur.blur(region, Math.max(2, dp(10)), 3);
+            if (soft != region) region.recycle();
+            frost.setSnapshot(soft, 1f, 0);
+        } catch (Throwable ignored) { }
     }
 
     private static void collectTagged(View v, String tag, java.util.List<View> out) {

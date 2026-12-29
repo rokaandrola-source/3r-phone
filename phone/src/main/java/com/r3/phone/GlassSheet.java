@@ -63,7 +63,7 @@ final class GlassSheet extends FrameLayout {
         cv.drawBitmap(snap, new Rect(0, sy, sw, ey), new Rect(0, 0, w, dstH), paint);
         // A wash of paper over the frost: what sits behind the pad is a soft shape, never a name or
         // a number you can read. Too opaque is the right side to err on.
-        veil.setColor(0xD8FFFFFF);
+        veil.setColor(0xAAFFFFFF);
         cv.drawRect(0, 0, w, h, veil);
         cv.restore();
     }
