@@ -750,13 +750,10 @@ public class DialerActivity extends Activity {
         int travel = padTravel();
         if (travel <= 0) return;
         float span = Math.max(dp(140), travel / 3f);
-        if (dy > 0) {
-            float left = Math.max(0f, span - padPulled);
-            float used = Math.min(dy, left);
-            padPulled += used;
-            float rest = dy - used;
-            if (rest > 0.5f && recentsList != null) recentsList.scrollListBy((int) rest);
-        }
+        // The drag moves the sheet and nothing else: the list is not scrolled by it at all, however
+        // far or in whichever direction the finger goes. Once the sheet is gone, the next drag is an
+        // ordinary scroll of the list.
+        if (dy > 0) padPulled = Math.min(span, padPulled + dy);
         placePad();
     }
 

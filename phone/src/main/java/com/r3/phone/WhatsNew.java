@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 41) {
+            return new String[]{
+                    Loc.t("Pulling the keypad sheet away no longer moves the calls list: only the sheet moves, and the list stays exactly where it was."),
+                    Loc.t("Once the sheet is gone, scrolling and its fling work as before, straight under the finger.")};
+        }
         if (code == 40) {
             return new String[]{
                     Loc.t("The keypad sheet now leaves the page the moment your finger moves, and the tab bar keeps its place under it."),

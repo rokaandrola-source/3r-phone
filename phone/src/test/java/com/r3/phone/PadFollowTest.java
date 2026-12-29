@@ -168,12 +168,18 @@ public class PadFollowTest {
         assertEquals("not even by a row", firstBefore, list.getFirstVisiblePosition());
     }
 
-    @Test public void theSameDragCarriesOnAsAScroll() throws Exception {
-        int travel = padHeight();
-        // far more drag than the sheet needs: the rest of it has to scroll the list
-        drag(900, travel + 400, 30);
-        assertEquals("the sheet is gone", travel, padY(), 1f);
-        assertTrue("the rest of the drag scrolled the list", list.getFirstVisiblePosition() >= 3);
+    @Test public void theDragNeverMovesTheList() throws Exception {
+        int firstBefore = list.getFirstVisiblePosition();
+        int topBefore = list.getChildAt(0).getTop();
+
+        // far more drag than the sheet needs, and the other way as well: the list must not budge
+        drag(900, padHeight() + 400, 30);
+        assertEquals("the sheet is gone", padHeight(), padY(), 1f);
+        assertEquals("not a single row moved", firstBefore, list.getFirstVisiblePosition());
+        assertEquals("not a single pixel moved", topBefore, list.getChildAt(0).getTop());
+
+        drag(300, -300, 12);   // a drag downwards, after it is gone
+        assertEquals("and a drag the other way does not move it either", firstBefore, list.getFirstVisiblePosition());
     }
 
     @Test public void itNeverComesBackOnItsOwn() throws Exception {
