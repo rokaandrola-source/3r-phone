@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 53) {
+            return new String[]{
+                    Loc.t("A VIP row's gold edge now sits on the row's own edge, with no colour left under it, and a missed row's red does the same."),
+                    Loc.t("The gold shine is back and travels round that edge, the same weight all the way round.")};
+        }
         if (code == 52) {
             return new String[]{
                     Loc.t("A VIP row carries a slow gold shine round its edge, and the colour of a VIP or a missed row closes on all four sides."),
