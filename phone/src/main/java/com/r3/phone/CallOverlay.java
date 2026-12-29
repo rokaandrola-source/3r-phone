@@ -153,37 +153,13 @@ final class CallOverlay {
 
         FrameLayout wrap = new FrameLayout(c);
         wrap.setPadding(G.dp(c, 10), 0, G.dp(c, 10), 0);
-        LinearLayout card = new LinearLayout(c);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(G.dp(c, 12), G.dp(c, 10), G.dp(c, 12), G.dp(c, 10));
-        card.setBackground(G.grad(c, 30, new int[]{0xF0243263, 0xF0161F42}, rel == null ? 0x55FFFFFF : rel.color));
-        card.setElevation(G.dp(c, 8));
-        AvatarView av = new AvatarView(c, 52);
-        av.bind(name, ct == null ? null : ct.photo, avatarNum);
-        av.setRelation(rel);
-        card.addView(av);
-        LinearLayout mid = new LinearLayout(c);
-        mid.setOrientation(LinearLayout.VERTICAL);
-        mid.setPadding(G.dp(c, 12), 0, G.dp(c, 8), 0);
-        TextView n = G.tv(c, name.isEmpty() ? (num.isEmpty() ? com.r3.common.Loc.t("Unknown") : num) : name, 17, 0xFFFFFFFF);
-        n.setTypeface(com.r3.common.Loc.bold());
-        n.setSingleLine(true);
-        n.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        mid.addView(n);
-        String simTxt = SimInfo.describe(c, call);
-        mid.addView(G.tv(c, (rel == null ? com.r3.common.Loc.t("Incoming call") : com.r3.common.Loc.t("Incoming call  \u2022  ") + rel.en)
-                + (simTxt.isEmpty() ? "" : com.r3.common.Loc.t("  \u2022  ") + simTxt), 13, 0xCCFFFFFF));
-        card.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
-        View dec = T.badge(c, R.drawable.ic_call_end, 46, 22, G.circle(0xFFFF3B30), 0xFFFFFFFF);
-        dec.setOnClickListener(v -> { try { call.reject(false, null); } catch (Exception ignored) {} });
-        card.addView(dec);
-        View ans = T.onAccent(T.badge(c, R.drawable.ic_call, 46, 22, G.circle(G.callGreen(c)), 0xFFFFFFFF));
-        ((LinearLayout.LayoutParams) ans.getLayoutParams()).leftMargin = G.dp(c, 12);
-        ans.setOnClickListener(v -> {
-            try { call.answer(VideoProfile.STATE_AUDIO_ONLY); } catch (Exception ignored) {}
-            hideIncoming(c);
-        });
-        card.addView(ans);
+        LinearLayout card = incomingCard(c, name, num, ct, rel, avatarNum,
+                () -> { try { call.reject(false, null); } catch (Exception ignored) {} },
+                () -> {
+                    try { call.answer(VideoProfile.STATE_AUDIO_ONLY); } catch (Exception ignored) {}
+                    hideIncoming(c);
+                },
+                SimInfo.describe(c, call));
         wrap.addView(card, new FrameLayout.LayoutParams(-1, -2));
 
         final float[] sy = new float[1];
@@ -206,6 +182,50 @@ final class CallOverlay {
     }
 
     private static void hidePopupOnly(Context c) { remove(c, popup); popup = null; }
+
+    /** Render-only: the see-through card this pop-up used to be, so the before state can be shown. */
+    static boolean SOLID_BANNER = true;
+
+    /**
+     * The incoming-call card itself, built apart from the window so it can be shown and checked on
+     * its own. It is filled solid on purpose: the page behind it is someone else's app, and its
+     * words must never read through the name and the line under it.
+     */
+    static LinearLayout incomingCard(Context c, String name, String num, ContactsCache.C ct,
+                                     Relations.R rel, String avatarNum,
+                                     Runnable onReject, Runnable onAnswer, String simTxt) {
+        LinearLayout card = new LinearLayout(c);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(G.dp(c, 12), G.dp(c, 10), G.dp(c, 12), G.dp(c, 10));
+        card.setBackground(SOLID_BANNER
+                ? G.grad(c, 30, new int[]{0xFF243263, 0xFF161F42},
+                        rel == null ? 0xFFFFFFFF : (0xFF000000 | (rel.color & 0x00FFFFFF)))
+                : G.grad(c, 30, new int[]{0xF0243263, 0xF0161F42}, rel == null ? 0x55FFFFFF : rel.color));
+        card.setElevation(G.dp(c, 8));
+        AvatarView av = new AvatarView(c, 52);
+        av.bind(name, ct == null ? null : ct.photo, avatarNum);
+        av.setRelation(rel);
+        card.addView(av);
+        LinearLayout mid = new LinearLayout(c);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        mid.setPadding(G.dp(c, 12), 0, G.dp(c, 8), 0);
+        TextView n = G.tv(c, name.isEmpty() ? (num.isEmpty() ? com.r3.common.Loc.t("Unknown") : num) : name, 17, 0xFFFFFFFF);
+        n.setTypeface(com.r3.common.Loc.bold());
+        n.setSingleLine(true);
+        n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        mid.addView(n);
+        mid.addView(G.tv(c, (rel == null ? com.r3.common.Loc.t("Incoming call") : com.r3.common.Loc.t("Incoming call  \u2022  ") + rel.en)
+                + (simTxt == null || simTxt.isEmpty() ? "" : com.r3.common.Loc.t("  \u2022  ") + simTxt), 13, 0xCCFFFFFF));
+        card.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
+        View dec = T.badge(c, R.drawable.ic_call_end, 46, 22, G.circle(0xFFFF3B30), 0xFFFFFFFF);
+        if (onReject != null) dec.setOnClickListener(v -> onReject.run());
+        card.addView(dec);
+        View ans = T.onAccent(T.badge(c, R.drawable.ic_call, 46, 22, G.circle(G.callGreen(c)), 0xFFFFFFFF));
+        ((LinearLayout.LayoutParams) ans.getLayoutParams()).leftMargin = G.dp(c, 12);
+        if (onAnswer != null) ans.setOnClickListener(v -> onAnswer.run());
+        card.addView(ans);
+        return card;
+    }
 
     static void hideIncoming(Context ctx) {
         Context c = ctx.getApplicationContext();

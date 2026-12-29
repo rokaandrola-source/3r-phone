@@ -262,8 +262,30 @@ public final class T {
         return segment(c, title, opts, cur, cb, false);
     }
 
+    /**
+     * The width these labels need as compact pills, measured with the same text the pills will use.
+     * A strip is sized from this before it is built, so a label is never cut in half on a narrow
+     * screen or at a large system text size.
+     */
+    public static int segWidth(Context c, String[] opts, int sizeSp) {
+        int w = G.dp(c, 14);                   // the track's own padding, and the hair the text needs
+        for (String o : opts) {
+            TextView p = G.tv(c, o, sizeSp, 0xFF000000);
+            p.setSingleLine(true);
+            p.setPadding(G.dp(c, 8), 0, G.dp(c, 8), 0);
+            p.measure(android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            w += p.getMeasuredWidth();
+        }
+        return w;
+    }
+
     /** As above; compact lets the labels take the width they need instead of an equal share. */
     public static View segment(Context c, String title, String[] opts, int cur, IntCb cb, boolean compact) {
+        return segment(c, title, opts, cur, cb, compact, 12);
+    }
+
+    public static View segment(Context c, String title, String[] opts, int cur, IntCb cb, boolean compact, int sizeSp) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(G.dp(c, 14), G.dp(c, 10), G.dp(c, 14), G.dp(c, 12));
@@ -284,7 +306,7 @@ public final class T {
         final TextView[] pills = new TextView[opts.length];
         for (int i = 0; i < opts.length; i++) {
             final int idx = i;
-            TextView p = G.tv(c, opts[i], compact ? 12 : 13, glass ? 0xFF6B7280 : G.pageInk(c, 0xFFFFFFFF));
+            TextView p = G.tv(c, opts[i], compact ? sizeSp : 13, glass ? 0xFF6B7280 : G.pageInk(c, 0xFFFFFFFF));
             if (i == cur) p.setTextColor(glass ? 0xFF1C1C1E : 0xFFFFFFFF);   // on the accent pill the label stays white
             p.setGravity(Gravity.CENTER);
             p.setSingleLine(true);

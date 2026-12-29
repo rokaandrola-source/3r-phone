@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 44) {
+            return new String[]{
+                    Loc.t("Every call row says which line it used, and the incoming-call card is filled solid so nothing behind it reads through the name."),
+                    Loc.t("The call filters keep their full words on any screen width, and the date row beside them gets its own room.")};
+        }
         if (code == 43) {
             return new String[]{
                     Loc.t("Search finds exactly what you type: a name with a number in it is still a name, and only digits search the numbers."),

@@ -636,6 +636,7 @@ public class DialerActivity extends Activity {
 
     @Override protected void onResume() {
         AppLock.veil(this);                      // the fingerprint lock, when it is turned on
+        SimLines.clear();                        // a SIM taken out or put in changes the answer
         try {
             resumeUi();
             updateMinutes();
@@ -1528,8 +1529,28 @@ public class DialerActivity extends Activity {
         });
         recBox.addView(recX, rxl);
         recHeader.addView(recBox, rsl);
-        View seg = T.segment(this, null, new String[]{com.r3.common.Loc.t("All"), com.r3.common.Loc.t("Missed"), com.r3.common.Loc.t("Incoming"), com.r3.common.Loc.t("Outgoing")}, 0, v -> { typeFilter = v; ra.filter(); }, HEAD == 2 && !OLD_SEG);
-        if (HEAD != 2) recHeader.addView(seg, new LinearLayout.LayoutParams(-1, -2));
+        // The filter labels are measured before the strip is built: the longest set that fits is
+        // the one used, and a screen too narrow for "Incoming / Outgoing" gets "In / Out" instead
+        // of a word cut in half. Only when even those will not fit does the row become two rows.
+        String[] longOpts = {com.r3.common.Loc.t("All"), com.r3.common.Loc.t("Missed"), com.r3.common.Loc.t("Incoming"), com.r3.common.Loc.t("Outgoing")};
+        String[] shortOpts = {com.r3.common.Loc.t("All"), com.r3.common.Loc.t("Missed"), com.r3.common.Loc.t("In"), com.r3.common.Loc.t("Out")};
+        int budget = getResources().getDisplayMetrics().widthPixels - dp(28) - dp(64);
+        String[] segOpts = longOpts;
+        int segSize = 12;
+        boolean oneRow = true, segIcon = true;
+        if (HEAD == 2) {
+            int withIcon = budget - dp(28);
+            // The longest words he asked for come first; the filter icon is the first thing given up,
+            // then the words get shorter, then smaller, and only then does the row become two rows.
+            oneRow = T.segWidth(this, segOpts, segSize) <= withIcon;
+            if (!oneRow) { segIcon = false; oneRow = T.segWidth(this, segOpts, segSize) <= budget; }
+            if (!oneRow) { segOpts = shortOpts; segIcon = true; oneRow = T.segWidth(this, segOpts, segSize) <= withIcon; }
+            if (!oneRow) { segIcon = false; oneRow = T.segWidth(this, segOpts, segSize) <= budget; }
+            if (!oneRow) { segSize = 11; oneRow = T.segWidth(this, segOpts, segSize) <= budget; }
+            if (!oneRow) { segSize = 10; oneRow = T.segWidth(this, segOpts, segSize) <= budget; }
+        }
+        View seg = T.segment(this, null, segOpts, 0, v -> { typeFilter = v; ra.filter(); }, HEAD == 2 && !OLD_SEG, segSize);
+        if (HEAD != 2 || !oneRow) recHeader.addView(seg, new LinearLayout.LayoutParams(-1, -2));
 
         HorizontalScrollView hsv = new HorizontalScrollView(this);
         chipsScroll = hsv;
@@ -1550,10 +1571,14 @@ public class DialerActivity extends Activity {
         }
         pickChip = chip(com.r3.common.Loc.t("Pick a date"), this::pickDate);
         hsv.addView(chips);
-        if (HEAD == 2) {
+        if (HEAD == 2 && oneRow) {
             // One row: the call filters are pinned at the start and never move, so the chosen
             // filter is always on screen. Only the dates scroll, in the space that is left, and
-            // the row is scrolled to whichever date is chosen.
+            // the row is scrolled to whichever date is chosen. The date chips are a size down so a
+            // whole one is always in view beside the filters, never a chip cut at the edge.
+            for (TextView ch : dateChips) { ch.setTextSize(11); ch.setPadding(dp(10), dp(7), dp(10), dp(7)); }
+            pickChip.setTextSize(11);
+            pickChip.setPadding(dp(10), dp(7), dp(10), dp(7));
             seg.setPadding(dp(6), dp(2), dp(6), dp(2));
             chips.removeAllViews();
             chips.setPadding(dp(8), 0, dp(6), 0);
@@ -1565,7 +1590,7 @@ public class DialerActivity extends Activity {
             LinearLayout fixed = new LinearLayout(this);
             fixed.setGravity(Gravity.CENTER_VERTICAL);
             fixed.addView(seg, new LinearLayout.LayoutParams(OLD_SEG ? dp(188) : -2, -2));
-            fixed.addView(chipIcon);
+            if (segIcon) fixed.addView(chipIcon);
             LinearLayout outer = new LinearLayout(this);
             outer.setGravity(Gravity.CENTER_VERTICAL);
             outer.setPadding(dp(14), 0, dp(14), dp(8));
@@ -1580,7 +1605,7 @@ public class DialerActivity extends Activity {
         LinearLayout chipRow2 = new LinearLayout(this);
         chipRow2.setGravity(Gravity.CENTER_VERTICAL);
         chipRow2.setPadding(dp(14), 0, dp(14), dp(8));
-        if (HEAD != 2) {
+        if (HEAD != 2 || !oneRow) {
             chipRow2.addView(pickChip);
             recHeader.addView(chipRow2, new LinearLayout.LayoutParams(-1, -2));
         }
@@ -1937,6 +1962,32 @@ public class DialerActivity extends Activity {
      * How often this number and I spoke, and when we last did. Read from the whole log, not from the
      * row in front of him: a filtered list still tells the truth about the person.
      */
+    /** The line chip: "SIM 1" beside the call, the same on every screen, and never hidden. */
+    private void showSim(TextView v, String line) {
+        v.setText(line == null ? "" : line);
+        if (line == null || line.isEmpty()) { v.setVisibility(View.GONE); return; }
+        boolean two = SimInfo.activeLines(this) > 1;
+        boolean light = Vip.lightSurface(this);
+        // On a light page a white wash on a white row is no chip at all: the fill goes dark there.
+        v.setTextColor(two ? 0xFFFFFFFF : ink(light ? 0x99000000 : 0x99FFFFFF));
+        v.setBackground(G.round(this, 7, two ? T.accent(this) : (light ? 0x14000000 : 0x1FFFFFFF)));
+        v.setVisibility(View.VISIBLE);
+    }
+
+    /** The line the last call with this number used, for a row that carries no call of its own. */
+    private String lastSim(String number) {
+        if (number == null || ra == null || ra.all == null) return "";
+        String k = G.key(number);
+        Rec best = null;
+        for (Rec x : ra.all) {
+            if (x == null || x.number == null) continue;
+            boolean same = k.isEmpty() ? number.equals(x.number) : k.equals(G.key(x.number));
+            if (!same) continue;
+            if (best == null || x.date > best.date) best = x;
+        }
+        return best == null ? "" : SimLines.line(this, best.acc);
+    }
+
     private String historyLine(String number) {
         String k = G.key(number);
         int n = 0;
@@ -1957,6 +2008,10 @@ public class DialerActivity extends Activity {
             line = com.r3.common.Loc.t("You spoke") + " " + n + " " + com.r3.common.Loc.t(singular ? "time" : "times");
         }
         if (last > 0) line += "  \u00b7  " + com.r3.common.Loc.t("Last time") + " " + ago(last);
+        // The line the newest call with this number went through, said first: it is the one fact
+        // about the call that the row above no longer has room to explain.
+        String sim = lastSim(number);
+        if (!sim.isEmpty()) line = sim + "  \u00b7  " + line;
         return line;
     }
 
@@ -2248,28 +2303,22 @@ public class DialerActivity extends Activity {
                 h.sub.setText(shown.equals(r.number) ? com.r3.common.Loc.t("Contact") : r.number);
                 h.sub.setTextColor(G.pageInk(DialerActivity.this, 0xCCFFFFFF));
                 h.when.setText("");
-                h.sim.setVisibility(View.GONE);
+                // No call of its own, but the line he last reached this person on is still worth
+                // saying: the row is otherwise the only one on the page without a line.
+                showSim(h.sim, lastSim(r.number));
                 configSwipe(h, r.number);
                 return cv;
             }
             String kind = r.type == CallLog.Calls.OUTGOING_TYPE ? com.r3.common.Loc.t("Outgoing") : missed ? com.r3.common.Loc.t("Missed") : com.r3.common.Loc.t("Incoming");
             String why = DisconnectReasons.recall(DialerActivity.this, r.number, r.date);
             h.sub.setText(priv ? kind : rowSubtitle(shown, r.number, sp.getBoolean("hideNumbers", false), kind,
-                    SimLines.label(DialerActivity.this, r.acc), why, r.count));
+                    null, why, r.count));
             h.sub.setTextColor(RowSkin.subInk(DialerActivity.this, vip, missed));
             h.when.setText(when(r.date));
             h.when.setTextColor(RowSkin.subInk(DialerActivity.this, vip, missed));
-            // Which line the call used, right beside the time: "1" or "2" on a small SIM chip.
-            int slot = sp.getBoolean("simBadge", true) ? SimLines.slot(DialerActivity.this, r.acc) : 0;
-            if (slot > 0) {
-                boolean two = SimInfo.activeLines(DialerActivity.this) > 1;
-                h.sim.setText(String.valueOf(slot));
-                h.sim.setTextColor(two ? 0xFFFFFFFF : ink(0x99FFFFFF));
-                h.sim.setBackground(G.round(DialerActivity.this, 7, two ? T.accent(DialerActivity.this) : (T.mode(DialerActivity.this) == 3 ? 0x14000000 : 0x1FFFFFFF)));
-                h.sim.setVisibility(View.VISIBLE);
-            } else {
-                h.sim.setVisibility(View.GONE);
-            }
+            // Which line the call used, right beside the time: "SIM 1" on a small chip. Every call
+            // row carries it, on a phone with a single line as well, so the column is never missing.
+            showSim(h.sim, SimLines.line(DialerActivity.this, r.acc));
             h.star.setVisibility(View.GONE);
             configSwipe(h, r.number);
             return cv;
@@ -2412,6 +2461,7 @@ public class DialerActivity extends Activity {
             h.sub.setText(c.number + (extra > 0 ? "  \u2022  +" + extra + " " + com.r3.common.Loc.t("more") : ""));
             h.sub.setTextColor(RowSkin.subInk(DialerActivity.this, cvip, false));
             h.star.setVisibility(c.starred ? View.VISIBLE : View.GONE);
+            showSim(h.sim, lastSim(c.number));
             configSwipe(h, c.number);
             return cv;
         }

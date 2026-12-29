@@ -20,32 +20,12 @@ final class SimInfo {
 
     static String describe(Context c, Call call) {
         try {
-            // One line needs no badge, and the account label some phones hand out is not a name
-            // a person should read ("Oppo_LocalQuickDisconnected, LOCAL").
-            if (activeLines(c) < 2) return "";
             PhoneAccountHandle h = call.getDetails().getAccountHandle();
-            if (c.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return fallback(c, call);
-            SubscriptionManager sm = (SubscriptionManager) c.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE);
-            List<SubscriptionInfo> list = sm == null ? null : sm.getActiveSubscriptionInfoList();
-            if (list == null || list.isEmpty()) return fallback(c, call);
-            SubscriptionInfo pick = null;
-            if (h != null && h.getId() != null) {
-                String id = h.getId();
-                for (SubscriptionInfo si : list) {
-                    String icc = si.getIccId();
-                    if (id.equals(String.valueOf(si.getSubscriptionId())) || (icc != null && !icc.isEmpty() && id.contains(icc))) {
-                        pick = si;
-                        break;
-                    }
-                }
-            }
-            if (pick == null && list.size() == 1) pick = list.get(0);
-            if (pick == null) return fallback(c, call);
-            String carrier = pick.getCarrierName() == null ? "" : pick.getCarrierName().toString().trim();
-            if (carrier.indexOf('_') >= 0 || carrier.toUpperCase(java.util.Locale.ROOT).contains("LOCAL")) carrier = "";
-            return com.r3.common.Loc.t("SIM ") + (pick.getSimSlotIndex() + 1) + (carrier.isEmpty() ? "" : "  \u2022  " + carrier);
+            // The same resolution the log rows use, so the pop-up and the row after the call agree
+            // on which line it was. One line in the phone is still a line, and it is still named.
+            return SimLines.label(c, h == null ? null : h.getId());
         } catch (Exception e) {
-            return fallback(c, call);
+            return "";
         }
     }
 

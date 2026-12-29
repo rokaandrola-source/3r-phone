@@ -240,7 +240,7 @@ public class PhoneSettingsActivity extends Activity {
             T.add(this, cs, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Call screen"),
                     com.r3.common.Loc.t("Buttons, order and the photo"), () -> startActivity(new Intent(this, CallScreenActivity.class))));
             T.add(this, cs, T.switchRow(this, R.drawable.ic_sim, 0xFF8E8E93, com.r3.common.Loc.t("Hide phone numbers"), "hideNumbers", false));
-            T.add(this, cs, T.switchRow(this, R.drawable.ic_sim, T.accent(this), com.r3.common.Loc.t("Show the SIM on every call"), "simBadge", true));
+            // The line a call used is part of the row now, on every screen: there is nothing to switch off.
             T.add(this, cs, T.switchRow(this, R.drawable.ic_missed, 0xFFFF453A,
                     com.r3.common.Loc.t("Remind me about a missed call"), Reminder.KEY_ON, true));
             T.add(this, cs, T.switchRow(this, R.drawable.ic_edit, T.accent(this),
