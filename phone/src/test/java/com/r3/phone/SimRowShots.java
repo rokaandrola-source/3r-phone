@@ -47,11 +47,6 @@ public class SimRowShots {
                 .setDisplayName("Etisalat").setCarrierName("Etisalat").buildSubscriptionInfo());
         Shadows.shadowOf((SubscriptionManager) ctx.getSystemService(android.content.Context.TELEPHONY_SUBSCRIPTION_SERVICE))
                 .setActiveSubscriptionInfoList(list);
-        System.out.println("SUBSET set=" + list.size() + " read=" + (((SubscriptionManager) RuntimeEnvironment.getApplication()
-                .getSystemService(android.content.Context.TELEPHONY_SUBSCRIPTION_SERVICE)).getActiveSubscriptionInfoList() == null ? -1
-                : ((SubscriptionManager) RuntimeEnvironment.getApplication()
-                .getSystemService(android.content.Context.TELEPHONY_SUBSCRIPTION_SERVICE)).getActiveSubscriptionInfoList().size())
-                + " perm=" + (RuntimeEnvironment.getApplication().checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == 0));
     }
 
     private void boot(String language, String qualifiers) throws Exception {
@@ -92,12 +87,6 @@ public class SimRowShots {
             lr.setAccessible(true);
             lr.invoke(a);
         } catch (Exception ignored) {}
-        System.out.println("DIAGCTX perm=" + (a.checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == 0)
-                + " list=" + (((SubscriptionManager) a.getSystemService(android.content.Context.TELEPHONY_SUBSCRIPTION_SERVICE))
-                .getActiveSubscriptionInfoList() == null ? -1 : ((SubscriptionManager) a.getSystemService(android.content.Context.TELEPHONY_SUBSCRIPTION_SERVICE))
-                .getActiveSubscriptionInfoList().size()));
-        System.out.println("DIAG lang=" + language + " slot5=" + SimLines.slot(a, "5") + " line5=" + SimLines.line(a, "5")
-                + " lines=" + SimInfo.activeLines(a) + " carrier=" + SimLines.label(a, "5"));
         for (int k = 0; k < 6; k++) { Thread.sleep(200); org.robolectric.shadows.ShadowLooper.idleMainLooper(); lay(); }
     }
 
