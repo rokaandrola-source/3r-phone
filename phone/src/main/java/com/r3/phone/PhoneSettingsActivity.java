@@ -168,14 +168,14 @@ public class PhoneSettingsActivity extends Activity {
      */
     private void buildTop() {
         LinearLayout card = T.group(this);
-        cat(card, "look", R.drawable.ic_palette, 0xFF4E9E6A, "Appearance & look", "Theme, background, text size, language");
-        cat(card, "calls", R.drawable.ic_call, G.callGreen(this), "Calls & answering", "Answering, call screen, photos, reminders");
-        cat(card, "dialer", R.drawable.ic_dialpad, 0xFF8E8E93, "Dialer & log", "Opening tab, taps, swipes, speed dial");
-        cat(card, "block", R.drawable.ic_block, 0xFFFF453A, "Blocking & spam", "Blocking, silencing, verification codes");
-        cat(card, "privacy", R.drawable.ic_shield, 0xFF5E5CE6, "Privacy & lock", "App lock, private contacts");
-        cat(card, "sos", R.drawable.ic_alarm, 0xFFFF453A, "Emergency", "Contact, five presses, numbers");
-        cat(card, "tools", R.drawable.ic_heart, 0xFFFF4D8D, "Tools & backup", "Card, cleanup, backup, Excel");
-        cat(card, "help", R.drawable.ic_info, T.accent(this), "About & help", "Suggestion, support, updates");
+        cat(card, "look", R.drawable.ic_palette, T.ACCENTS[T.SAGE], "Appearance & look", "Theme, background, text size, language");
+        cat(card, "calls", R.drawable.ic_call, T.ACCENTS[T.SAGE], "Calls & answering", "Answering, call screen, photos, reminders");
+        cat(card, "dialer", R.drawable.ic_dialpad, T.ACCENTS[T.SAGE], "Dialer & log", "Opening tab, taps, swipes, speed dial");
+        cat(card, "block", R.drawable.ic_block, T.ACCENTS[T.SAGE], "Blocking & spam", "Blocking, silencing, verification codes");
+        cat(card, "privacy", R.drawable.ic_shield, T.ACCENTS[T.SAGE], "Privacy & lock", "App lock, private contacts");
+        cat(card, "sos", R.drawable.ic_alarm, T.ACCENTS[T.SAGE], "Emergency", "Contact, five presses, numbers");
+        cat(card, "tools", R.drawable.ic_heart, T.ACCENTS[T.SAGE], "Tools & backup", "Card, cleanup, backup, Excel");
+        cat(card, "help", R.drawable.ic_info, T.ACCENTS[T.SAGE], "About & help", "Suggestion, support, updates");
         box.addView(card);
     }
 
@@ -232,11 +232,9 @@ public class PhoneSettingsActivity extends Activity {
             // The ringer can only come back on a silent phone with this access, so it is asked for plainly,
             // right beside the other incoming-call switches it belongs to.
             if (!Silence.allowed(this)) {
-                T.add(this, ic, T.row(this, R.drawable.ic_moon, 0xFF5E5CE6,
+                T.add(this, ic, T.row(this, R.drawable.ic_moon, T.accent(this),
                         com.r3.common.Loc.t("Let the ringer work when someone calls twice"),
-                        com.r3.common.Loc.t("Allow"), () -> Silence.ask(this)));
-                T.add(this, ic, T.row(this, R.drawable.ic_info, 0xFF8E8E93,
-                        com.r3.common.Loc.t("Without this access 3R Phone cannot bring the ringer back on a silent phone."), "", () -> {}));
+                        com.r3.common.Loc.t("Needed to bring the ringer back on a silent phone"), () -> Silence.ask(this)));
             }
 
             T.add(this, cs, T.row(this, R.drawable.ic_call, G.callGreen(this), com.r3.common.Loc.t("Call screen"),
@@ -280,34 +278,6 @@ public class PhoneSettingsActivity extends Activity {
             box.addView(sec("Appearance"));
             LinearLayout ap = T.group(this);
             final android.content.SharedPreferences scalePrefs = getSharedPreferences("phone", 0);
-            T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Display size"),
-                    new String[]{com.r3.common.Loc.t("Small"), com.r3.common.Loc.t("Default"), com.r3.common.Loc.t("Large")},
-                    scaleIndex(com.r3.common.G.uiScale(this)), v -> {
-                        scalePrefs.edit().putFloat("dispScale", v == 0 ? 0.88f : v == 2 ? 1.14f : 1f).apply();
-                        com.r3.common.G.resetScale();
-                        recreate();
-                    }));
-            T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Text size"),
-                    new String[]{com.r3.common.Loc.t("Small"), com.r3.common.Loc.t("Default"), com.r3.common.Loc.t("Large"), com.r3.common.Loc.t("Extra large")},
-                    textIndex(com.r3.common.G.textScale(this)), v -> {
-                        scalePrefs.edit().putFloat("textScale", new float[]{0.9f, 1f, 1.15f, 1.3f}[v]).apply();
-                        com.r3.common.G.resetScale();
-                        recreate();
-                    }));
-            final float recDisp = com.r3.common.G.recommendedDisplay(this);
-            T.add(this, ap, T.row(this, R.drawable.ic_info, G.callGreen(this), com.r3.common.Loc.t("Recommended for this phone"),
-                    com.r3.common.Loc.t("Tap to apply"), () -> {
-                        scalePrefs.edit().putFloat("dispScale", recDisp).putFloat("textScale", 1f).apply();
-                        com.r3.common.G.resetScale();
-                        recreate();
-                    }));
-            // Three languages, always in this order: English, فصحى, مصري.
-            T.add(this, ap, T.segment(this, "Language", new String[]{"English", "\u0627\u0644\u0639\u0631\u0628\u064a\u0629", "\u0645\u0635\u0631\u064a"},
-                    langIndex(com.r3.common.Loc.mode()), v -> {
-                        com.r3.common.Loc.setMode(this, new String[]{"en", "ar", "arz"}[v]);
-                        startActivity(new Intent(this, DialerActivity.class)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-                    }));
             T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Theme"), new String[]{com.r3.common.Loc.t("Glass"), com.r3.common.Loc.t("Dark"), com.r3.common.Loc.t("Black"), com.r3.common.Loc.t("Calm")}, sp.getInt("theme", 0), v -> {
                 // The calm look starts on sage, the accent the admin app uses; a colour he picked himself is kept.
                 if (v == 3 && sp.getInt("accent", 0) == 0) sp.edit().putInt("accent", T.SAGE);
@@ -341,6 +311,8 @@ public class PhoneSettingsActivity extends Activity {
             });
             bl.addView(sb);
             T.add(this, ap, bl);
+            T.add(this, ap, T.row(this, R.drawable.ic_palette, 0xFF4E9E6A, com.r3.common.Loc.t("App icon"),
+                    IconPick.currentName(this), () -> IconPick.picker(this)));
             LinearLayout colors = new LinearLayout(this);
             colors.setOrientation(LinearLayout.VERTICAL);
             colors.setPadding(dp(14), dp(10), dp(14), dp(12));
@@ -348,6 +320,8 @@ public class PhoneSettingsActivity extends Activity {
             LinearLayout dots = new LinearLayout(this);
             dots.setPadding(0, dp(10), 0, 0);
             int cur = sp.getInt("accent", 0);
+            // The glass and calm pages draw sage whatever is stored: the tick has to agree with them.
+            if ((T.mode(this) == 0 || T.mode(this) == 3) && cur == 0) cur = T.SAGE;
             for (int i = 0; i < T.ACCENTS.length; i++) {
                 final int idx = i;
                 View c = T.badge(this, i == cur ? R.drawable.ic_check : R.drawable.ic_info, 34, i == cur ? 19 : 1, G.circle(T.ACCENTS[i]), G.pageInk(this, 0xFFFFFFFF));
@@ -362,8 +336,34 @@ public class PhoneSettingsActivity extends Activity {
             dotScroll.addView(dots);
             colors.addView(dotScroll);
             T.add(this, ap, colors);
-            T.add(this, ap, T.row(this, R.drawable.ic_palette, 0xFF4E9E6A, com.r3.common.Loc.t("App icon"),
-                    IconPick.currentName(this), () -> IconPick.picker(this)));
+            T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Text size"),
+                    new String[]{com.r3.common.Loc.t("Small"), com.r3.common.Loc.t("Default"), com.r3.common.Loc.t("Large"), com.r3.common.Loc.t("Extra large")},
+                    textIndex(com.r3.common.G.textScale(this)), v -> {
+                        scalePrefs.edit().putFloat("textScale", new float[]{0.9f, 1f, 1.15f, 1.3f}[v]).apply();
+                        com.r3.common.G.resetScale();
+                        recreate();
+                    }));
+            T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Display size"),
+                    new String[]{com.r3.common.Loc.t("Small"), com.r3.common.Loc.t("Default"), com.r3.common.Loc.t("Large")},
+                    scaleIndex(com.r3.common.G.uiScale(this)), v -> {
+                        scalePrefs.edit().putFloat("dispScale", v == 0 ? 0.88f : v == 2 ? 1.14f : 1f).apply();
+                        com.r3.common.G.resetScale();
+                        recreate();
+                    }));
+            final float recDisp = com.r3.common.G.recommendedDisplay(this);
+            T.add(this, ap, T.row(this, R.drawable.ic_info, G.callGreen(this), com.r3.common.Loc.t("Recommended for this phone"),
+                    com.r3.common.Loc.t("Tap to apply"), () -> {
+                        scalePrefs.edit().putFloat("dispScale", recDisp).putFloat("textScale", 1f).apply();
+                        com.r3.common.G.resetScale();
+                        recreate();
+                    }));
+            // Three languages, always in this order: English, فصحى, مصري.
+            T.add(this, ap, T.segment(this, "Language", new String[]{"English", "\u0627\u0644\u0639\u0631\u0628\u064a\u0629", "\u0645\u0635\u0631\u064a"},
+                    langIndex(com.r3.common.Loc.mode()), v -> {
+                        com.r3.common.Loc.setMode(this, new String[]{"en", "ar", "arz"}[v]);
+                        startActivity(new Intent(this, DialerActivity.class)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                    }));
             box.addView(ap);
         }
 

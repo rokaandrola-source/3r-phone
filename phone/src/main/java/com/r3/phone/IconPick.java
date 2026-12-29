@@ -30,7 +30,10 @@ final class IconPick {
 
     private IconPick() {}
 
-    static int current(Context c) { return T.sp(c).getInt(KEY, 0); }
+    /** The gradient face ships as the default: it is the icon a fresh install shows. */
+    static final int DEFAULT = 2;
+
+    static int current(Context c) { return T.sp(c).getInt(KEY, DEFAULT); }
 
     static void apply(Context c, int index) {
         if (index < 0 || index >= ALIASES.length) return;

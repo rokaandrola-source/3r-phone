@@ -1102,5 +1102,7 @@ final class EgDict {
         m.put("Dialing", "الاتصال");
     
         m.put("Blocking & spam", "الأرقام المزعجة");
+    
+        m.put("Needed to bring the ringer back on a silent phone", "محتاجينه علشان الرنين يرجع على التليفون الصامت");
     }
 }
