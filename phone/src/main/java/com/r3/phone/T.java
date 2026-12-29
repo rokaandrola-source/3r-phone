@@ -278,16 +278,34 @@ public final class T {
         // The words take their colour from the card they sit on, and the line under the title keeps
         // a share of the row instead of eating it: a long description used to squeeze the title to
         // four letters a line.
-        TextView t = G.tv(c, title, 16, onCard(c, 0xFFFFFFFF));
-        t.setPadding(G.dp(c, 14), 0, G.dp(c, 6), 0);
-        t.setMaxLines(2);
-        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        if (value != null && !value.isEmpty()) {
-            TextView v = G.tv(c, value, 14, onCard(c, 0xCCFFFFFF));
+        // A description goes under the title, on the same left edge as every other row; a short
+        // state ("Yes", "Allow", "Slide to answer") stays on the right where it reads as a value.
+        final boolean stacked = value != null && !value.isEmpty()
+                && (value.length() > 20 || title.length() > 22);
+        if (stacked) {
+            LinearLayout col = new LinearLayout(c);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding(G.dp(c, 14), 0, G.dp(c, 8), 0);
+            TextView t = G.tv(c, title, 16, onCard(c, 0xFFFFFFFF));
+            t.setMaxLines(2);
+            TextView v = G.tv(c, value, 13, onCard(c, 0xCCFFFFFF));
             v.setSingleLine(true);
             v.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            v.setMaxWidth((int) (c.getResources().getDisplayMetrics().widthPixels * 0.44f));
-            row.addView(v);
+            col.addView(t, new LinearLayout.LayoutParams(-1, -2));
+            col.addView(v, new LinearLayout.LayoutParams(-1, -2));
+            row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+        } else {
+            TextView t = G.tv(c, title, 16, onCard(c, 0xFFFFFFFF));
+            t.setPadding(G.dp(c, 14), 0, G.dp(c, 6), 0);
+            t.setMaxLines(2);
+            row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+            if (value != null && !value.isEmpty()) {
+                TextView v = G.tv(c, value, 14, onCard(c, 0xCCFFFFFF));
+                v.setSingleLine(true);
+                v.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                v.setMaxWidth((int) (c.getResources().getDisplayMetrics().widthPixels * 0.44f));
+                row.addView(v);
+            }
         }
         if (r != null) {
             row.addView(icon(c, R.drawable.ic_chevron, 20, onCard(c, 0x99FFFFFF)));
