@@ -1646,7 +1646,7 @@ public class DialerActivity extends Activity {
         View chipIcon = T.icon(this, R.drawable.ic_filter, 20, ink(0xCCFFFFFF));
         chips.addView(chipIcon);
         ((LinearLayout.LayoutParams) chips.getChildAt(0).getLayoutParams()).rightMargin = dp(8);
-        String[] labels = {com.r3.common.Loc.t("Any day"), com.r3.common.Loc.t("Today"), com.r3.common.Loc.t("Yesterday"), com.r3.common.Loc.t("Last 7 days")};
+        String[] labels = {com.r3.common.Loc.t("Any day"), com.r3.common.Loc.t("Today"), com.r3.common.Loc.t("Yesterday"), com.r3.common.Loc.t("7 days")};
         for (int i = 0; i < 4; i++) {
             final int idx = i;
             dateChips[i] = chip(labels[i], () -> { dateMode = idx; refreshChips(); ra.filter(); });
@@ -1664,11 +1664,14 @@ public class DialerActivity extends Activity {
             pickChip.setPadding(dp(10), dp(7), dp(10), dp(7));
             seg.setPadding(dp(6), dp(2), dp(6), dp(2));
             chips.removeAllViews();
-            chips.setPadding(dp(8), 0, dp(6), 0);
+            chips.setPadding(dp(14), 0, dp(10), dp(8));
+            // The dates in the order he asked for: Any day first, then the days, and the calendar
+            // last. They sit on their own row under the call filters, so every one of them is
+            // whole: nothing is cut at the edge of the screen any more.
+            chips.addView(dateChips[0]);
             chips.addView(dateChips[1]);
             chips.addView(dateChips[2]);
             chips.addView(dateChips[3]);
-            chips.addView(dateChips[0]);
             chips.addView(pickChip);
             LinearLayout fixed = new LinearLayout(this);
             fixed.setGravity(Gravity.CENTER_VERTICAL);
@@ -1676,10 +1679,10 @@ public class DialerActivity extends Activity {
             if (segIcon) fixed.addView(chipIcon);
             LinearLayout outer = new LinearLayout(this);
             outer.setGravity(Gravity.CENTER_VERTICAL);
-            outer.setPadding(dp(14), 0, dp(14), dp(8));
+            outer.setPadding(dp(14), 0, dp(14), 0);
             outer.addView(fixed, new LinearLayout.LayoutParams(-2, -2));
-            outer.addView(hsv, new LinearLayout.LayoutParams(0, -2, 1f));
             recHeader.addView(outer, new LinearLayout.LayoutParams(-1, -2));
+            recHeader.addView(hsv, new LinearLayout.LayoutParams(-1, -2));
         } else {
             recHeader.addView(hsv, new LinearLayout.LayoutParams(-1, -2));
         }
