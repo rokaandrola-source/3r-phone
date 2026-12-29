@@ -32,13 +32,13 @@ public class VipShots {
     }
 
     @Test public void theThreePlaces() throws Exception {
-        String[] place = {"start", "end", "pill"};
+        String[] place = {"pill"};
         for (int theme = 0; theme <= 1; theme++) {
-            for (int p = 0; p < 3; p++) {
+            for (int p = 0; p < 1; p++) {
                 for (int on = 0; on <= 1; on++) {
                     boot(theme);
                     Vip.set(RuntimeEnvironment.getApplication(), "01002846010", on == 1);
-                    ProfileActivity.vipPlace = p;
+                    ProfileActivity.vipPlace = 2;
                     Intent i = new Intent(RuntimeEnvironment.getApplication(), ProfileActivity.class)
                             .putExtra("number", "01002846010").putExtra("name", "أم ركان").putExtra("id", -1L).putExtra("photo", "");
                     ActivityController<ProfileActivity> c = Robolectric.buildActivity(ProfileActivity.class, i).setup();
@@ -55,7 +55,7 @@ public class VipShots {
                     Bitmap full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
                     decor.draw(new Canvas(full));
                     Bitmap crop = Bitmap.createBitmap(full, 0, 0, w, Math.min(h, (int) (h * 0.46)));
-                    String name = "vip-" + (theme == 0 ? "glass" : "dark") + "-" + place[p] + (on == 1 ? "-on" : "-off");
+                    String name = "vip2-" + (theme == 0 ? "glass" : "dark") + "-" + place[p] + (on == 1 ? "-on" : "-off");
                     save(crop, name);
                     c.close();
                 }

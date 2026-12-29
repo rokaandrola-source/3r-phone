@@ -184,6 +184,8 @@ public class ProfileActivity extends Activity {
     private String key() { return G.key(info.number); }
 
     private void build() {
+        box.setClipChildren(false);
+        box.setClipToPadding(false);
         box.removeAllViews();
         final Info in = info;
         final boolean known = in.id > 0;
@@ -205,12 +207,14 @@ public class ProfileActivity extends Activity {
         // The VIP mark sits on the photo itself, so it is reachable the moment the page opens and
         // never needs a row of its own. It is its own control: it reads and writes Vip only.
         android.widget.FrameLayout photo = new android.widget.FrameLayout(this);
+        photo.setClipChildren(false);
+        photo.setClipToPadding(false);
         photo.addView(av, new android.widget.FrameLayout.LayoutParams(dp(120), dp(120)));
         photo.addView(vipMark(in), vipWhere());
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(dp(120), dp(120));
         pl.gravity = Gravity.CENTER_HORIZONTAL;
         pl.topMargin = dp(6);
-        if (vipPlace == 2) pl.bottomMargin = dp(8);
+        if (vipPlace == 2) pl.bottomMargin = dp(12);
         box.addView(photo, pl);
 
         TextView nm = G.tv(this, in.name.isEmpty() ? (in.number.isEmpty() ? com.r3.common.Loc.t("Unknown") : in.number) : in.name, 28, G.pageInk(this, 0xFFFFFFFF));
@@ -465,8 +469,8 @@ public class ProfileActivity extends Activity {
         int size = dp(38);
         android.widget.FrameLayout.LayoutParams l;
         if (vipPlace == 2) {
-            l = new android.widget.FrameLayout.LayoutParams(dp(38), dp(26), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-            l.bottomMargin = -dp(6);
+            l = new android.widget.FrameLayout.LayoutParams(dp(46), dp(22), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            l.bottomMargin = -dp(11);
         } else {
             l = new android.widget.FrameLayout.LayoutParams(size, size,
                     Gravity.TOP | (vipPlace == 0 ? Gravity.START : Gravity.END));
@@ -489,7 +493,7 @@ public class ProfileActivity extends Activity {
         else pill.setBackground(T.card(this, vipPlace == 2 ? 13 : 19));
         android.widget.ImageView star = new android.widget.ImageView(this);
         star.setImageResource(on ? R.drawable.ic_star : R.drawable.ic_star_border);
-        star.setColorFilter(on ? 0xFFFFFFFF : G.pageInk(this, 0x99000000));
+        star.setColorFilter(on ? G.fg(this, 0xFFFFFFFF) : G.pageInk(this, 0x99000000));
         int starDp = vipPlace == 2 ? 15 : 20;
         pill.addView(star, new LinearLayout.LayoutParams(dp(starDp), dp(starDp)));
         if (vipPlace == 2) {
