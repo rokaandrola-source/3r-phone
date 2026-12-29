@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 55) {
+            return new String[]{
+                    Loc.t("The pad's own surface reaches the bottom of the screen now, under the navigation bar, with no strip of the picture left under it."),
+                    Loc.t("With the pad away the picture fills the whole screen: no edge of the pad and no digit is left at the bottom, and the pill floats on the picture.")};
+        }
         if (code == 54) {
             return new String[]{
                     Loc.t("Your own picture is behind the app again in every look: the light looks keep a light wash over it and the dark looks a dark one, so every word stays readable."),

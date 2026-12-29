@@ -326,6 +326,8 @@ final class ArDict {
         m.put("7 days", "٧ أيام");
         m.put("Your own picture is behind the app again in every look: the light looks keep a light wash over it and the dark looks a dark one, so every word stays readable.", "صورتك بقت ورا التطبيق تاني في كل الأشكال: الأشكال الفاتحة بتحط عليها طبقة فاتحة والغامقة طبقة غامقة، فكل كلمة تفضل مقروءة.");
         m.put("The blur slider starts at zero now, so the picture is exactly as it is; move it if you want it softer.", "سلايدر التمويه بقى بيبدأ من صفر، يعني الصورة زي ما هي بالظبط؛ حركه لو عايزها أنعم.");
+        m.put("The pad's own surface reaches the bottom of the screen now, under the navigation bar, with no strip of the picture left under it.", "لوحة الأرقام بقت بتنزل لآخر الشاشة، تحت شريط التنقل، من غير أي شريط من الصورة يفضل تحتها.");
+        m.put("With the pad away the picture fills the whole screen: no edge of the pad and no digit is left at the bottom, and the pill floats on the picture.", "ولما تشيل اللوحة، الصورة بتملأ الشاشة كلها: مفيش حرف من اللوحة ولا رقم فاضل تحت، والبيل بيعوم على الصورة.");
         m.put("A VIP row's gold edge now sits on the row's own edge, with no colour left under it, and a missed row's red does the same.", "حد صف الـ VIP الدهبي بقى على حرف الصف نفسه، من غير أي لون فاضل تحته، وصف المكالمة الفايتة الأحمر كمان.");
         m.put("The gold shine is back and travels round that edge, the same weight all the way round.", "اللمعة الدهبي رجعت وبتلف على الحد ده، وسمكها واحد طول الطريق.");
         m.put("A VIP row carries a slow gold shine round its edge, and the colour of a VIP or a missed row closes on all four sides.", "صف الـ VIP بقى عليه لمعة دهبي بتلف على الحد بهدوء، ولون صف الـ VIP والفايتة بيقفل من الأربع جهات.");
