@@ -1029,6 +1029,7 @@ final class EgDict {
         m.put("Could not share the card", "الكارت ما اتعملهوش شير");
         m.put("Contact cleanup", "تنضيف الأسماء");
         m.put("Delete selected", "احذف المختار");
+        m.put("Smart select", "تحديد ذكي");
         m.put("Reading the address book…", "بقرا الأسماء…");
         m.put("The address book is clean", "الأسماء نضيفة، مفيش حاجة تتشال");
         m.put("The same number saved more than once", "نفس الرقم متسجل أكتر من مرة");

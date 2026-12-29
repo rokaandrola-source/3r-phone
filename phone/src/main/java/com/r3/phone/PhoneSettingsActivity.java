@@ -468,8 +468,6 @@ public class PhoneSettingsActivity extends Activity {
                         ti.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                         startActivity(ti);
                     }));
-            T.add(this, ag, T.row(this, R.drawable.ic_info, 0xFF8E8E93, com.r3.common.Loc.t("Share the scroll log"),
-                    com.r3.common.Loc.t("Temporary: for the scrolling fix"), () -> ScrollLog.share(this)));
             T.add(this, ag, T.row(this, R.drawable.ic_mail, 0xFFFF9500, com.r3.common.Loc.t("Suggestion or complaint"),
                     com.r3.common.Loc.t("Tell us what you think"), () -> startActivity(new Intent(this, FeedbackActivity.class))));
 

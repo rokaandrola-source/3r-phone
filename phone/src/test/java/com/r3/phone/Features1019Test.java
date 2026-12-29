@@ -12,6 +12,8 @@ import android.net.Uri;
 import android.os.Looper;
 import android.provider.ContactsContract;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import com.r3.common.Loc;
 
@@ -134,6 +136,30 @@ public class Features1019Test {
         shoot(a, "38-cleanup");
     }
 
+    @Test public void theCleanupScreenAfterSmartSelect() throws Exception {
+        ShadowContentResolver.registerProviderInternal(ContactsContract.AUTHORITY, new MessyContacts());
+        Activity a = Robolectric.buildActivity(CleanupActivity.class).setup().get();
+        Thread.sleep(300);
+        shadowOf(Looper.getMainLooper()).idle();
+        View smart = byText(a.getWindow().getDecorView(), Loc.t("Smart select"));
+        assertNotNull("the smart select button is in the header", smart);
+        smart.performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        shoot(a, "39-cleanup-smart");
+    }
+
+    private static View byText(View root, String text) {
+        if (root instanceof TextView && text.contentEquals(((TextView) root).getText())) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View v = byText(g.getChildAt(i), text);
+                if (v != null) return v;
+            }
+        }
+        return null;
+    }
+
     private void shoot(Activity a, String name) throws Exception {
         View root = a.getWindow().getDecorView();
         root.measure(View.MeasureSpec.makeMeasureSpec(822, View.MeasureSpec.EXACTLY),
@@ -157,6 +183,8 @@ public class Features1019Test {
                 {"01198765432", "01198765432"},
                 {"محمود النجار", "01234567890"},
                 {"سارة", "01234567890"},
+                {"Smsm \uD83D\uDE0A", "01009998888"},
+                {"3my Samy", "01009998888"},
                 {"كريم", "01277778888"},
         };
 

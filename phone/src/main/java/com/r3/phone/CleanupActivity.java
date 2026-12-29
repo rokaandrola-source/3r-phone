@@ -45,6 +45,7 @@ public class CleanupActivity extends Activity {
 
     private LinearLayout box;
     private TextView action;
+    private ScrollView scroller;
     private final List<List<Row>> groups = new ArrayList<>();   // duplicate numbers
     private final List<Row> nameless = new ArrayList<>();
     private final Set<Long> chosen = new LinkedHashSet<>();
@@ -62,21 +63,39 @@ public class CleanupActivity extends Activity {
         root.addView(col, new FrameLayout.LayoutParams(-1, -1));
         G.insets(root, col);
 
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
+        // The title stays in the middle of the screen whatever the two ends carry: the way back on
+        // one side, the smart select on the other.
+        FrameLayout head = new FrameLayout(this);
         head.setPadding(dp(14), dp(12), dp(16), dp(6));
         View back = T.badge(this, R.drawable.ic_back, 44, 24, T.card(this, 22), com.r3.common.G.pageInk(this, 0xFFFFFFFF));
         back.setOnClickListener(v -> finish());
-        head.addView(back);
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(dp(44), dp(44));
+        blp.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
+        head.addView(back, blp);
         TextView t = G.tv(this, Loc.t("Contact cleanup"), 20, 0xFFFFFFFF);
         t.setTypeface(Loc.bold());
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
-        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        head.addView(new View(this), new LinearLayout.LayoutParams(dp(44), dp(1)));
+        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(-1, -2);
+        tlp.gravity = Gravity.CENTER;
+        tlp.setMarginStart(dp(92));
+        tlp.setMarginEnd(dp(92));
+        head.addView(t, tlp);
+        // One press ticks every duplicate but the one name worth keeping. It only ticks: the delete
+        // stays a separate press by the person, and the ticks can be changed by hand afterwards.
+        TextView smart = G.tv(this, Loc.t("Smart select"), 13, 0xFFFFFFFF);
+        smart.setTypeface(Loc.bold());
+        smart.setGravity(Gravity.CENTER);
+        smart.setPadding(dp(14), dp(9), dp(14), dp(9));
+        smart.setBackground(T.accentBg(this, 18));
+        smart.setOnClickListener(v -> smartSelect());
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(-2, -2);
+        slp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+        head.addView(smart, slp);
         col.addView(head);
 
         ScrollView sv = new ScrollView(this);
+        scroller = sv;
         sv.setVerticalScrollBarEnabled(false);
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -147,6 +166,62 @@ public class CleanupActivity extends Activity {
                 build();
             });
         }).start();
+    }
+
+    /**
+     * Ticks every duplicate but the one name worth keeping in each group. The keeper is the name that
+     * carries an emoji - the name its owner actually uses - and otherwise the fullest name: letters
+     * and spaces beat a bare number or a shorthand.
+     */
+    private void smartSelect() {
+        chosen.clear();
+        for (List<Row> g : groups) {
+            Row keep = keeper(g);
+            for (Row r : g) if (keep == null || r.id != keep.id) chosen.add(r.id);
+        }
+        int y = scroller == null ? 0 : scroller.getScrollY();
+        build();
+        if (scroller != null) scroller.scrollTo(0, y);
+        updateAction();
+    }
+
+    private static Row keeper(List<Row> g) {
+        Row best = null;
+        for (Row r : g) {
+            if (best == null) { best = r; continue; }
+            boolean em = hasEmoji(r.name), bestEm = hasEmoji(best.name);
+            if (em != bestEm) { if (em) best = r; continue; }
+            if (weight(r.name) > weight(best.name)) best = r;
+        }
+        return best;
+    }
+
+    /** True when the name carries an emoji. */
+    private static boolean hasEmoji(String n) {
+        if (n == null) return false;
+        for (int i = 0; i < n.length(); ) {
+            int cp = n.codePointAt(i);
+            if ((cp >= 0x1F000 && cp <= 0x1FAFF) || (cp >= 0x2600 && cp <= 0x27BF)
+                    || (cp >= 0x2B00 && cp <= 0x2BFF) || (cp >= 0x1F1E6 && cp <= 0x1F1FF)
+                    || (cp >= 0xFE00 && cp <= 0xFE0F) || cp == 0x2764) return true;
+            i += Character.charCount(cp);
+        }
+        return false;
+    }
+
+    /** How much a name looks like the one a person would keep: letters first, then spaces. */
+    private static int weight(String n) {
+        if (n == null || n.isEmpty()) return -1000;
+        int letters = 0, spaces = 0, other = 0;
+        for (int i = 0; i < n.length(); ) {
+            int cp = n.codePointAt(i);
+            if (Character.isLetter(cp)) letters++;
+            else if (Character.isWhitespace(cp)) spaces++;
+            else other++;
+            i += Character.charCount(cp);
+        }
+        boolean bare = letters == 0 || n.replaceAll("[^0-9]", "").equals(n.replaceAll("\\s", ""));
+        return (bare ? -1000 : 0) + letters * 4 + spaces * 2 - other;
     }
 
     private void build() {

@@ -322,7 +322,6 @@ public class DialerActivity extends Activity {
         super.onCreate(b);
         G.style(this);
         sp = T.sp(this);
-        ScrollWatch.start(this);      // temporary: per-frame trace of the recents list
         Silence.restore(this);        // if a repeat call ever left Do Not Disturb off, opening the app puts it back
         // Pull the published document in the background: announcement, release, theme, supporters.
         final android.content.Context ctx = getApplicationContext();
@@ -723,7 +722,6 @@ public class DialerActivity extends Activity {
 
     private void refreshRecents() {
         if (recentsList != null && listBusy) { pendingRecentsRefresh = true; return; }
-        ScrollWatch.dataChange(this, "refreshRecents");
         ra.notifyDataSetChanged();
     }
 
@@ -768,16 +766,9 @@ public class DialerActivity extends Activity {
     private void startLoads() {
         if (has(Manifest.permission.READ_CONTACTS)) {
             ContactsCache.load(this, () -> {
-                long t0 = System.currentTimeMillis();
-                ScrollLog.w(this, "LOAD", "contacts ready");
                 if (csearch != null) ca.filter(csearch.getText().toString());
-                long t1 = System.currentTimeMillis();
-                ScrollLog.w(this, "LOAD", "contacts filter " + (t1 - t0) + "ms");
                 updateSmart();
-                long t2 = System.currentTimeMillis();
-                ScrollLog.w(this, "LOAD", "smart " + (t2 - t1) + "ms");
                 refreshRecents();
-                ScrollLog.w(this, "LOAD", "rebuild " + (System.currentTimeMillis() - t2) + "ms");
             });
         }
     }
@@ -1706,29 +1697,18 @@ public class DialerActivity extends Activity {
         recentsList = new ListView(this);
         recentsList.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
             @Override public void onScrollStateChanged(android.widget.AbsListView v, int state) {
-                int prev = listState;
                 listState = state;
-                ScrollLog.w(DialerActivity.this, "STATE", "old=" + prev + " new=" + state);
-                ScrollWatch.state(DialerActivity.this, (ListView) v, state);
                 listBusy = state != android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
                 if (!listBusy && pendingRecentsRefresh) { pendingRecentsRefresh = false; ra.notifyDataSetChanged(); }
             }
             @Override public void onScroll(android.widget.AbsListView v, int first, int visible, int total) {
-                if (first != lastFirst) {
-                    lastFirst = first;
-                    ScrollLog.w(DialerActivity.this, "SCROLL", "first=" + first + " visible=" + visible + " total=" + total);
-                }
-                ScrollWatch.tick(DialerActivity.this, (ListView) v);
+                if (first != lastFirst) lastFirst = first;
             }
         });
         recentsList.setDivider(null);
         recentsList.setSelector(android.R.color.transparent);
         recentsList.setVerticalScrollBarEnabled(false);
         recentsList.setClipToPadding(false);
-        // Temporary trace: what the list itself sees, and every change of its height.
-        ScrollWatch.touch(recentsList, this);
-        recentsList.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) ->
-                ScrollLog.w(this, "LAYOUT", "h " + (ob - ot) + " -> " + (b - t) + " w " + (orr - ol) + " -> " + (r - l)));
         recentsList.setPadding(dp(14), dp(2), dp(14), dp(10) + barExtraPad());
         recentsList.setAdapter(ra);
         // Scrolling follows the finger with no damping at all, and the fling is quicker than the
@@ -2306,7 +2286,6 @@ public class DialerActivity extends Activity {
                 out = withHeads;
             }
             data = out;
-            ScrollWatch.dataChange(DialerActivity.this, "filter");
             notifyDataSetChanged();
 
             if (recEmpty != null) {
@@ -2327,7 +2306,6 @@ public class DialerActivity extends Activity {
         @Override public int getItemViewType(int i) { return data.get(i).type == TYPE_DAY ? 1 : 0; }
 
         @Override public View getView(int i, View cv, ViewGroup p) {
-            ScrollLog.w(DialerActivity.this, "BIND", "pos=" + i + " reuse=" + (cv != null));
             Rec r = data.get(i);
             if (r.type == TYPE_DAY) {
                 TextView t;

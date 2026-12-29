@@ -73,7 +73,6 @@ public class SwipeRow extends FrameLayout {
     }
 
     @Override public boolean onInterceptTouchEvent(MotionEvent e) {
-        ScrollLog.w(getContext(), "ROW-INTERCEPT", "action=" + e.getActionMasked() + " drag=" + drag);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 downX = e.getRawX();
