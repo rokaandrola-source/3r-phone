@@ -306,7 +306,7 @@ public final class G {
         long ver = 0;
         // Frosted by default: a sharp wallpaper behind translucent cards reads as a flat colour,
         // not as glass. The slider in the settings moves it either way.
-        int blur = sp.getInt("wallBlur", 6);
+        int blur = sp.getInt("wallBlur", 0);
         if (id == 3) ver = new File(a.getFilesDir(), "wall.jpg").lastModified();
         long key = id * 1000003L + ver + blur * 7919L;
         if (wallBmp == null || wallKey != key) {

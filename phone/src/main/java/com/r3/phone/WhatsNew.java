@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 54) {
+            return new String[]{
+                    Loc.t("Your own picture is behind the app again in every look: the light looks keep a light wash over it and the dark looks a dark one, so every word stays readable."),
+                    Loc.t("The blur slider starts at zero now, so the picture is exactly as it is; move it if you want it softer.")};
+        }
         if (code == 53) {
             return new String[]{
                     Loc.t("A VIP row's gold edge now sits on the row's own edge, with no colour left under it, and a missed row's red does the same."),

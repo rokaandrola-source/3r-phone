@@ -324,6 +324,8 @@ final class EgDict {
         m.put("Large", "\u0643\u0628\u064a\u0631");
         m.put("Last 7 days", "\u0622\u062e\u0631 7 \u0623\u064a\u0627\u0645");
         m.put("7 days", "٧ أيام");
+        m.put("Your own picture is behind the app again in every look: the light looks keep a light wash over it and the dark looks a dark one, so every word stays readable.", "صورتك بقت ورا التطبيق تاني في كل الأشكال: الأشكال الفاتحة بتحط عليها طبقة فاتحة والغامقة طبقة غامقة، فكل كلمة تفضل مقروءة.");
+        m.put("The blur slider starts at zero now, so the picture is exactly as it is; move it if you want it softer.", "سلايدر التمويه بقى بيبدأ من صفر، يعني الصورة زي ما هي بالظبط؛ حركه لو عايزها أنعم.");
         m.put("A VIP row's gold edge now sits on the row's own edge, with no colour left under it, and a missed row's red does the same.", "حد صف الـ VIP الدهبي بقى على حرف الصف نفسه، من غير أي لون فاضل تحته، وصف المكالمة الفايتة الأحمر كمان.");
         m.put("The gold shine is back and travels round that edge, the same weight all the way round.", "اللمعة الدهبي رجعت وبتلف على الحد ده، وسمكها واحد طول الطريق.");
         m.put("A VIP row carries a slow gold shine round its edge, and the colour of a VIP or a missed row closes on all four sides.", "صف الـ VIP بقى عليه لمعة دهبي بتلف على الحد بهدوء، ولون صف الـ VIP والفايتة بيقفل من الأربع جهات.");

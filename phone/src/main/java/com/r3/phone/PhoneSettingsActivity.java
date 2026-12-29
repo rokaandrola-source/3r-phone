@@ -318,11 +318,11 @@ public class PhoneSettingsActivity extends Activity {
             LinearLayout bl = new LinearLayout(this);
             bl.setOrientation(LinearLayout.VERTICAL);
             bl.setPadding(dp(14), dp(10), dp(14), dp(12));
-            TextView bt = G.tv(this, com.r3.common.Loc.t("Background blur: ") + gp.getInt("wallBlur", 6), 15, G.pageInk(this, 0xFFFFFFFF));
+            TextView bt = G.tv(this, com.r3.common.Loc.t("Background blur: ") + gp.getInt("wallBlur", 0), 15, G.pageInk(this, 0xFFFFFFFF));
             bl.addView(bt);
             SeekBar sb = new SeekBar(this);
             sb.setMax(25);
-            sb.setProgress(gp.getInt("wallBlur", 6));
+            sb.setProgress(gp.getInt("wallBlur", 0));
             sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 public void onProgressChanged(SeekBar s, int v, boolean user) { bt.setText(com.r3.common.Loc.t("Background blur: ") + v); }
                 public void onStartTrackingTouch(SeekBar s) {}
