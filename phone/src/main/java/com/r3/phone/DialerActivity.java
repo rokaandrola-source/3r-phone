@@ -2401,9 +2401,10 @@ public class DialerActivity extends Activity {
             if (shown.isEmpty()) shown = r.number == null ? "" : r.number.trim();
             if (shown.isEmpty()) shown = com.r3.common.Loc.t("Unknown");
             if (priv) shown = com.r3.common.Loc.t("Private Number");
-            // A VIP row is gold as a whole: the card, the name and the line under it. Glass rows are
-            // flat, so there is no card to paint - the name and the time carry the gold and the red.
-            h.row.setBackground(T.mode(DialerActivity.this) == 0 ? null
+            // A VIP row is gold as a whole: the card, the name and the line under it. Glass rows stay
+            // flat, so there the colour is a wash behind the row instead of a card.
+            h.row.setBackground(T.mode(DialerActivity.this) == 0
+                    ? RowSkin.wash(DialerActivity.this, vip, missed)
                     : RowSkin.card(DialerActivity.this, vip, missed, 20));
             h.nm.setText(Vip.name(DialerActivity.this, shown + (r.count > 1 ? "  (" + r.count + ")" : ""),
                     r.number, !Vip.lightSurface(DialerActivity.this)));
