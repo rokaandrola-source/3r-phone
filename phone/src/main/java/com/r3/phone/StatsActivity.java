@@ -79,7 +79,7 @@ public class StatsActivity extends Activity {
         LinearLayout days = T.group(this);
         long max = 1;
         for (Stats.Day d : week) max = Math.max(max, d.seconds);
-        SimpleDateFormat name = new SimpleDateFormat("EEEE", new Locale("ar"));
+        SimpleDateFormat name = new SimpleDateFormat("EEEE", com.r3.common.Loc.isAr() ? new java.util.Locale("ar", "EG") : java.util.Locale.US);
         for (Stats.Day d : week) {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);

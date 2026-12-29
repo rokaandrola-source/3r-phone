@@ -119,6 +119,6 @@ final class Scheduled {
     }
 
     static String describe(long at) {
-        return new SimpleDateFormat("EEE d MMM · h:mm a", new Locale("ar")).format(new Date(at));
+        return new SimpleDateFormat("EEE d MMM · h:mm a", com.r3.common.Loc.isAr() ? new java.util.Locale("ar", "EG") : java.util.Locale.US).format(new Date(at));
     }
 }

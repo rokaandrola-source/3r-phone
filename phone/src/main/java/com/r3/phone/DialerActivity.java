@@ -549,7 +549,7 @@ public class DialerActivity extends Activity {
         // Latin digits on purpose: Arabic-Indic digits break in the Arabic face.
         boolean ar = com.r3.common.Loc.isAr();
         minutesText.setText((seconds / 60) + (ar ? " د" : "m"));
-        minutesToday.setText(ar ? "النهاردة" : "today");
+        minutesToday.setText(ar ? "النهاردة" : "Today");
         minutesBadge.setVisibility(View.VISIBLE);
     }
 
@@ -1199,7 +1199,7 @@ public class DialerActivity extends Activity {
         if (dateChips[0] == null || pickChip == null) return;
         for (int k = 0; k < 4; k++) dateChips[k].setBackground(dateMode == k ? T.accentBg(this, 16) : T.card(this, 16));
         pickChip.setBackground(dateMode == 4 ? T.accentBg(this, 16) : T.card(this, 16));
-        pickChip.setText(dateMode == 4 ? new SimpleDateFormat(com.r3.common.Loc.t("EEE d MMM yyyy"), Locale.getDefault()).format(new Date(customDay)) : com.r3.common.Loc.t("Pick a date"));
+        pickChip.setText(dateMode == 4 ? new SimpleDateFormat(com.r3.common.Loc.t("EEE d MMM yyyy"), appLocale()).format(new Date(customDay)) : com.r3.common.Loc.t("Pick a date"));
     }
 
     private void pickDate() {
@@ -1232,8 +1232,8 @@ public class DialerActivity extends Activity {
     /** A day heading: the words for today and yesterday, then the weekday with its date. */
     private String dayLabel(long day) {
         long today = dayStart(System.currentTimeMillis());
-        if (day >= today) return com.r3.common.Loc.t("today");
-        if (day >= addDays(today, -1)) return com.r3.common.Loc.t("yesterday");
+        if (day >= today) return com.r3.common.Loc.t("Today");
+        if (day >= addDays(today, -1)) return com.r3.common.Loc.t("Yesterday");
         if (com.r3.common.Loc.isAr()) {
             String wd = new SimpleDateFormat("EEEE", new Locale("ar")).format(new Date(day));
             String md = latin(new SimpleDateFormat("d MMMM", new Locale("ar")).format(new Date(day)));
@@ -1297,16 +1297,24 @@ public class DialerActivity extends Activity {
     }
 
     /**
+     * The locale the app itself is in: an English screen on an Arabic phone must not borrow the
+     * phone's "\u0635" or its month names. Latin digits everywhere, as he asked.
+     */
+    private java.util.Locale appLocale() {
+        return com.r3.common.Loc.isAr() ? new java.util.Locale("ar", "EG") : java.util.Locale.US;
+    }
+
+    /**
      * The hour of a call, always in Latin digits: the day is already said by the heading above the
      * row, so the row itself carries the time and nothing else.
      */
     private String when(long t) {
-        return latin(DateFormat.getTimeFormat(this).format(new Date(t)));
+        return latin(java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, appLocale()).format(new Date(t)));
     }
 
     /** The day and the hour together, for the lines that are not under a day heading. */
     private String whenFull(long t) {
-        return latin(new SimpleDateFormat(com.r3.common.Loc.t("d MMM"), Locale.getDefault()).format(new Date(t)))
+        return latin(new SimpleDateFormat(com.r3.common.Loc.t("d MMM"), appLocale()).format(new Date(t)))
                 + "  " + when(t);
     }
 
@@ -1459,10 +1467,10 @@ public class DialerActivity extends Activity {
     /** A past moment the way a person says it: the hour today, the hour yesterday, then the date. */
     private String ago(long t) {
         long today = dayStart(System.currentTimeMillis());
-        String clock = latin(DateFormat.getTimeFormat(this).format(new Date(t)));
-        if (t >= today) return com.r3.common.Loc.t("today") + " " + clock;
-        if (t >= addDays(today, -1)) return com.r3.common.Loc.t("yesterday") + " " + clock;
-        return latin(new SimpleDateFormat(com.r3.common.Loc.t("d MMM"), Locale.getDefault()).format(new Date(t))) + " " + clock;
+        String clock = latin(java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, appLocale()).format(new Date(t)));
+        if (t >= today) return com.r3.common.Loc.t("Today") + " " + clock;
+        if (t >= addDays(today, -1)) return com.r3.common.Loc.t("Yesterday") + " " + clock;
+        return latin(new SimpleDateFormat(com.r3.common.Loc.t("d MMM"), appLocale()).format(new Date(t))) + " " + clock;
     }
 
     private void shareNumber(String number, String name) {

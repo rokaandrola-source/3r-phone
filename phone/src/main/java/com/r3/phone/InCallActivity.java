@@ -673,7 +673,7 @@ public class InCallActivity extends Activity {
                 .setPositiveButton(com.r3.common.Loc.t("Save"), (d, w) -> {
                     String t = et.getText().toString().trim();
                     if (t.isEmpty()) return;
-                    String line = "\u2022 " + new SimpleDateFormat(com.r3.common.Loc.t("d MMM HH:mm"), Locale.getDefault()).format(new Date()) + "  " + t;
+                    String line = "\u2022 " + new SimpleDateFormat(com.r3.common.Loc.t("d MMM HH:mm"), com.r3.common.Loc.isAr() ? new java.util.Locale("ar", "EG") : java.util.Locale.US).format(new Date()) + "  " + t;
                     sp.edit().putString(key, old.isEmpty() ? line : old + com.r3.common.Loc.t("\n") + line).apply();
                 }).setNegativeButton(com.r3.common.Loc.t("Close"), null).show();
     }

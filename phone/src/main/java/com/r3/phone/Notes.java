@@ -121,6 +121,6 @@ final class Notes {
     }
 
     static String when(long at) {
-        return new SimpleDateFormat("h:mm a", new Locale("ar")).format(new Date(at));
+        return new SimpleDateFormat("h:mm a", com.r3.common.Loc.isAr() ? new java.util.Locale("ar", "EG") : java.util.Locale.US).format(new Date(at));
     }
 }

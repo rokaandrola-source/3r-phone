@@ -83,12 +83,15 @@ public class GlassShots {
     @Test public void recentsArabic() throws Exception { dialer("ar", true); }
     @Test public void recentsEnglish() throws Exception { dialer("en", true); }
 
-    @Test public void settingsArabic() throws Exception {
-        boot("ar");
+    @Test public void settingsArabic() throws Exception { settings("ar"); }
+    @Test public void settingsEnglish() throws Exception { settings("en"); }
+
+    private void settings(String lang) throws Exception {
+        boot(lang);
         org.robolectric.android.controller.ActivityController<PhoneSettingsActivity> c =
                 Robolectric.buildActivity(PhoneSettingsActivity.class).setup();
         for (int k = 0; k < 6; k++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
-        save(c.get(), "settings-ar");
+        save(c.get(), "settings-" + lang);
         c.close();
     }
 
