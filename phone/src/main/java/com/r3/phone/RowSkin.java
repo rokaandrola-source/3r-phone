@@ -29,19 +29,9 @@ final class RowSkin {
      */
     static Drawable wash(Context c, boolean vip, boolean missed) {
         if (!vip && !missed) return null;
-        // The border is drawn inside the row on all four sides: a stroke on the very bottom edge
-        // was half outside the row and the list cut it off, which is what looked broken.
-        // The glass row keeps a hairline in its last 2dp; the border is lifted above it so the
-        // line is never partly covered and its weight is the same all the way round.
-        int side = Math.round(G.dp(c, 3)), top = Math.round(G.dp(c, 2)), bottom = Math.round(G.dp(c, 4));
-        if (vip) return new android.graphics.drawable.InsetDrawable(VipGlow.make(c), side, top, side, bottom);
-        GradientDrawable d = new GradientDrawable();
-        d.setShape(GradientDrawable.RECTANGLE);
-        d.setCornerRadius(G.dp(c, 16));
-        int line = Math.max(1, Math.round(G.dp(c, 1.5f)));   // the same weight as the VIP line
-        d.setColor(0x24FF453A);
-        d.setStroke(line, 0x66C0392B);
-        return new android.graphics.drawable.InsetDrawable(d, side, top, side, bottom);
+        // The tint and its line are one drawable that keeps its own margin inside the row, so the
+        // line can never be drawn on the row's last pixels where the hairline between rows sits.
+        return VipGlow.make(c, vip);
     }
 
     /** The missed row: the same idea as the gold VIP card, in red, so it reads at a glance. */

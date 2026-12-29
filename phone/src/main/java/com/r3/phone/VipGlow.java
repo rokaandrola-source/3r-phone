@@ -40,25 +40,33 @@ final class VipGlow extends Drawable {
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF box = new RectF();
+    private final RectF washBox = new RectF();
     private final Matrix shift = new Matrix();
     private final float radius;
     private final float stroke;
+    private final float sidePad, topPad, bottomPad;
     private LinearGradient shine;
     private float shineSpan;
 
-    private VipGlow(Context c) {
+    private final boolean vip;
+
+    private VipGlow(Context c, boolean vip) {
+        this.vip = vip;
         radius = G.dp(c, 16);
         stroke = Math.max(1f, G.dp(c, 1.5f));
-        fill.setColor(0x2ED9AE4A);
+        sidePad = G.dp(c, 3);
+        topPad = G.dp(c, 2);
+        bottomPad = G.dp(c, 4);
+        fill.setColor(vip ? 0x2ED9AE4A : 0x24FF453A);
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeWidth(stroke);
-        line.setColor(0xFFC9A227);
+        line.setColor(vip ? 0xFFC9A227 : 0x66C0392B);
         shinePaint.setStyle(Paint.Style.STROKE);
         shinePaint.setStrokeWidth(stroke);
         LIVE.add(new WeakReference<>(this));
     }
 
-    static Drawable make(Context c) { return new VipGlow(c); }
+    static Drawable make(Context c, boolean vip) { return new VipGlow(c, vip); }
 
     /** Starts the one animator, unless the phone asked for no animations. */
     static void start(Context c) {
@@ -101,13 +109,19 @@ final class VipGlow extends Drawable {
         Rect b = getBounds();
         if (b.width() <= 0 || b.height() <= 0) return;
         float half = stroke / 2f;
-        box.set(b.left + half, b.top + half, b.right - half, b.bottom - half);
-        cv.drawRoundRect(box, radius, radius, fill);
+        // The border keeps its own margin inside whatever bounds the row gives it, so it can never
+        // be drawn on the row's last pixels where the hairline between rows is painted.
+        box.set(b.left + sidePad + half, b.top + topPad + half,
+                b.right - sidePad - half, b.bottom - bottomPad - half);
+        if (box.width() <= 0 || box.height() <= 0) return;
+        // The tint itself still covers the row from top to bottom; only the line keeps a margin.
+        washBox.set(b.left + sidePad, b.top, b.right - sidePad, b.bottom);
+        cv.drawRoundRect(washBox, radius, radius, fill);
         // The border itself is one solid gold line, drawn whole: no part of it can fade into the
         // row, which is what made it look broken. The shine is a separate, additive pass on top of
         // that line, so the line is continuous whatever the shine is doing.
         cv.drawRoundRect(box, radius, radius, line);
-        if (!still) {
+        if (!still && vip) {
             float span = b.width() + b.height();
             if (shine == null || shineSpan != span) {
                 // A long, soft lift inside the line itself: the same colour, only a little
