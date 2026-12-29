@@ -790,7 +790,7 @@ public class DialerActivity extends Activity {
     /** A nearly solid white card, for the things that sit on top of the pad and must read cleanly. */
     private GradientDrawable solidPill(float r) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(T.mode(this) == 0 ? 0xFAFFFFFF : 0xF2FFFFFF);
+        g.setColor(T.mode(this) == 0 ? 0xFFFFFFFF : 0xF2FFFFFF);   // glass cards are solid: no ghost of the list behind them
         g.setCornerRadius(dp(r));
         g.setStroke(Math.max(1, dp(1)), T.mode(this) == 0 ? 0xFFE7EAEF : 0x33FFFFFF);
         return g;
@@ -976,7 +976,9 @@ public class DialerActivity extends Activity {
             // just the numbers on the sheet with a hairline round the edge, starting at the top of
             // the sheet instead of floating in the middle of it. The sheet itself is built at the
             // end of this method, so the column here carries no background of its own.
-            k.setPadding(dp(6), dp(8), dp(6), dp(10));
+            // No side padding here: each row carries its own, so the three columns can spread to the
+            // edges of the sheet the way the reference shows them.
+            k.setPadding(0, dp(8), 0, dp(10));
             k.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         }
 
@@ -1030,53 +1032,64 @@ public class DialerActivity extends Activity {
 
         String[][] rows = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"*", "0", "#"}};
         String[][] subs = {{"", com.r3.common.Loc.t("ABC"), com.r3.common.Loc.t("DEF")}, {com.r3.common.Loc.t("GHI"), com.r3.common.Loc.t("JKL"), com.r3.common.Loc.t("MNO")}, {com.r3.common.Loc.t("PQRS"), com.r3.common.Loc.t("TUV"), com.r3.common.Loc.t("WXYZ")}, {"", "+", ""}};
+        // Glass spreads the three columns across the full sheet width, the way the reference lays them
+        // out: each key owns a third of the row, so the columns sit far apart instead of huddling in
+        // the middle. Side padding is what keeps the outer columns off the sheet edge.
+        final int rowSide = glass ? dp(15) : 0;
         for (int r = 0; r < 4; r++) {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER);
             // 1-2-3 left to right, the way every phone keypad reads, even in an Arabic screen.
             row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            if (glass) row.setPadding(rowSide, 0, rowSide, 0);
             for (int c = 0; c < 3; c++) {
                 final String key = rows[r][c];
                 SpannableStringBuilder sb = new SpannableStringBuilder(key);
-                sb.setSpan(new AbsoluteSizeSpan(28, true), 0, key.length(), 0);
+                sb.setSpan(new AbsoluteSizeSpan(glass ? 34 : 28, true), 0, key.length(), 0);
                 if (!subs[r][c].isEmpty()) {
                     int st = sb.length();
                     sb.append(com.r3.common.Loc.t("\n")).append(subs[r][c]);
-                    sb.setSpan(new AbsoluteSizeSpan(9, true), st, sb.length(), 0);
+                    sb.setSpan(new AbsoluteSizeSpan(glass ? 10 : 9, true), st, sb.length(), 0);
                     sb.setSpan(new ForegroundColorSpan(ink(0xCCFFFFFF)), st, sb.length(), 0);
                 }
                 TextView t = G.tv(this, "", 12, ink(0xFFFFFFFF));
                 t.setText(sb);
                 t.setGravity(Gravity.CENTER);
                 t.setBackground(glass ? null : T.card(this, 40));
+                if (glass) t.setLineSpacing(dp(4), 1f);   // air between the digit and its letters
                 t.setOnClickListener(v -> { v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); beep(key.charAt(0)); typeKey(key); });
                 if (key.equals("0")) t.setOnLongClickListener(v -> { typeKey("+"); return true; });
                 else if (key.charAt(0) >= '1' && key.charAt(0) <= '9') t.setOnLongClickListener(v -> speedDial(key.charAt(0) - '0'));
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(glass ? 64 : 78), dp(glass ? 64 : 78));
-                lp.setMargins(dp(glass ? 5 : 9), dp(glass ? 5 : 6), dp(glass ? 5 : 9), dp(glass ? 5 : 6));
-                row.addView(t, lp);
+                if (glass) {
+                    LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, dp(64), 1f);
+                    cell.setMargins(0, dp(5), 0, dp(5));
+                    row.addView(t, cell);
+                } else {
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(78), dp(78));
+                    lp.setMargins(dp(9), dp(6), dp(9), dp(6));
+                    row.addView(t, lp);
+                }
             }
             k.addView(row);
         }
         LinearLayout last = new LinearLayout(this);
         last.setGravity(Gravity.CENTER);
+        last.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        if (glass) last.setPadding(rowSide, 0, rowSide, 0);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(glass ? 64 : 78), dp(glass ? 64 : 78));
         lp.setMargins(dp(glass ? 5 : 9), dp(glass ? 5 : 6), dp(glass ? 5 : 9), dp(glass ? 5 : 6));
         final int keyBox = glass ? 64 : 78;
         addBtn = T.badge(this, R.drawable.ic_person_add, keyBox, 30, T.card(this, 40), ink(0xFFFFFFFF));
-        addBtn.setLayoutParams(new LinearLayout.LayoutParams(lp));
         addBtn.setVisibility(glass ? View.VISIBLE : View.INVISIBLE);
         addBtn.setOnClickListener(v -> startActivity(new Intent(this, ContactEditActivity.class).putExtra("number", number())));
-        last.addView(addBtn);
+        addButton(last, addBtn, glass);
         View call = T.onAccent(T.badge(this, R.drawable.ic_call, keyBox, 34, G.green(this, 40), 0xFFFFFFFF));
-        call.setLayoutParams(new LinearLayout.LayoutParams(lp));
         fireOnDown(call, this::placeFromKeypad);
-        last.addView(call);
+        addButton(last, call, glass);
         View del = T.badge(this, R.drawable.ic_backspace, keyBox, 26, T.card(this, 40), 0xFF1C1C1E);
-        del.setLayoutParams(new LinearLayout.LayoutParams(lp));
         del.setOnClickListener(v -> backspace());
         del.setOnLongClickListener(v -> { display.setText(""); return true; });
-        last.addView(del);
+        addButton(last, del, glass);
         k.addView(last);
         if (glass) {
             // The pad as a sheet over the list: keys only, hanging off the bottom of the page, top
@@ -1127,6 +1140,24 @@ public class DialerActivity extends Activity {
         CallFit fit = new CallFit(this);
         fit.addView(k, new FrameLayout.LayoutParams(-1, -1));
         return fit;
+    }
+
+    /**
+     * One button of the bottom row. In glass each button sits in its own third of the row, centred, so
+     * the three stay evenly spread under the three columns of digits; elsewhere they keep the old boxes.
+     */
+    private void addButton(LinearLayout row, View button, boolean glass) {
+        if (!glass) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(78), dp(78));
+            lp.setMargins(dp(9), dp(6), dp(9), dp(6));
+            row.addView(button, lp);
+            return;
+        }
+        FrameLayout cell = new FrameLayout(this);
+        LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(0, dp(64), 1f);
+        cellLp.setMargins(0, dp(5), 0, dp(5));
+        cell.addView(button, new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER));
+        row.addView(cell, cellLp);
     }
 
     /** What the glass look's round grid button opens: the screens that are not one of the three tabs. */
