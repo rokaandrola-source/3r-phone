@@ -659,6 +659,7 @@ public class DialerActivity extends Activity {
     }
 
     @Override protected void onResume() {
+        VipGlow.start(this);   // the gold shine on the VIP rows runs only while the screen is up
         AppLock.veil(this);                      // the fingerprint lock, when it is turned on
         SimLines.clear();                        // a SIM taken out or put in changes the answer
         try {
@@ -751,7 +752,7 @@ public class DialerActivity extends Activity {
         loadRecents();
     }
 
-    @Override protected void onPause() { Tour.detach(this); super.onPause(); }
+    @Override protected void onPause() { Tour.detach(this); VipGlow.stop(); super.onPause(); }
 
     @Override protected void onStop() { AppLock.left(); super.onStop(); }
 

@@ -1,0 +1,133 @@
+package com.r3.phone;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.provider.Settings;
+import android.view.animation.LinearInterpolator;
+
+import com.r3.common.G;
+
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+
+/**
+ * The VIP row's border: a gold shine that travels along it, slowly and quietly.
+ *
+ * <p>One animator drives every row on screen - not one per row - and it only invalidates the rows
+ * themselves, never the list. The gradient is built once per size and moved with a matrix, so a
+ * frame costs two rounded rectangles and no allocation. When the phone has animations switched off
+ * the border is plain gold and no animator runs at all.</p>
+ */
+final class VipGlow extends Drawable {
+
+    private static final long CYCLE = 2800;          // one slow pass of the shine
+    private static final ArrayList<WeakReference<VipGlow>> LIVE = new ArrayList<>();
+    private static ValueAnimator anim;
+    private static float phase;
+    private static boolean still;
+
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF box = new RectF();
+    private final Matrix shift = new Matrix();
+    private final float radius;
+    private final float stroke;
+    private LinearGradient shine;
+    private float shineSpan;
+
+    private VipGlow(Context c) {
+        radius = G.dp(c, 16);
+        stroke = Math.max(1f, G.dp(c, 1.4f));
+        fill.setColor(0x2ED9AE4A);
+        line.setStyle(Paint.Style.STROKE);
+        line.setStrokeWidth(stroke);
+        LIVE.add(new WeakReference<>(this));
+    }
+
+    static Drawable make(Context c) { return new VipGlow(c); }
+
+    /** Starts the one animator, unless the phone asked for no animations. */
+    static void start(Context c) {
+        still = animationsOff(c);
+        if (still) { stop(); return; }
+        if (anim != null) { if (!anim.isStarted()) anim.start(); return; }
+        anim = ValueAnimator.ofFloat(0f, 1f);
+        anim.setDuration(CYCLE);
+        anim.setRepeatCount(ValueAnimator.INFINITE);
+        anim.setInterpolator(new LinearInterpolator());
+        anim.addUpdateListener(a -> { phase = (Float) a.getAnimatedValue(); redraw(); });
+        anim.start();
+    }
+
+    static void stop() {
+        if (anim != null) { anim.cancel(); anim = null; }
+    }
+
+    /** A held frame, for a still render of the shine. */
+    static void holdAt(float p) { phase = p; redraw(); }
+
+    private static boolean animationsOff(Context c) {
+        try {
+            return Settings.Global.getFloat(c.getContentResolver(),
+                    Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static void redraw() {
+        for (int i = LIVE.size() - 1; i >= 0; i--) {
+            VipGlow d = LIVE.get(i).get();
+            if (d == null) LIVE.remove(i);
+            else d.invalidateSelf();
+        }
+    }
+
+    @Override public void draw(Canvas cv) {
+        Rect b = getBounds();
+        if (b.width() <= 0 || b.height() <= 0) return;
+        float half = stroke / 2f;
+        box.set(b.left + half, b.top + half, b.right - half, b.bottom - half);
+        cv.drawRoundRect(box, radius, radius, fill);
+        if (still) {
+            line.setShader(null);
+            line.setColor(0x99C9A227);
+        } else {
+            float span = b.width() + b.height();
+            if (shine == null || shineSpan != span) {
+                shine = new LinearGradient(0, 0, span, 0,
+                        new int[]{0xFFB0861F, 0xFFFFF2BE, 0xFFB0861F},
+                        new float[]{0.32f, 0.5f, 0.68f}, Shader.TileMode.MIRROR);
+                shineSpan = span;
+            }
+            // The band starts off the left edge and sweeps past the right one: a slow pass, not a
+            // flicker.
+            shift.setTranslate(phase * span * 2f - span * 0.5f, 0);
+            shine.setLocalMatrix(shift);
+            line.setShader(shine);
+        }
+        cv.drawRoundRect(box, radius, radius, line);
+    }
+
+    @Override public void setAlpha(int alpha) {
+        fill.setAlpha(alpha);
+        line.setAlpha(alpha);
+    }
+
+    @Override public void setColorFilter(ColorFilter cf) {
+        fill.setColorFilter(cf);
+        line.setColorFilter(cf);
+    }
+
+    @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+}
