@@ -70,7 +70,9 @@ public final class T {
         }
     }
 
-    public static final int[] ACCENTS = {0xFF0A84FF, 0xFF30D158, 0xFFFF375F, 0xFFFF9F0A, 0xFFBF5AF2, 0xFF64D2FF, 0xFF7EA69B};
+    // The sage green is the app's own accent and the first swatch, in every theme: the iOS blue
+    // was rejected on the real phone. Blue is still here as the last choice.
+    public static final int[] ACCENTS = {0xFF7EA69B, 0xFF30D158, 0xFFFF375F, 0xFFFF9F0A, 0xFFBF5AF2, 0xFF64D2FF, 0xFF0A84FF};
     /** Sage, the calm look's own accent: the last dot. */
     public static final int SAGE = 6;
     public static final String[] ACCENT_NAMES = {com.r3.common.Loc.t("Blue"), com.r3.common.Loc.t("Green"), com.r3.common.Loc.t("Pink"), com.r3.common.Loc.t("Orange"), com.r3.common.Loc.t("Purple"), com.r3.common.Loc.t("Cyan"), com.r3.common.Loc.t("Sage")};
@@ -90,8 +92,8 @@ public final class T {
 
     public static int accent(Context c) {
         int i = sp(c).getInt("accent", 0);
-        // The calm page and the glass page are sage and gold; the bright blue belongs to neither.
-        if ((mode(c) == 3 || mode(c) == 0) && i == 0) return ACCENTS[SAGE];
+        // Sage is the default everywhere, dark themes included.
+        if (i == 0) return ACCENTS[0];
         return ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, i))];
     }
 
@@ -113,7 +115,12 @@ public final class T {
 
     /** The ink that belongs on an accent-filled button: the calm and glass sage is a light green,
      *  so white on it reads at 2.5:1. Dark ink there, white on the dark looks' blue. */
-    public static int onAccent(Context c) { return G.inkPage(c) ? 0xFF10231E : 0xFFFFFFFF; }
+    public static int onAccent(Context c) {
+        int a = accent(c);
+        double l = 0.2126 * srgb(Color.red(a)) + 0.7152 * srgb(Color.green(a)) + 0.0722 * srgb(Color.blue(a));
+        return l > 0.30 ? 0xFF10231E : 0xFFFFFFFF;   // a light accent takes dark ink, whatever the page
+    }
+    private static double srgb(int v) { double x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }
 
     public static Drawable whitePill(Context c, float r) {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
@@ -347,7 +354,7 @@ public final class T {
         for (int i = 0; i < opts.length; i++) {
             final int idx = i;
             TextView p = G.tv(c, opts[i], compact ? sizeSp : 13, glass ? 0xFF6B7280 : G.pageInk(c, 0xFFFFFFFF));
-            if (i == cur) p.setTextColor(glass ? 0xFF1C1C1E : 0xFFFFFFFF);   // on the accent pill the label stays white
+            if (i == cur) p.setTextColor(glass ? 0xFF1C1C1E : onAccent(c));   // the ink that reads on the accent
             p.setGravity(Gravity.CENTER);
             p.setSingleLine(true);
             p.setPadding(G.dp(c, compact ? 8 : 4), G.dp(c, compact ? 7 : 9), G.dp(c, compact ? 8 : 4), G.dp(c, compact ? 7 : 9));
@@ -356,7 +363,7 @@ public final class T {
             p.setOnClickListener(v -> {
                 for (int k = 0; k < pills.length; k++) {
                     pills[k].setBackground(k == idx ? (glass ? whitePill(c, 11) : accentBg(c, 11)) : null);
-                    pills[k].setTextColor(k == idx ? (glass ? 0xFF1C1C1E : 0xFFFFFFFF)
+                    pills[k].setTextColor(k == idx ? (glass ? 0xFF1C1C1E : onAccent(c))
                             : (glass ? 0xFF6B7280 : G.pageInk(c, 0xFFFFFFFF)));
                 }
                 cb.on(idx);
