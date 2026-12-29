@@ -45,7 +45,7 @@ public class PadScrollShots {
                 {"أبو ركان", "01002846010"}, {"منى", "01001112222"}, {"رانيا", "01005554444"}};
         FakeContacts.FIRST = null;
         Robolectric.buildContentProvider(FakeContacts.class).create(android.provider.ContactsContract.AUTHORITY).get();
-        Robolectric.buildContentProvider(FakeCallLogDays.class).create("call_log").get();
+        Robolectric.buildContentProvider(FakeCallLogMany.class).create("call_log").get();
     }
 
     private Object field(Activity a, String name) throws Exception {
@@ -89,11 +89,15 @@ public class PadScrollShots {
         if (keys != null) { keys.setTranslationY(keys.getHeight() * 0.55f); }
         save(a, "pad-2-sliding");
 
-        // fully away, the header back, the list at the top
-        Method put = DialerActivity.class.getDeclaredMethod("putPadAway", boolean.class);
-        put.setAccessible(true);
-        if (keys != null) keys.setTranslationY(0);
-        put.invoke(a, true);
+        // fully away: the finger has pulled the sheet right out of the page
+        Field fp = DialerActivity.class.getDeclaredField("padPulled");
+        fp.setAccessible(true);
+        Method travelM = DialerActivity.class.getDeclaredMethod("padTravel");
+        travelM.setAccessible(true);
+        Method place = DialerActivity.class.getDeclaredMethod("placePad");
+        place.setAccessible(true);
+        fp.set(a, (float) (Integer) travelM.invoke(a) + 1f);
+        place.invoke(a);
         for (int k = 0; k < 4; k++) { Thread.sleep(120); org.robolectric.shadows.ShadowLooper.idleMainLooper(); lay(a); }
         save(a, "pad-3-away");
 

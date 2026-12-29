@@ -133,6 +133,7 @@ public class DialerActivity extends Activity {
     private View pageKeys, pageRecents, pageContacts;
     /** True while the glass pad has been pushed away so the recents list above it can be browsed. */
     private boolean padAway;
+
     private final LinearLayout[] tabs = new LinearLayout[3];
     private ListView recentsList, contactsList;
     private EditText csearch;
@@ -455,7 +456,7 @@ public class DialerActivity extends Activity {
         pbl.setMargins(dp(16), dp(4), dp(16), dp(2));
         col.addView(pasteBar, pbl);
 
-        body = new FrameLayout(this);
+        body = new PadHost(this);
         body.setTag("tour:body");
         col.addView(body, new LinearLayout.LayoutParams(-1, 0, 1f));
         // Only the keypad is built at start: the recents and contacts pages are built the first time they are opened.
@@ -733,31 +734,104 @@ public class DialerActivity extends Activity {
     }
 
 
+    /** How far the finger has pulled the sheet down so far, in pixels of the sheet's own travel. */
+    private float padPulled;
+
     /**
-     * Pushes the pad away when the list above it starts to move, and brings it back when the pad is
-     * asked for again. The sheet follows the finger rather than vanishing: it slides down by its own
-     * height, the list keeps its scroll, and the header comes back with it.
+     * The glass pad is a sheet lying over the list. A drag on the page pulls it down with the finger
+     * from the first pixel, quickly, and the rows behind it do not move at all while it goes: the
+     * sheet is what slides away, so nothing the user is reading jumps. Once it is out of the page
+     * the same gesture carries on as an ordinary scroll. It never comes back on a drag - only the
+     * keypad tab brings it back.
      */
-    private void putPadAway(final boolean away) {
-        if (pageKeys == null || padAway == away) return;
-        padAway = away;
-        final float to = away ? pageKeys.getHeight() : 0f;
-        pageKeys.animate().translationY(to).setDuration(away ? 200 : 180).start();
-        if (blurScrim != null) blurScrim.setVisibility(away ? View.GONE : View.VISIBLE);
-        if (recHeaderBox != null) recHeaderBox.setVisibility(away ? View.VISIBLE : View.GONE);
+    private void pullPad(float dy) {
+        if (pageKeys == null || T.mode(this) != 0) return;
+        int travel = padTravel();
+        if (travel <= 0) return;
+        float span = Math.max(dp(160), travel / 2f);
+        if (dy > 0) {
+            float left = Math.max(0f, span - padPulled);
+            float used = Math.min(dy, left);
+            padPulled += used;
+            float rest = dy - used;
+            if (rest > 0.5f && recentsList != null) recentsList.scrollListBy((int) rest);
+        }
+        placePad();
     }
 
-    /** The list above the pad: normal scrolling, and the first movement pushes the pad away. */
+    /** Puts the sheet where the finger has pulled it, and the header with it. */
+    private void placePad() {
+        if (pageKeys == null || T.mode(this) != 0) return;
+        int travel = padTravel();
+        if (travel <= 0) return;
+        float span = Math.max(dp(160), travel / 2f);
+        float p = padAway ? 1f : Math.min(1f, padPulled / span);
+        if (p >= 1f) padAway = true;
+        pageKeys.setTranslationY(travel * p);
+        if (recHeaderBox != null) recHeaderBox.setTranslationY(-recHeaderBox.getHeight() * (1f - p));
+    }
+
+    /** How far the sheet has to go to be out of the page: the part of it that is on screen. */
+    private int padTravel() {
+        if (pageKeys == null) return 0;
+        if (sheetView != null && body != null) return Math.max(1, body.getHeight() - topInBody(sheetView));
+        return pageKeys.getHeight();
+    }
+
+    /**
+     * The page body, which takes a vertical drag over the list while the sheet is still up: the
+     * sheet is what moves, so the rows under the finger stay exactly where they are. A tap is never
+     * taken, so the rows keep working as they always did.
+     */
+    private class PadHost extends FrameLayout {
+        private float downY, downX, lastY;
+        private boolean pulling;
+
+        PadHost(android.content.Context c) { super(c); }
+
+        @Override public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
+            if (T.mode(DialerActivity.this) != 0 || tab != 0 || padAway) return false;
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    downY = e.getY();
+                    downX = e.getX();
+                    return false;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    float dy = downY - e.getY();
+                    if (Math.abs(dy) > dp(8) && Math.abs(dy) > Math.abs(e.getX() - downX)) {
+                        pulling = true;
+                        lastY = e.getY();
+                        return true;
+                    }
+                    return false;
+            }
+            return false;
+        }
+
+        @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (!pulling) return false;
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_MOVE:
+                    float dy = lastY - e.getY();
+                    lastY = e.getY();
+                    pullPad(dy);
+                    break;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    pulling = false;
+                    break;
+            }
+            return true;
+        }
+    }
+
+    /** The list above the pad: normal scrolling once the sheet is out of the way. */
     private void watchRecentsScroll() {
         if (recentsList == null || T.mode(this) != 0) return;
-        recentsList.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
-            public void onScrollStateChanged(android.widget.AbsListView v, int state) {}
-            public void onScroll(android.widget.AbsListView v, int first, int visible, int total) {
-                if (padAway || tab != 0) return;
-                boolean moved = first > 0;
-                if (!moved && v.getChildCount() > 0 && v.getChildAt(0).getTop() < -dp(3)) moved = true;
-                if (moved) putPadAway(true);
-            }
+        // The sheet's height is only known after it lays out, so the pad is placed once more then.
+        recentsList.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
+            if (T.mode(DialerActivity.this) != 0) return;
+            placePad();
         });
     }
 
@@ -787,13 +861,19 @@ public class DialerActivity extends Activity {
         pageKeys.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
         boolean behindSheet = glassPage && tab == 0;
         if (pageRecents != null) pageRecents.setVisibility(tab == 1 || behindSheet ? View.VISIBLE : View.GONE);
-        if (recHeaderBox != null) recHeaderBox.setVisibility(behindSheet ? View.GONE : View.VISIBLE);
+        // The header is never taken out of the page: in glass it slides in from the top edge with the
+        // pad's own motion, so the list is never resized and never jumps under the finger.
+        if (recHeaderBox != null) recHeaderBox.setVisibility(View.VISIBLE);
         if (blurScrim != null) blurScrim.setVisibility(behindSheet ? View.VISIBLE : View.GONE);
         if (behindSheet) {
             ui.postDelayed(this::frostSnapshot, 180);
-            // Coming back to the pad puts the sheet where it belongs, whatever the list did before.
+            // Coming back to the pad puts the sheet where it belongs, whatever the list did before:
+            // the sheet is up, so the list it lies over starts at its own top.
+            padPulled = 0;
             padAway = false;
+            if (recentsList != null) recentsList.setSelectionFromTop(0, 0);
             if (pageKeys != null) pageKeys.setTranslationY(0);
+            if (recHeaderBox != null) recHeaderBox.setTranslationY(-recHeaderBox.getHeight());
         }
         if (pageContacts != null) pageContacts.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
         for (int k = 0; k < 3; k++) {
@@ -1382,8 +1462,6 @@ public class DialerActivity extends Activity {
     }
 
     private View buildRecents() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
         // The search box and the filters are the recents tab's own header. When the pad is up they
         // step aside, so what shows above the pad is the people, not a second search box.
         LinearLayout recHeader = new LinearLayout(this);
@@ -1446,7 +1524,6 @@ public class DialerActivity extends Activity {
         chipRow2.addView(pickChip);
         recHeader.addView(chipRow2, new LinearLayout.LayoutParams(-1, -2));
 
-        box.addView(recHeader, new LinearLayout.LayoutParams(-1, -2));
         FrameLayout f = new FrameLayout(this);
         recentsList = new ListView(this);
         recentsList.setDivider(null);
@@ -1464,9 +1541,24 @@ public class DialerActivity extends Activity {
         recEmpty.setGravity(Gravity.CENTER);
         f.addView(recEmpty, new FrameLayout.LayoutParams(-1, -1));
 
-        box.addView(f, new LinearLayout.LayoutParams(-1, 0, 1f));
+        if (T.mode(this) == 0) {
+            // Glass: the header floats over the rows instead of sitting above them in the flow, so
+            // the list keeps one size whether the pad is over it or gone. It is a solid band that
+            // slides in from the top edge with the pad's motion (placePad).
+            FrameLayout glass = new FrameLayout(this);
+            glass.addView(f, new FrameLayout.LayoutParams(-1, -1));
+            glass.addView(recHeader, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+            recHeader.setBackgroundColor(T.opaquePage(this));
+            recHeader.setTranslationY(-10000);
+            refreshChips();
+            return glass;
+        }
+        LinearLayout lin = new LinearLayout(this);
+        lin.setOrientation(LinearLayout.VERTICAL);
+        lin.addView(recHeader, new LinearLayout.LayoutParams(-1, -2));
+        lin.addView(f, new LinearLayout.LayoutParams(-1, 0, 1f));
         refreshChips();
-        return box;
+        return lin;
     }
 
     private boolean matchRecent(Rec r) {
