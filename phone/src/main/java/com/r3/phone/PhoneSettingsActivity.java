@@ -313,7 +313,7 @@ public class PhoneSettingsActivity extends Activity {
             // really cost, and the line under it is the last thing it measured.
             T.add(this, ap, T.switchRow(this, R.drawable.ic_gear, T.accent(this),
                     com.r3.common.Loc.t("Frame timing (diagnostics)"), Jank.KEY, false));
-            String jankLast = gp.getString("jankLast", "");
+            String jankLast = sp.getString("jankLast", "");
             if (sp.getBoolean(Jank.KEY, false)) {
                 TextView jl = G.tv(this, jankLast.isEmpty() ? com.r3.common.Loc.t("Collecting frames\u2026") : jankLast, 12, G.pageInk(this, 0x99F2F4F8));
                 jl.setPadding(dp(16), 0, dp(16), dp(10));

@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 62) {
+            return new String[]{
+                    Loc.t("The frame-timing switch now shows its own numbers under the switch, in the same place it is turned on: average frame, worst frame, and how many frames took longer than 33ms."),
+                    Loc.t("Turning the frame timing off stops it at once instead of leaving it watching in the background.")};
+        }
         if (code == 61) {
             return new String[]{
                     Loc.t("Typing is lighter: the lists filter once your finger pauses instead of on every character, the suggestion row is left alone when it would show the same people, and the call log is no longer copied row by row."),

@@ -36,6 +36,8 @@ final class Jank implements Choreographer.FrameCallback {
     static void stop() { running = null; }
 
     @Override public void doFrame(long ns) {
+        // switched off in the settings while it was running: stop watching, no frames to cost
+        if (!T.sp(app).getBoolean(KEY, false)) { running = null; return; }
         long now = ns / 1000000L;
         if (last != 0) {
             long gap = now - last;
