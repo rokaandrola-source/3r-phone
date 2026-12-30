@@ -37,10 +37,10 @@ public class WallpaperShots {
     private static final String[] THEMES = {"glass", "dark", "black", "calm"};
     private static final String[] LANGS = {"en", "ar", "arz"};
 
-    private static final String[] WALLS = {"1-fjord", "2-sage", "3-dune", "4-night", "5-stone", "6-dusk"};
+    private static final String[] WALLS = {"lake-fog", "coast", "forest", "dunes", "sunset", "snow", "beach", "canyon"};
 
     @Test public void theCallScreenOnEachWallpaper() throws Exception {
-        for (String w : WALLS) shot("wall-call-" + w, 1, "en", "/tmp/wall-" + w + ".jpg");
+        for (String w : WALLS) shot("nat-call-" + w, 1, "en", "/tmp/nat-" + w + ".jpg");
     }
 
     private void shot(String name, int theme, String lang, String wallFile) throws Exception {
