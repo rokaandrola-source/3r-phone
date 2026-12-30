@@ -76,6 +76,14 @@ public class DialerActivity extends Activity {
 
     /** A day heading in the log: not a call, just the name of the day the calls under it happened. */
     static final int TYPE_DAY = -98;
+    /** A call the person has booked for later: it sits at the top of the log until its minute comes. */
+    static final int TYPE_SCHEDULED = -97;
+
+    /** The clock a booked call wears: amber, so it is not the green of a call or the red of a miss. */
+    static final int SCHEDULED_COLOR = 0xFFE0A32E;
+
+    /** The keys of the people called on four days or more in the last two weeks. */
+    private final java.util.Set<String> frequentKeys = new java.util.HashSet<>();
 
     /** One query for both tabs, so a search typed in the log keeps working in the contacts list. */
     private String searchQ = "";
@@ -97,7 +105,7 @@ public class DialerActivity extends Activity {
         return b.toString();
     }
 
-    static class RowH { AvatarView av; TextView nm, sub, when, sim; ImageView star; View call; View row; LinearLayout panel; SwipeRow sw; }
+    static class RowH { AvatarView av; TextView nm, sub, when, sim; ImageView star, rep; View wa; View call; View row; LinearLayout panel; SwipeRow sw; }
 
     private SharedPreferences sp;
     private String sig;
@@ -1987,8 +1995,62 @@ public class DialerActivity extends Activity {
                 problem = com.r3.common.Loc.t("Could not read the call log");
             } finally { if (c != null) c.close(); }
             final String p = problem;
-            ui.post(() -> { logProblem = p; ra.all = list; ra.filter(); rebuildHistory(); });
+            ui.post(() -> {
+                logProblem = p;
+                computeFrequent(list);
+                list.addAll(0, scheduledRecs());   // what is booked comes first, before the calls made
+                ra.all = list;
+                ra.filter();
+                rebuildHistory();
+            });
         }).start();
+    }
+
+    /**
+     * Who is called on four days or more in the last two weeks. Read once for the whole list, so the
+     * rows themselves only look the answer up.
+     */
+    private void computeFrequent(List<Rec> list) {
+        long cutoff = System.currentTimeMillis() - 14L * 24 * 60 * 60 * 1000;
+        java.util.Map<String, java.util.Set<Integer>> days = new java.util.HashMap<>();
+        for (Rec r : list) {
+            if (r == null || r.number == null || r.date < cutoff) continue;
+            String k = G.key(r.number);
+            if (k.isEmpty()) continue;
+            java.util.Calendar c = java.util.Calendar.getInstance();
+            c.setTimeInMillis(r.date);
+            int day = c.get(java.util.Calendar.YEAR) * 1000 + c.get(java.util.Calendar.DAY_OF_YEAR);
+            java.util.Set<Integer> set = days.get(k);
+            if (set == null) { set = new java.util.HashSet<>(); days.put(k, set); }
+            set.add(day);
+        }
+        frequentKeys.clear();
+        for (java.util.Map.Entry<String, java.util.Set<Integer>> e : days.entrySet()) {
+            if (e.getValue().size() >= 4) frequentKeys.add(e.getKey());
+        }
+    }
+
+    /** The calls booked for later, soonest first: they sit at the top of the log until they ring. */
+    private List<Rec> scheduledRecs() {
+        List<Rec> out = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+            String key = e.getKey();
+            if (!key.startsWith("schedAt_") || !(e.getValue() instanceof Long)) continue;
+            long at = (Long) e.getValue();
+            if (at <= now) continue;
+            Rec r = new Rec();
+            r.number = key.substring("schedAt_".length());
+            r.key = r.number;
+            r.type = TYPE_SCHEDULED;
+            r.date = at;
+            r.count = 1;
+            ContactsCache.C cc = ContactsCache.find(r.number);
+            if (cc != null) { r.name = cc.name; r.photo = cc.photo; r.id = cc.id; }
+            out.add(r);
+        }
+        java.util.Collections.sort(out, (a, b) -> Long.compare(a.date, b.date));
+        return out;
     }
 
     /**
@@ -2039,7 +2101,14 @@ public class DialerActivity extends Activity {
         h.sub = G.tv(this, "", 12, ink(0xCCFFFFFF));
         h.sub.setSingleLine(true);
         h.sub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        mid.addView(h.nm);
+        // The name sits on its own line with the repeat mark right after it, so the mark reads as
+        // part of the name and not as another column of the row.
+        LinearLayout nameLine = new LinearLayout(this);
+        nameLine.setOrientation(LinearLayout.HORIZONTAL);
+        nameLine.setGravity(Gravity.CENTER_VERTICAL);
+        h.nm.setMaxWidth(dp(152));
+        nameLine.addView(h.nm, new LinearLayout.LayoutParams(-2, -2));
+        mid.addView(nameLine);
         mid.addView(h.sub);
         row.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
         h.star = T.icon(this, R.drawable.ic_star, 16, 0xFFFFD60A);
@@ -2047,6 +2116,20 @@ public class DialerActivity extends Activity {
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(dp(16), dp(16));
         sl.rightMargin = dp(8);
         row.addView(h.star, sl);
+        // A missed call carries one more thing: a small WhatsApp button beside the name, so the
+        // person can be reached in the app they write in without opening anything else first.
+        h.wa = T.onAccent(T.badge(this, R.drawable.ic_whatsapp, 26, 15, G.circle(0xFF25D366), 0xFFFFFFFF));
+        h.wa.setVisibility(View.GONE);
+        LinearLayout.LayoutParams wal = new LinearLayout.LayoutParams(dp(26), dp(26));
+        wal.rightMargin = dp(8);
+        row.addView(h.wa, wal);
+        // The mark of someone called every day: a small repeat sign beside the name, in the page's
+        // own ink so it never shouts, and only on the rows that earned it.
+        h.rep = T.icon(this, R.drawable.ic_repeat, 15, G.pageInk(this, 0xB3FFFFFF));
+        h.rep.setVisibility(View.GONE);
+        LinearLayout.LayoutParams rpl = new LinearLayout.LayoutParams(dp(15), dp(15));
+        rpl.leftMargin = dp(6);
+        nameLine.addView(h.rep, rpl);
         h.sim = G.tv(this, "", 10, ink(0xB3FFFFFF));
         h.sim.setTypeface(com.r3.common.Loc.bold());
         h.sim.setGravity(Gravity.CENTER);
@@ -2496,7 +2579,8 @@ public class DialerActivity extends Activity {
                 h.av.bind(r.name, r.photo, r.number);
             }
             if (!priv) h.av.setRelation(Relations.of(DialerActivity.this, r.id, r.number));
-            if (missed) h.av.setBadge(R.drawable.ic_missed, 0xFFFF453A);
+            if (r.type == TYPE_SCHEDULED) h.av.setBadge(R.drawable.ic_clock, SCHEDULED_COLOR);
+            else if (missed) h.av.setBadge(R.drawable.ic_missed, 0xFFFF453A);
             else if (r.type == CallLog.Calls.OUTGOING_TYPE) h.av.setBadge(R.drawable.ic_out, T.accent(DialerActivity.this));
             else h.av.setBadge(R.drawable.ic_in, G.callGreen(DialerActivity.this));
             // A name that is only spaces is a blank row, not a name: fall back to the number.
@@ -2545,12 +2629,17 @@ public class DialerActivity extends Activity {
                 configSwipe(h, r.number);
                 return cv;
             }
-            String kind = r.type == CallLog.Calls.OUTGOING_TYPE ? com.r3.common.Loc.t("Outgoing") : missed ? com.r3.common.Loc.t("Missed") : com.r3.common.Loc.t("Incoming");
+            String kind = r.type == TYPE_SCHEDULED ? com.r3.common.Loc.t("Scheduled")
+                    : r.type == CallLog.Calls.OUTGOING_TYPE ? com.r3.common.Loc.t("Outgoing")
+                    : missed ? com.r3.common.Loc.t("Missed") : com.r3.common.Loc.t("Incoming");
             String why = DisconnectReasons.recall(DialerActivity.this, r.number, r.date);
             h.sub.setText(priv ? kind : rowSubtitle(shown, r.number, sp.getBoolean("hideNumbers", false), kind,
                     null, why, r.count));
             h.sub.setTextColor(RowSkin.subInk(DialerActivity.this, vip, missed));
-            h.when.setText(when(r.date));
+            h.when.setText(r.type == TYPE_SCHEDULED ? whenFull(r.date) : when(r.date));
+            h.rep.setVisibility(frequentKeys.contains(G.key(r.number)) ? View.VISIBLE : View.GONE);
+            h.wa.setVisibility(missed ? View.VISIBLE : View.GONE);
+            if (missed) h.wa.setOnClickListener(v -> Dial.whatsapp(DialerActivity.this, r.number));
             h.when.setTextColor(RowSkin.subInk(DialerActivity.this, vip, missed));
             // Which line the call used, right beside the time: "SIM 1" on a small chip. Every call
             // row carries it, on a phone with a single line as well, so the column is never missing.

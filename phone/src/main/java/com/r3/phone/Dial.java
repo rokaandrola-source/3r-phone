@@ -191,6 +191,28 @@ final class Dial {
         }
     }
 
+    /**
+     * Opens the chat with a number in WhatsApp itself, then WhatsApp Business, then the wa.me link.
+     * One path for the call screen's WhatsApp button and the one on a missed row in the log.
+     */
+    static void whatsapp(android.content.Context c, String number) {
+        String to = DialerActivity.intl(number);
+        if (to.isEmpty()) return;
+        for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+            try {
+                c.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("whatsapp://send?phone=" + to)).setPackage(pkg)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                return;
+            } catch (Exception ignored) { }
+        }
+        try {
+            c.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://wa.me/" + to))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception ignored) { }
+    }
+
     static void sms(Activity a, String number) {
         try { a.startActivity(new Intent(Intent.ACTION_SENDTO, Uri.parse(com.r3.common.Loc.t("smsto:") + number))); }
         catch (Exception e) { Toast.makeText(a, com.r3.common.Loc.t("No messages app"), Toast.LENGTH_SHORT).show(); }

@@ -369,6 +369,7 @@ final class EgDict {
         m.put("Message", "\u0631\u0633\u0627\u0644\u0629");
         m.put("Messages", "\u0627\u0644\u0631\u0633\u0627\u0626\u0644");
         m.put("Missed", "\u0641\u0627\u064a\u062a\u0629");
+        m.put("Scheduled", "مجدولة");
         m.put("Missed call", "\u0645\u0643\u0627\u0644\u0645\u0629 \u0641\u0627\u064a\u062a\u0629");
         m.put("Mobile", "\u0645\u0648\u0628\u0627\u064a\u0644");
         m.put("Mobile number \u2014 optional", "\u0631\u0642\u0645 \u0645\u0648\u0628\u0627\u064a\u0644 \u2014 \u0627\u062e\u062a\u064a\u0627\u0631\u064a");
@@ -1185,5 +1186,7 @@ final class EgDict {
         m.put("This build also keeps a frame-by-frame record of the list, so if a stop is still there it says which line caused it.", "الإصدار ده كمان بيسجّل كل إطار في الليستة، فلو لسه فيه وقفة بيقول إيه السطر اللي عملها.");
         m.put("The calls list scrolls the way it did before: the refresh no longer waits and no longer rebuilds behind your finger.", "ليستة المكالمات رجعت تتسحب زي الأول: التحديث مابقاش يستنى ومابقاش يتبني من جديد تحت صباعك.");
         m.put("This build keeps a lighter record of the list, so a stop in the scroll can still be found without the record itself slowing it down.", "الإصدار ده بيسجّل الليستة بسجل أخف، عشان لو لسه فيه وقفة نلاقيها من غير ما السجل نفسه يبطّأها.");
+        m.put("Which day?", "أي يوم؟");
+        m.put("That time has already passed today", "الوقت ده عدّى النهارده");
     }
 }

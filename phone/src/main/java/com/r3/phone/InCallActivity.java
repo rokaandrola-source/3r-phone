@@ -542,6 +542,25 @@ public class InCallActivity extends Activity {
     }
 
     /** One deck button. The look lives in CallDeck so the settings preview cannot drift from it. */
+    /**
+     * The WhatsApp button: WhatsApp's own green circle with its white mark, beside the call's own
+     * buttons and plainly not one of them, with the label under it like the rest of the deck.
+     */
+    private LinearLayout whatsappBtn() {
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER_HORIZONTAL);
+        View disc = T.onAccent(T.badge(this, R.drawable.ic_whatsapp, Math.round(48 * ui), Math.round(26 * ui),
+                G.circle(0xFF25D366), 0xFFFFFFFF));
+        cell.addView(disc);
+        TextView t = G.tv(this, com.r3.common.Loc.t("WhatsApp"), 11, G.pageInk(this, 0xFFFFFFFF));
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(6), 0, 0);
+        cell.addView(t);
+        CallDeck.tap(cell, () -> Dial.whatsapp(this, number));
+        return cell;
+    }
+
     private LinearLayout deckBtn(int icon, String label, boolean on, Runnable r) {
         return CallDeck.cell(this, icon, label, on, CallDeck.boxes(sp), ui, r);
     }
@@ -650,6 +669,9 @@ public class InCallActivity extends Activity {
             LinearLayout b = deckBtnFor(id, muted, spk, btAvail, btOn, holding, svc);
             if (b != null) items.add(b);
         }
+        // WhatsApp beside the call's own buttons: the same deck, one green button that opens the
+        // chat with this person, so a call can be followed by a message without leaving the screen.
+        if (number != null && !number.isEmpty()) items.add(whatsappBtn());
         // With every button switched off the deck is a blank bar, so it is left out.
         if (!items.isEmpty()) {
             CallDeck.rows(this, deck, items, ui);
