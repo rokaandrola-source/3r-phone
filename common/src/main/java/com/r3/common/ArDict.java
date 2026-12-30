@@ -370,6 +370,8 @@ final class ArDict {
         m.put("Messages", "\u0627\u0644\u0631\u0633\u0627\u0626\u0644");
         m.put("Missed", "\u0641\u0627\u0626\u062a\u0629");
         m.put("Scheduled", "مجدولة");
+        m.put("The call screen carries WhatsApp where Message was, drawn like the rest of the call's buttons: one tap opens the chat with the person you are talking to.", "شاشة المكالمة فيها واتساب مكان «رسالة»، بنفس شكل باقي أزرار المكالمة: ضغطة واحدة تفتح المحادثة مع اللي بتكلمه.");
+        m.put("The call log says what each call is at a glance: a scheduled call wears an amber clock and its day, a missed call stays red, and someone you call every day carries a small repeat mark beside the name.", "سجل المكالمات بيقول نوع كل مكالمة من أول نظرة: المجدولة عليها ساعة كهرمانية ويومها، والفائتة فاضلة حمرا، واللي بتكلمه كل يوم عليه علامة تكرار صغيرة جنب الاسم.");
         m.put("Missed call", "\u0645\u0643\u0627\u0644\u0645\u0629 \u0641\u0627\u0626\u062a\u0629");
         m.put("Mobile", "\u0645\u0648\u0628\u0627\u064a\u0644");
         m.put("Mobile number \u2014 optional", "\u0631\u0642\u0645 \u0645\u0648\u0628\u0627\u064a\u0644 \u2014 \u0627\u062e\u062a\u064a\u0627\u0631\u064a");

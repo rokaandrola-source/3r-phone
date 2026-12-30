@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 59) {
+            return new String[]{
+                    Loc.t("The call screen carries WhatsApp where Message was, drawn like the rest of the call's buttons: one tap opens the chat with the person you are talking to."),
+                    Loc.t("The call log says what each call is at a glance: a scheduled call wears an amber clock and its day, a missed call stays red, and someone you call every day carries a small repeat mark beside the name.")};
+        }
         if (code == 58) {
             return new String[]{
                     Loc.t("Every mark that sits on the picture has its own disc now, a white one in the light looks and the app's dark card in the dark ones, so the open row's actions and the info button read on any wallpaper."),
