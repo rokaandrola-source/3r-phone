@@ -23,6 +23,9 @@ final class Jank implements Choreographer.FrameCallback {
     private long last;
     private long frames, janky, worst;
     private double total;
+    private long touchAt;
+    private long touches, worstTouch;
+    private double touchTotal;
 
     private Jank(Context c) { this.app = c.getApplicationContext(); }
 
@@ -34,6 +37,11 @@ final class Jank implements Choreographer.FrameCallback {
     }
 
     static void stop() { running = null; }
+
+    /** Called on the way in with a finger: the frame that follows is the app's answer to it. */
+    static void touch(long eventTimeMs) {
+        if (running != null) running.touchAt = eventTimeMs;
+    }
 
     @Override public void doFrame(long ns) {
         // switched off in the settings while it was running: stop watching, no frames to cost
@@ -48,6 +56,15 @@ final class Jank implements Choreographer.FrameCallback {
                 if (gap > 33) janky++;      // two refreshes at 60Hz: a visible stutter
             }
         }
+        if (touchAt > 0) {
+            long lat = now - touchAt;
+            if (lat >= 0 && lat < 2000) {
+                touches++;
+                touchTotal += lat;
+                if (lat > worstTouch) worstTouch = lat;
+            }
+            touchAt = 0;
+        }
         last = now;
         if (frames >= 60) report();
         Choreographer.getInstance().postFrameCallback(this);
@@ -56,10 +73,26 @@ final class Jank implements Choreographer.FrameCallback {
     private void report() {
         final long f = frames, j = janky, w = worst;
         final double avg = frames == 0 ? 0 : total / frames;
+        final long t = touches;
+        final long tw = worstTouch;
+        final double ta = touches == 0 ? 0 : touchTotal / touches;
         frames = 0; janky = 0; worst = 0; total = 0;
+        touches = 0; worstTouch = 0; touchTotal = 0;
         if (f == 0) return;
-        String line = "avg " + Math.round(avg) + "ms · worst " + w + "ms · " + j + " of " + f + " frames over 33ms";
+        String line = hz() + " · avg " + Math.round(avg) + "ms · worst " + w + "ms · " + j + " of " + f + " frames over 33ms";
+        if (t > 0) line += " · touch " + Math.round(ta) + "ms (worst " + tw + "ms)";
         T.sp(app).edit().putString("jankLast", line).apply();
         android.util.Log.i("3RJank", line);
+    }
+
+    /** What the screen is running at right now, and the fastest it can do. */
+    private String hz() {
+        try {
+            android.view.Display d = ((android.view.WindowManager) app.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay();
+            float now = d.getRefreshRate();
+            float max = now;
+            for (android.view.Display.Mode m : d.getSupportedModes()) if (m.getRefreshRate() > max) max = m.getRefreshRate();
+            return Math.round(now) + "Hz" + (Math.round(max) > Math.round(now) ? " (max " + Math.round(max) + "Hz)" : "");
+        } catch (Exception e) { return "Hz?"; }
     }
 }

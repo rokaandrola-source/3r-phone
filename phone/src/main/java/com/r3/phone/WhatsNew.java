@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 63) {
+            return new String[]{
+                    Loc.t("The frame-timing line now starts with the screen's own rate, so a phone that says 120Hz can be told apart from one the app is holding at 60."),
+                    Loc.t("It also times your finger: from the touch to the frame that answers it, average and worst.")};
+        }
         if (code == 62) {
             return new String[]{
                     Loc.t("The frame-timing switch now shows its own numbers under the switch, in the same place it is turned on: average frame, worst frame, and how many frames took longer than 33ms."),

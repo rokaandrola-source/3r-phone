@@ -281,6 +281,12 @@ public class DialerActivity extends Activity {
         catch (Throwable t) { CrashLog.record(this, t); }
     }
 
+    /** Every touch is timestamped on the way in, so the counter can say how long the answer took. */
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) Jank.touch(ev.getEventTime());
+        return super.dispatchTouchEvent(ev);
+    }
+
     private static void fireOnDown(View v, Runnable action) {
         v.setOnTouchListener((view, e) -> {
             switch (e.getActionMasked()) {
