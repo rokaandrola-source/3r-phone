@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 57) {
+            return new String[]{
+                    Loc.t("An incoming call reads again in the light looks: the name and the line under it are white on the card, and the answer and decline marks are white on their circles."),
+                    Loc.t("The answer circle wears the app icon's own green, and the floating buttons are a small card now instead of a dark block over the screen.")};
+        }
         if (code == 56) {
             return new String[]{
                     Loc.t("The number you select in the dial field now shows as selected: a sage wash over the digits, in every look."),
