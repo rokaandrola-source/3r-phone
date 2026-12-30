@@ -695,10 +695,12 @@ public class DialerActivity extends Activity {
     private void updateMinutes() {
         if (minutesBadge == null) return;
         long seconds = Stats.todaySeconds(this);
-        if (seconds < 60) { minutesBadge.setVisibility(View.GONE); return; }
+        if (seconds <= 0) { minutesBadge.setVisibility(View.GONE); return; }
         // Latin digits on purpose: Arabic-Indic digits break in the Arabic face.
         boolean ar = com.r3.common.Loc.isAr();
-        minutesText.setText((seconds / 60) + (ar ? " د" : "m"));
+        // Under a minute it says the seconds: the counter was hiding itself until a whole minute had
+        // been talked, so on a morning of short calls the badge beside the star was simply not there.
+        minutesText.setText(seconds < 60 ? seconds + (ar ? " ث" : "s") : (seconds / 60) + (ar ? " د" : "m"));
         minutesToday.setText(ar ? "النهاردة" : "Today");
         minutesBadge.setVisibility(View.VISIBLE);
     }
@@ -1316,7 +1318,7 @@ public class DialerActivity extends Activity {
         display.setInputType(InputType.TYPE_CLASS_PHONE);
         display.setShowSoftInputOnFocus(false);              // no system keyboard: tap to place the cursor, use our keys
         display.setCursorVisible(false);                     // the field draws its own caret instead
-        display.setHighlightColor(0x66FFFFFF);
+        display.setHighlightColor(T.selectionColor(this));   // a wash that shows on the white pill too
         display.setPadding(dp(20), 0, dp(20), 0);
         df.setCaret(T.lighten(T.accent(this), 0.35f), dp(3));
         final View[] clearRef = new View[1];

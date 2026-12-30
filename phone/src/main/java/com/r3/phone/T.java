@@ -150,6 +150,18 @@ public final class T {
         return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 140;
     }
 
+    /**
+     * What a selection paints over the words it covers. It has to show on the field it sits on:
+     * the number field of the glass look is a white pill, so the white wash it used to carry was
+     * invisible there. The accent carries the selection in every look, deeper on a light field and
+     * lighter on a dark one, so the same number reads as selected whichever look is on.
+     */
+    public static int selectionColor(Context c) {
+        int a = accent(c);
+        if (G.inkPage(c)) return (0x99 << 24) | (a & 0xFFFFFF);
+        return (0x73 << 24) | (lighten(a, 0.45f) & 0xFFFFFF);
+    }
+
     /** The colour a settings card actually draws, whichever look is on. */
     public static int cardSurface(Context c) {
         return mode(c) == 3 || mode(c) == 0 ? 0xFFFFFFFF : 0xFF232B3A;
