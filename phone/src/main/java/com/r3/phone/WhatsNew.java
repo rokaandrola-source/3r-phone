@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 58) {
+            return new String[]{
+                    Loc.t("Every mark that sits on the picture has its own disc now, a white one in the light looks and the app's dark card in the dark ones, so the open row's actions and the info button read on any wallpaper."),
+                    Loc.t("A scheduled call asks for the day and then the time, keeps the day in front of you while you set the hour, and never books tomorrow without telling you.")};
+        }
         if (code == 57) {
             return new String[]{
                     Loc.t("An incoming call reads again in the light looks: the name and the line under it are white on the card, and the answer and decline marks are white on their circles."),
