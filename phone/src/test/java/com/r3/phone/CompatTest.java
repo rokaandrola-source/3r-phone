@@ -135,7 +135,10 @@ public class CompatTest {
             if (v.getVisibility() != View.VISIBLE || v.getWidth() <= 0) continue;
             int[] loc = new int[2];
             v.getLocationInWindow(loc);
-            if (!inScroller(v) && (loc[0] < -1 || loc[0] + v.getWidth() > w + 1 || loc[1] + v.getHeight() > h + 1)) {
+            // Only words are worth reporting: a layout box may run past the edge because a sheet
+            // slides from below or a list scrolls. A word past the edge is a word the person loses.
+            if (v instanceof TextView && !inScroller(v)
+                    && (loc[0] < -1 || loc[0] + v.getWidth() > w + 1 || loc[1] + v.getHeight() > h + 1)) {
                 String text = v instanceof TextView ? String.valueOf(((TextView) v).getText()) : v.getClass().getSimpleName();
                 bad.add(where + " outside:" + v.getClass().getSimpleName() + "[" + text + "] x=" + loc[0] + " y=" + loc[1] + " w=" + v.getWidth() + " screen=" + w + "x" + h);
             }

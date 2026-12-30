@@ -99,7 +99,9 @@ public class DialerActivity extends Activity {
     static String rowSubtitle(String shown, String number, boolean hideNumbers, String kind,
                               String sim, String why, int count) {
         boolean named = shown != null && number != null && !shown.equals(number) && !shown.isEmpty();
-        boolean hideNumber = hideNumbers && named;
+        // On a narrow phone the number and the kind together do not fit beside the name: the kind
+        // is what the row is for, so the number gives way instead of being chopped in half.
+        boolean hideNumber = (hideNumbers || NARROW) && named;
         String head = (hideNumber || number == null || shown == null || shown.equals(number) || shown.isEmpty())
                 ? kind : number + "  \u2022  " + kind;
         StringBuilder b = new StringBuilder(head);
@@ -108,6 +110,9 @@ public class DialerActivity extends Activity {
         if (count > 1) b.append("  \u2022  ").append(count).append(com.r3.common.Loc.t(" calls"));
         return b.toString();
     }
+
+    /** True on a phone too narrow to hold a number and the kind of call under a name. */
+    static boolean NARROW;
 
     static class RowH { AvatarView av; TextView nm, sub, when, sim; ImageView star, rep; View wa; View call; View row; LinearLayout panel; SwipeRow sw; }
 
@@ -180,6 +185,7 @@ public class DialerActivity extends Activity {
      */
     /** How tall one key row may be: a 5-inch phone has 640dp and the pad still has to fit whole. */
     private int keyCell() {
+        NARROW = getResources().getConfiguration().screenWidthDp < 380;
         int h = getResources().getConfiguration().screenHeightDp;
         if (h >= 740) return 64;
         if (h >= 680) return 58;
@@ -2133,6 +2139,7 @@ public class DialerActivity extends Activity {
         h.nm.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         h.sub = G.tv(this, "", 12, ink(0xCCFFFFFF));
         h.sub.setSingleLine(true);
+        h.sub.setEllipsize(TextUtils.TruncateAt.END);
         h.sub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         // The name sits on its own line with the repeat mark right after it, so the mark reads as
         // part of the name and not as another column of the row.

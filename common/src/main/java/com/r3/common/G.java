@@ -345,7 +345,24 @@ public final class G {
             wallKey = key;
         }
         if (wallBmp != null) {
-            a.getWindow().setBackgroundDrawable(new BitmapDrawable(a.getResources(), wallBmp));
+            // The picture is a view of its own with a hardware layer, so the phone uploads it once
+            // and every frame after that is one blit. As a window background the whole bitmap was
+            // redrawn into the frame every time anything on the screen moved.
+            android.view.ViewGroup decor = (android.view.ViewGroup) a.getWindow().getDecorView();
+            android.widget.ImageView pic = decor.findViewWithTag("3r:wall");
+            if (pic == null) {
+                pic = new android.widget.ImageView(a);
+                pic.setTag("3r:wall");
+                pic.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                pic.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                pic.setLayoutParams(new android.view.ViewGroup.LayoutParams(-1, -1));
+                decor.addView(pic, 0);
+                pic.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
+            }
+            pic.setImageBitmap(wallBmp);
+            // the window paints a flat colour under it: no second copy of the picture per frame
+            a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
+                    glassLook(a) ? GLASS_PAGE : 0xFF000000));
         } else if (glassLook(a)) {
             a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(GLASS_PAGE));
         }
