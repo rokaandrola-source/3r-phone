@@ -57,16 +57,24 @@ public class IconAuditShots {
     }
 
     @Test public void theMarksOnThePicture() throws Exception {
-        audit("before", false);
-        audit("after", true);
+        audit("before", false, 0, "en");
+        audit("after", true, 0, "en");
     }
 
-    private void audit(String tag, boolean fixed) throws Exception {
+    /** The same marks in the other three looks and in Arabic, which is what he asked to see next. */
+    @Test public void theMarksInEveryLook() throws Exception {
+        for (int t = 0; t < 4; t++) {
+            audit(THEMES[t] + "-en", true, t, "en");
+            audit(THEMES[t] + "-ar", true, t, "ar");
+        }
+    }
+
+    private void audit(String tag, boolean fixed, int theme, String lang) throws Exception {
         android.content.Context app = RuntimeEnvironment.getApplication();
         app.getSharedPreferences("phone", 0).edit().clear()
-                .putString("lang", "en").putInt("theme", 0).putInt("accent", 0)
+                .putString("lang", lang).putInt("theme", theme).putInt("accent", 0)
                 .putBoolean(Tour.KEY_DONE, true).putInt("seenVc", BuildConfig.VERSION_CODE).apply();
-        Loc.setMode(app, "en");
+        Loc.setMode(app, lang);
         DialerActivity.ACTIONS_FIXED = fixed;
         Activity a = Robolectric.buildActivity(Activity.class).setup().get();
 

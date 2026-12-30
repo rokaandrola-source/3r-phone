@@ -2032,7 +2032,9 @@ public class DialerActivity extends Activity {
             // A grey mark with no backing sank into the wallpaper: on a dark picture it read 1.5:1.
             // It wears the same solid white disc as the actions, so it holds on any picture.
             h.call = ACTIONS_FIXED
-                    ? T.badge(this, R.drawable.ic_info_outline, 34, 22, T.whitePill(this, 17), 0xFF1B1B1B)
+                    ? T.badge(this, R.drawable.ic_info_outline, 34, 22,
+                        Vip.lightSurface(this) ? T.whitePill(this, 17) : G.round(this, dp(17), T.cardSurface(this)),
+                        Vip.lightSurface(this) ? 0xFF1B1B1B : 0xFFFFFFFF)
                     : T.badge(this, R.drawable.ic_info_outline, 34, 22, null, 0xFF6B7280);
         } else {
             h.call = T.onAccent(T.badge(this, R.drawable.ic_call, 36, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF));
@@ -2097,8 +2099,14 @@ public class DialerActivity extends Activity {
         // are sage and grey there, with WhatsApp left in its own green so it still reads as itself.
         // Over a picture those pale marks sank into the wallpaper, so now every one of them is a dark
         // mark on one solid white disc, the same disc in every look and on any picture behind it.
+        // On a light page the disc is solid white with a dark glyph; on the dark looks it is the
+        // app's own dark card with a light glyph, so it reads as part of the theme and not as a
+        // bright chip dropped on it.
+        boolean lightPage = Vip.lightSurface(this);
+        int darkInk = lightPage ? 0xFF1B1B1B : 0xFFFFFFFF;
+        int waInk = lightPage ? 0xFF0B7A3B : 0xFF25D366;
         int[] cols = ACTIONS_FIXED
-                ? new int[]{0xFF1B1B1B, 0xFF1B1B1B, 0xFF1B1B1B, 0xFF1B1B1B, 0xFF0B7A3B}
+                ? new int[]{darkInk, darkInk, darkInk, darkInk, waInk}
                 : (T.mode(this) == 0
                 ? new int[]{G.callGreen(this), G.callGreen(this), 0xFF8A8A85, G.callGreen(this), 0xFF25D366}
                 : new int[]{0xFF5E5CE6, 0xFF3B82F6, 0xFF8A8A85, G.callGreen(this), 0xFF25D366});
@@ -2118,7 +2126,7 @@ public class DialerActivity extends Activity {
             boolean light = Vip.lightSurface(this);
             int wash = ((light ? 0x40 : 0x33) << 24) | (cols[k] & 0x00FFFFFF);
             android.graphics.drawable.Drawable discBg = ACTIONS_FIXED
-                    ? T.whitePill(this, 18)
+                    ? (lightPage ? T.whitePill(this, 18) : G.round(this, dp(18), T.cardSurface(this)))
                     : G.round(this, dp(18), wash);
             View disc = T.badge(this, icons[k], 36, light ? 20 : 18, discBg, cols[k]);
             cell.addView(disc);
