@@ -87,6 +87,10 @@ public class DialerActivity extends Activity {
 
     /** One query for both tabs, so a search typed in the log keeps working in the contacts list. */
     private String searchQ = "";
+    /** The filter waiting for the typing to pause, so a fast finger does one pass, not ten. */
+    private Runnable searchRun;
+    /** What the suggestion row is showing, so a keystroke that changes nothing does no work. */
+    private String smartKey;
     private boolean mirroring;
     /**
      * What a recents row says under the name: the number (unless it is hidden and there is a name),
@@ -738,6 +742,7 @@ public class DialerActivity extends Activity {
         if (!sig.equals(T.sig(this))) { recreate(); return; }
         Tour.startIfNew(this);
         Tour.attach(this, Tour.HOME);
+        Jank.start(this);
         WhatsNew.maybeShow(this);
         showBanner(!isDefault());
         if (has(Manifest.permission.READ_CONTACTS)) hideContactsBar();
@@ -1630,10 +1635,13 @@ public class DialerActivity extends Activity {
      */
     private void updateSmart() {
         if (smartRow == null) return;
-        smartRow.removeAllViews();
         if (smartScrollRef != null && T.mode(this) == 0) smartScrollRef.setVisibility(View.GONE);
         String typed = ContactsCache.digits(number());
-        if (typed.length() < 2) return;
+        if (typed.length() < 2) { if (smartRow.getChildCount() > 0) { smartRow.removeAllViews(); smartKey = null; } return; }
+        String want = typed + "|" + (ContactsCache.loaded ? ContactsCache.all.size() : -1) + "|" + histOrder.size();
+        if (want.equals(smartKey)) return;   // the same people would come back: leave the row alone
+        smartKey = want;
+        smartRow.removeAllViews();
         java.util.Set<String> seen = new java.util.HashSet<>();
         int hist = 0;
         if (has(Manifest.permission.READ_CALL_LOG)) {
@@ -1856,13 +1864,21 @@ public class DialerActivity extends Activity {
     /** Typing in either box fills the other and filters both lists: the search follows him across tabs. */
     private void setSearch(String q) {
         if (mirroring) return;
+        if (q.equals(searchQ) && !q.isEmpty()) return;   // same words, nothing to filter again
         searchQ = q;
         mirroring = true;
         if (recSearch != null && !recSearch.getText().toString().equals(q)) recSearch.setText(q);
         if (csearch != null && !csearch.getText().toString().equals(q)) csearch.setText(q);
         mirroring = false;
-        if (ra != null) ra.filter();
-        if (ca != null) ca.filter(q);
+        // A keystroke no longer walks the whole call log and the whole address book: the filter
+        // runs once the typing pauses for 120ms, and clearing the box is immediate.
+        if (searchRun != null) ui.removeCallbacks(searchRun);
+        final String query = q;
+        searchRun = () -> {
+            if (ra != null) ra.filter();
+            if (ca != null) ca.filter(query);
+        };
+        if (q.isEmpty()) searchRun.run(); else ui.postDelayed(searchRun, 120);
     }
 
     /**
@@ -2444,15 +2460,30 @@ public class DialerActivity extends Activity {
                     if (k.isEmpty()) k = "#" + r.number;
                     k += "|" + dayStart(r.date);
                     Rec g = idx.get(k);
-                    if (g != null) { g.count++; continue; }
-                    Rec c = copy(r);
-                    idx.put(k, c);
-                    out.add(c);
+                    if (g != null) {
+                        // Only a row that really repeats is copied: the other rows are handed to
+                        // the list as they are, so a filter pass no longer builds one object per
+                        // call in the log.
+                        int at = out.indexOf(g);
+                        Rec c2 = copy(g);
+                        c2.count = g.count + 1;
+                        idx.put(k, c2);
+                        out.set(at, c2);
+                        continue;
+                    }
+                    idx.put(k, r);
+                    out.add(r);
                 } else {
-                    if (prev != null && prev.number.equals(r.number) && prev.type == r.type) { prev.count++; continue; }
-                    Rec c = copy(r);
-                    out.add(c);
-                    prev = c;
+                    if (prev != null && prev.number.equals(r.number) && prev.type == r.type) {
+                        Rec g = out.get(out.size() - 1);
+                        Rec c2 = copy(g);
+                        c2.count = g.count + 1;
+                        out.set(out.size() - 1, c2);
+                        prev = c2;
+                        continue;
+                    }
+                    out.add(r);
+                    prev = r;
                 }
             }
             // Searching from the log reaches the address book too: a name he never called still

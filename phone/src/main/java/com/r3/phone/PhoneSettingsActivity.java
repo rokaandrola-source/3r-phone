@@ -309,6 +309,16 @@ public class PhoneSettingsActivity extends Activity {
             }));
             // Every background lives on one page now: the eight photographs that ship with the
             // app, a picture from the person's own gallery, the painted looks, and none.
+            // Frame timing for whoever is chasing a stutter: on, it writes what the app's frames
+            // really cost, and the line under it is the last thing it measured.
+            T.add(this, ap, T.switchRow(this, R.drawable.ic_gear, T.accent(this),
+                    com.r3.common.Loc.t("Frame timing (diagnostics)"), Jank.KEY, false));
+            String jankLast = gp.getString("jankLast", "");
+            if (sp.getBoolean(Jank.KEY, false)) {
+                TextView jl = G.tv(this, jankLast.isEmpty() ? com.r3.common.Loc.t("Collecting frames\u2026") : jankLast, 12, G.pageInk(this, 0x99F2F4F8));
+                jl.setPadding(dp(16), 0, dp(16), dp(10));
+                ap.addView(jl);
+            }
             T.add(this, ap, T.row(this, R.drawable.ic_image, T.accent(this), com.r3.common.Loc.t("Background"),
                     com.r3.common.Loc.t("Photos, your own picture, or none"),
                     () -> startActivityForResult(new android.content.Intent(this, WallpaperActivity.class), 43)));

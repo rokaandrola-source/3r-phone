@@ -198,7 +198,24 @@ public final class G {
     private static Bitmap decode(InputStream in) {
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inSampleSize = 2;
+        // A picture behind a scrim does not need a byte per channel: half the memory, and no
+        // visible difference at the size it is drawn.
+        o.inPreferredConfig = Bitmap.Config.RGB_565;
         return BitmapFactory.decodeStream(in, null, o);
+    }
+
+    /** A picture decoded for the screen it is drawn on, not at the size it was stored. */
+    private static Bitmap decodeFitted(android.content.res.Resources res, int resId) {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeResource(res, resId, bounds);
+        int target = Math.max(360, res.getDisplayMetrics().widthPixels / 2);
+        int sample = 1;
+        while (bounds.outWidth / (sample * 2) >= target) sample *= 2;
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inSampleSize = sample;
+        o.inPreferredConfig = Bitmap.Config.RGB_565;
+        return BitmapFactory.decodeResource(res, resId, o);
     }
 
     private static Bitmap loadWall(Context c, int id, boolean local) {
@@ -219,17 +236,11 @@ public final class G {
             // 4..11 are the bundled photographs. A package that does not carry them (the contacts
             // app reads this id from the launcher) falls back to the first painted background.
             int rid = c.getResources().getIdentifier("wall_nat" + (id - 3), "drawable", c.getPackageName());
-            if (rid != 0) {
-                BitmapFactory.Options o = new BitmapFactory.Options();
-                o.inSampleSize = 2;
-                return BitmapFactory.decodeResource(c.getResources(), rid, o);
-            }
+            if (rid != 0) return decodeFitted(c.getResources(), rid);
             id = 0;
         }
         int[] res = {R.drawable.wall0, R.drawable.wall1, R.drawable.wall2};
-        BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inSampleSize = 2;
-        return BitmapFactory.decodeResource(c.getResources(), res[id], o);
+        return decodeFitted(c.getResources(), res[id]);
     }
 
     /** Cheap, good-looking blur: shrink, three box-blur passes, scale back up. radius 0-25. */

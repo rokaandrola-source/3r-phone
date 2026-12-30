@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 61) {
+            return new String[]{
+                    Loc.t("Typing is lighter: the lists filter once your finger pauses instead of on every character, the suggestion row is left alone when it would show the same people, and the call log is no longer copied row by row."),
+                    Loc.t("A background picture takes half the memory it did and the background page loads small thumbnails instead of nine full pictures. Settings also has a frame-timing switch that measures the app's own frames.")};
+        }
         if (code == 60) {
             return new String[]{
                     Loc.t("Eight photographs live in the app now: open Settings, then Background, and tap the one you want behind the call screen. A picture of your own comes from the gallery, and the app never asks for permission on your pictures."),

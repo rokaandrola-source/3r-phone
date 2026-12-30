@@ -41,6 +41,7 @@ public class WallpaperActivity extends Activity {
 
     private android.content.SharedPreferences gp;
     private LinearLayout box;
+    private final java.util.List<Bitmap> thumbs = new java.util.ArrayList<>();
 
     private int dp(float v) { return G.dp(this, v); }
 
@@ -55,6 +56,12 @@ public class WallpaperActivity extends Activity {
         build();
     }
 
+    @Override protected void onDestroy() {
+        for (Bitmap b : thumbs) if (b != null && !b.isRecycled()) b.recycle();
+        thumbs.clear();
+        super.onDestroy();
+    }
+
     private int chosen() { return gp.getInt("wall", -1); }
 
     private void set(int id) {
@@ -64,6 +71,8 @@ public class WallpaperActivity extends Activity {
     }
 
     private void build() {
+        for (Bitmap b : thumbs) if (b != null && !b.isRecycled()) b.recycle();
+        thumbs.clear();
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(T.opaquePage(this));
@@ -154,7 +163,11 @@ public class WallpaperActivity extends Activity {
         int rid = getResources().getIdentifier(res, "drawable", getPackageName());
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inSampleSize = 6;
+        // a thumbnail at a sixth of the picture, two bytes a pixel: the grid costs a fifth of
+        // what nine full bitmaps did, and it is thrown away when the page closes
+        o.inPreferredConfig = Bitmap.Config.RGB_565;
         Bitmap bmp = rid == 0 ? null : BitmapFactory.decodeResource(getResources(), rid, o);
+        thumbs.add(bmp);
         if (bmp != null) iv.setImageBitmap(bmp);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
         f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
