@@ -2029,7 +2029,11 @@ public class DialerActivity extends Activity {
         if (glass) {
             // Flat row: the round info button at the trailing edge, as the reference shows it. The
             // row itself is what places the call.
-            h.call = T.badge(this, R.drawable.ic_info_outline, 34, 22, null, 0xFF6B7280);
+            // A grey mark with no backing sank into the wallpaper: on a dark picture it read 1.5:1.
+            // It wears the same solid white disc as the actions, so it holds on any picture.
+            h.call = ACTIONS_FIXED
+                    ? T.badge(this, R.drawable.ic_info_outline, 34, 22, T.whitePill(this, 17), 0xFF1B1B1B)
+                    : T.badge(this, R.drawable.ic_info_outline, 34, 22, null, 0xFF6B7280);
         } else {
             h.call = T.onAccent(T.badge(this, R.drawable.ic_call, 36, 18, G.circle(G.callGreen(this)), 0xFFFFFFFF));
         }
@@ -2057,6 +2061,9 @@ public class DialerActivity extends Activity {
     }
 
     /** The open part of a recents row: when you last spoke, and the five things you can do with the person. */
+    /** Render-only: the action buttons as they were, so the before state can be drawn from one build. */
+    static boolean ACTIONS_FIXED = true;
+
     private void fillExpand(LinearLayout panel, Rec r, boolean vip, boolean missed) {
         panel.removeAllViews();
         int ink = RowSkin.tinted(vip, missed) ? RowSkin.nameInk(this, vip, missed) : G.pageInk(this, ink(0xCCFFFFFF));
@@ -2088,9 +2095,13 @@ public class DialerActivity extends Activity {
         int[] icons = {R.drawable.ic_person, R.drawable.ic_share, R.drawable.ic_copy, R.drawable.ic_call, R.drawable.ic_sms};
         // Glass has no iOS blue in it anywhere, and the open row is part of the page: the actions
         // are sage and grey there, with WhatsApp left in its own green so it still reads as itself.
-        int[] cols = T.mode(this) == 0
+        // Over a picture those pale marks sank into the wallpaper, so now every one of them is a dark
+        // mark on one solid white disc, the same disc in every look and on any picture behind it.
+        int[] cols = ACTIONS_FIXED
+                ? new int[]{0xFF1B1B1B, 0xFF1B1B1B, 0xFF1B1B1B, 0xFF1B1B1B, 0xFF0B7A3B}
+                : (T.mode(this) == 0
                 ? new int[]{G.callGreen(this), G.callGreen(this), 0xFF8A8A85, G.callGreen(this), 0xFF25D366}
-                : new int[]{0xFF5E5CE6, 0xFF3B82F6, 0xFF8A8A85, G.callGreen(this), 0xFF25D366};
+                : new int[]{0xFF5E5CE6, 0xFF3B82F6, 0xFF8A8A85, G.callGreen(this), 0xFF25D366});
         Runnable[] runs = {
                 () -> openProfile(r.number, r.name, r.id, r.photo),
                 () -> shareNumber(r.number, r.name),
@@ -2106,7 +2117,10 @@ public class DialerActivity extends Activity {
             // the wash is heavier and the icon a little larger there.
             boolean light = Vip.lightSurface(this);
             int wash = ((light ? 0x40 : 0x33) << 24) | (cols[k] & 0x00FFFFFF);
-            View disc = T.badge(this, icons[k], 36, light ? 20 : 18, G.round(this, dp(18), wash), cols[k]);
+            android.graphics.drawable.Drawable discBg = ACTIONS_FIXED
+                    ? T.whitePill(this, 18)
+                    : G.round(this, dp(18), wash);
+            View disc = T.badge(this, icons[k], 36, light ? 20 : 18, discBg, cols[k]);
             cell.addView(disc);
             TextView lb = G.tv(this, labels[k], 10, RowSkin.labelInk(this, vip, missed));
             lb.setGravity(Gravity.CENTER);

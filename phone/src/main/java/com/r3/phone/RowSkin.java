@@ -78,9 +78,12 @@ final class RowSkin {
         return G.pageInk(c, 0xCCFFFFFF);
     }
 
-    /** The small labels under the action buttons in an open row. */
+    /**
+     * The small labels under the action buttons in an open row. They carry their weight now: at 60%
+     * ink over a picture the words under the buttons thinned out to almost nothing.
+     */
     static int labelInk(Context c, boolean vip, boolean missed) {
-        if (tinted(vip, missed) && Vip.lightSurface(c)) return 0xCC3B2A18;
-        return G.pageInk(c, 0x991B1B1B);
+        if (tinted(vip, missed) && Vip.lightSurface(c)) return 0xE63B2A18;
+        return G.pageInk(c, 0xE6FFFFFF);
     }
 }
