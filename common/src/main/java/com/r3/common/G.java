@@ -95,6 +95,14 @@ public final class G {
     public static Drawable dglass(Context c, float r) { return grad(c, r, new int[]{0x8A3A4A8C, 0x782A3A78}, 0x44FFFFFF); }
     public static Drawable blue(Context c, float r) { return calm(c) ? round(c, r, 0xFF0A7AFF) : grad(c, r, new int[]{0xEE4DA3FF, 0xEE0A7AFF}, 0x99FFFFFF); }
     /** The call green: the bright one in the dark themes, a deeper sage in the calm theme. */
+    /**
+     * The green of the launcher icon itself, taken from the icon's own asset: its background runs
+     * #7BEF9A to #1FAF4B, its commonest pixel is #38C060, and the mean of all its green pixels is
+     * this #4CCD71. The answer circle of an incoming call wears this green, not the paler sage of
+     * the keypad's call button.
+     */
+    public static final int LAUNCHER_GREEN = 0xFF4CCD71;
+
     public static int callGreen(Context c) { return 0xFF7EA69B; }   // one sage green in every theme: the iOS green is out
 
     public static Drawable green(Context c, float r) { return round(c, r, 0xFF7EA69B); }   // flat sage, no gradient

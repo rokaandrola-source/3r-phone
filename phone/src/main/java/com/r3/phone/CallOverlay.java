@@ -187,6 +187,31 @@ final class CallOverlay {
     static boolean SOLID_BANNER = true;
 
     /**
+     * The incoming look as it is now, and as it was before it was put right. Render-only: it lets the
+     * before and the after be drawn from one build. On by default, which is what ships.
+     */
+    static boolean FIXED_LOOK = true;
+
+    /** A word on the incoming card, which is dark in every look: it keeps the colour it was given. */
+    private static TextView word(Context c, String s, float sp, int color) {
+        TextView t = G.tv(c, s, sp, color);
+        if (FIXED_LOOK) t.setTextColor(color);   // the theme's ink flip would write it dark on dark
+        return t;
+    }
+
+    /** The same, for a button: the icon keeps its colour instead of being flipped for a light page. */
+    private static FrameLayout button(Context c, int res, int box, int icon, android.graphics.drawable.Drawable bg) {
+        FrameLayout f = T.badge(c, res, box, icon, bg, 0xFFFFFFFF);
+        if (FIXED_LOOK) ((android.widget.ImageView) f.getChildAt(0)).setColorFilter(0xFFFFFFFF);
+        return f;
+    }
+
+    /** The green the answer circle wears: the launcher icon's own green. */
+    private static int answerGreen(Context c) {
+        return FIXED_LOOK ? com.r3.common.G.LAUNCHER_GREEN : G.callGreen(c);
+    }
+
+    /**
      * The incoming-call card itself, built apart from the window so it can be shown and checked on
      * its own. It is filled solid on purpose: the page behind it is someone else's app, and its
      * words must never read through the name and the line under it.
@@ -209,18 +234,18 @@ final class CallOverlay {
         LinearLayout mid = new LinearLayout(c);
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setPadding(G.dp(c, 12), 0, G.dp(c, 8), 0);
-        TextView n = G.tv(c, name.isEmpty() ? (num.isEmpty() ? com.r3.common.Loc.t("Unknown") : num) : name, 17, 0xFFFFFFFF);
+        TextView n = word(c, name.isEmpty() ? (num.isEmpty() ? com.r3.common.Loc.t("Unknown") : num) : name, 17, 0xFFFFFFFF);
         n.setTypeface(com.r3.common.Loc.bold());
         n.setSingleLine(true);
         n.setEllipsize(android.text.TextUtils.TruncateAt.END);
         mid.addView(n);
-        mid.addView(G.tv(c, (rel == null ? com.r3.common.Loc.t("Incoming call") : com.r3.common.Loc.t("Incoming call  \u2022  ") + rel.en)
+        mid.addView(word(c, (rel == null ? com.r3.common.Loc.t("Incoming call") : com.r3.common.Loc.t("Incoming call  \u2022  ") + rel.en)
                 + (simTxt == null || simTxt.isEmpty() ? "" : com.r3.common.Loc.t("  \u2022  ") + simTxt), 13, 0xCCFFFFFF));
         card.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
-        View dec = T.badge(c, R.drawable.ic_call_end, 46, 22, G.circle(0xFFFF3B30), 0xFFFFFFFF);
+        View dec = button(c, R.drawable.ic_call_end, 46, 22, G.circle(0xFFFF3B30));
         if (onReject != null) dec.setOnClickListener(v -> onReject.run());
         card.addView(dec);
-        View ans = T.onAccent(T.badge(c, R.drawable.ic_call, 46, 22, G.circle(G.callGreen(c)), 0xFFFFFFFF));
+        View ans = T.onAccent(button(c, R.drawable.ic_call, 46, 22, G.circle(answerGreen(c))));
         ((LinearLayout.LayoutParams) ans.getLayoutParams()).leftMargin = G.dp(c, 12);
         if (onAnswer != null) ans.setOnClickListener(v -> onAnswer.run());
         card.addView(ans);
@@ -331,20 +356,12 @@ final class CallOverlay {
             }
         });
         holder[0] = col;
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.setPadding(G.dp(c, 8), G.dp(c, 8), G.dp(c, 8), G.dp(c, 8));
-        col.setBackground(G.grad(c, 40, new int[]{0xCC243263, 0xCC161F42}, 0x55FFFFFF));
-        View ans = T.onAccent(T.badge(c, R.drawable.ic_call, 62, 30, G.circle(G.callGreen(c)), 0xFFFFFFFF));
-        ans.setOnClickListener(v -> {
-            try { call.answer(VideoProfile.STATE_AUDIO_ONLY); } catch (Exception ignored) {}
-            hideIncoming(c);
-        });
-        col.addView(ans);
-        View dec = T.badge(c, R.drawable.ic_call_end, 46, 22, G.circle(0xFFFF3B30), 0xFFFFFFFF);
-        ((LinearLayout.LayoutParams) dec.getLayoutParams()).topMargin = G.dp(c, 12);
-        dec.setOnClickListener(v -> { try { call.reject(false, null); } catch (Exception ignored) {} });
-        col.addView(dec);
+        fillThumb(c, col,
+                () -> {
+                    try { call.answer(VideoProfile.STATE_AUDIO_ONLY); } catch (Exception ignored) {}
+                    hideIncoming(c);
+                },
+                () -> { try { call.reject(false, null); } catch (Exception ignored) {} });
 
         col.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
         int w = col.getMeasuredWidth();
@@ -355,6 +372,32 @@ final class CallOverlay {
         try { wm(c).addView(col, p); thumb = col; } catch (Exception ignored) {}
         thumbSide = side;
         watchTilt(c, col, p, side);
+    }
+
+    /** The floating answer and decline buttons, built apart from the window so a render can draw them. */
+    static LinearLayout thumbColumn(Context c, Runnable onAnswer, Runnable onReject) {
+        LinearLayout col = new LinearLayout(c);
+        fillThumb(c, col, onAnswer, onReject);
+        return col;
+    }
+
+    /** Fills a column with the answer and decline buttons, wherever that column is going to sit. */
+    static void fillThumb(Context c, LinearLayout col, Runnable onAnswer, Runnable onReject) {
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        int pad = G.dp(c, FIXED_LOOK ? 6 : 8);
+        col.setPadding(pad, pad, pad, pad);
+        col.setBackground(FIXED_LOOK ? T.card(c, 34) : G.grad(c, 40, new int[]{0xCC243263, 0xCC161F42}, 0x55FFFFFF));
+        col.setElevation(G.dp(c, FIXED_LOOK ? 4 : 0));
+        View ans = T.onAccent(button(c, R.drawable.ic_call, FIXED_LOOK ? 56 : 62, FIXED_LOOK ? 26 : 30,
+                G.circle(answerGreen(c))));
+        if (onAnswer != null) ans.setOnClickListener(v -> onAnswer.run());
+        col.addView(ans);
+        View dec = button(c, R.drawable.ic_call_end, FIXED_LOOK ? 44 : 46, FIXED_LOOK ? 21 : 22,
+                G.circle(0xFFFF3B30));
+        ((LinearLayout.LayoutParams) dec.getLayoutParams()).topMargin = G.dp(c, FIXED_LOOK ? 8 : 12);
+        if (onReject != null) dec.setOnClickListener(v -> onReject.run());
+        col.addView(dec);
     }
 
     /** Follows the lean of the phone while the buttons are on screen, and moves them with it. */
