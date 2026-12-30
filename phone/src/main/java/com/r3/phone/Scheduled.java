@@ -118,6 +118,11 @@ final class Scheduled {
         } catch (Exception ignored) {}
     }
 
+    /** Just the day, for the line above a time picker: "Wed 31 Dec". */
+    static String describeDay(long at) {
+        return new SimpleDateFormat("EEE d MMM", com.r3.common.Loc.isAr() ? new java.util.Locale("ar", "EG") : java.util.Locale.US).format(new Date(at));
+    }
+
     static String describe(long at) {
         return new SimpleDateFormat("EEE d MMM · h:mm a", com.r3.common.Loc.isAr() ? new java.util.Locale("ar", "EG") : java.util.Locale.US).format(new Date(at));
     }

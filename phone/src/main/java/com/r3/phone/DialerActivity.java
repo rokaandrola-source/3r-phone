@@ -1257,20 +1257,55 @@ public class DialerActivity extends Activity {
                 .show();
     }
 
+    /**
+     * A scheduled call asks for the day and then the time. It used to ask for the time alone, and a
+     * time that had already gone by was quietly booked for tomorrow: the day is now his to choose,
+     * and it stays in front of him while he picks the hour.
+     */
     private void pickTime(final String number, final String name) {
+        final java.util.Calendar now = java.util.Calendar.getInstance();
+        android.content.Context themed = pickerContext();
+        android.app.DatePickerDialog day = new android.app.DatePickerDialog(themed, (v, y, m, d) -> {
+            java.util.Calendar chosen = java.util.Calendar.getInstance();
+            chosen.set(y, m, d, 0, 0, 0);
+            chosen.set(java.util.Calendar.MILLISECOND, 0);
+            pickHour(number, name, chosen);
+        }, now.get(java.util.Calendar.YEAR), now.get(java.util.Calendar.MONTH),
+                now.get(java.util.Calendar.DAY_OF_MONTH));
+        day.setTitle(com.r3.common.Loc.t("Which day?"));
+        day.show();
+    }
+
+    private void pickHour(final String number, final String name, final java.util.Calendar day) {
         java.util.Calendar now = java.util.Calendar.getInstance();
-        new android.app.TimePickerDialog(this, (v, hour, minute) -> {
-            java.util.Calendar at = java.util.Calendar.getInstance();
+        boolean today = sameDay(day, now);
+        android.app.TimePickerDialog t = new android.app.TimePickerDialog(pickerContext(), (v, hour, minute) -> {
+            java.util.Calendar at = (java.util.Calendar) day.clone();
             at.set(java.util.Calendar.HOUR_OF_DAY, hour);
             at.set(java.util.Calendar.MINUTE, minute);
             at.set(java.util.Calendar.SECOND, 0);
-            if (at.getTimeInMillis() <= System.currentTimeMillis() + 60_000L) {
-                at.add(java.util.Calendar.DAY_OF_MONTH, 1);   // a time that has passed means tomorrow
+            if (at.getTimeInMillis() <= System.currentTimeMillis()) {
+                Toast.makeText(this, com.r3.common.Loc.t("That time has already passed today"), Toast.LENGTH_LONG).show();
+                return;
             }
             Scheduled.book(this, number, name, at.getTimeInMillis());
             Toast.makeText(this, com.r3.common.Loc.t("A call is booked for") + " " + Scheduled.describe(at.getTimeInMillis()),
                     Toast.LENGTH_LONG).show();
-        }, now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE), false).show();
+        }, now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE), false);
+        // The day he chose stays on the picker while he sets the hour, so nothing is booked blind.
+        t.setTitle(Scheduled.describeDay(day.getTimeInMillis()));
+        t.show();
+    }
+
+    /** The picker wears the app's own colours, not the system's teal, in the look that is on. */
+    private android.content.Context pickerContext() {
+        boolean light = Vip.lightSurface(this);
+        return new android.view.ContextThemeWrapper(this, light ? R.style.R3PickerLight : R.style.R3Picker);
+    }
+
+    private static boolean sameDay(java.util.Calendar a, java.util.Calendar b) {
+        return a.get(java.util.Calendar.YEAR) == b.get(java.util.Calendar.YEAR)
+                && a.get(java.util.Calendar.DAY_OF_YEAR) == b.get(java.util.Calendar.DAY_OF_YEAR);
     }
 
     // ---------------- keypad (with a movable cursor) ----------------

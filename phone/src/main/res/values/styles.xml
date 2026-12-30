@@ -1,0 +1,16 @@
+<resources>
+    <!-- The two pickers the app opens (a day, then a time) wear the app's own sage instead of
+         the system teal, and the light looks take the light dialog so the page and the picker match. -->
+    <style name="R3Picker" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#7EA69B</item>
+        <item name="android:colorPrimary">#7EA69B</item>
+        <item name="android:colorControlActivated">#7EA69B</item>
+        <item name="android:colorControlHighlight">#337EA69B</item>
+    </style>
+    <style name="R3PickerLight" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#5F8C80</item>
+        <item name="android:colorPrimary">#5F8C80</item>
+        <item name="android:colorControlActivated">#5F8C80</item>
+        <item name="android:colorControlHighlight">#335F8C80</item>
+    </style>
+</resources>
