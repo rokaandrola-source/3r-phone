@@ -137,6 +137,15 @@ public final class T {
         return g;
     }
 
+    /**
+     * The pill behind the chosen option in a dark look. It is one flat accent, not the gradient the
+     * buttons use: the gradient painted nothing under the label on the black theme, so the dark ink
+     * the light sage asks for landed on a black strip and read at 1.3:1.
+     */
+    public static Drawable chosenPill(Context c, float r) {
+        return G.round(c, r, accent(c));
+    }
+
     public static Drawable accentBg(Context c, float r) {
         int a = accent(c);
         // Calm and glass: one flat colour, no gradient, no light edge.
@@ -409,18 +418,18 @@ public final class T {
         final TextView[] pills = new TextView[opts.length];
         for (int i = 0; i < opts.length; i++) {
             final int idx = i;
-            TextView p = G.tv(c, opts[i], compact ? sizeSp : 13, glass ? 0xFF6B7280 : G.pageInk(c, 0xFFFFFFFF));
+            TextView p = G.tv(c, opts[i], compact ? sizeSp : 13, glass ? 0xFF5B6472 : G.pageInk(c, 0xFFFFFFFF));
             if (i == cur) p.setTextColor(glass ? 0xFF1C1C1E : onAccent(c));   // the ink that reads on the accent
             p.setGravity(Gravity.CENTER);
             p.setSingleLine(true);
             p.setPadding(G.dp(c, compact ? 8 : 4), G.dp(c, compact ? 7 : 9), G.dp(c, compact ? 8 : 4), G.dp(c, compact ? 7 : 9));
             p.setEllipsize(null);
-            p.setBackground(i == cur ? (glass ? whitePill(c, 11) : accentBg(c, 11)) : null);
+            p.setBackground(i == cur ? (glass ? whitePill(c, 11) : chosenPill(c, 11)) : null);
             p.setOnClickListener(v -> {
                 for (int k = 0; k < pills.length; k++) {
-                    pills[k].setBackground(k == idx ? (glass ? whitePill(c, 11) : accentBg(c, 11)) : null);
+                    pills[k].setBackground(k == idx ? (glass ? whitePill(c, 11) : chosenPill(c, 11)) : null);
                     pills[k].setTextColor(k == idx ? (glass ? 0xFF1C1C1E : onAccent(c))
-                            : (glass ? 0xFF6B7280 : G.pageInk(c, 0xFFFFFFFF)));
+                            : (glass ? 0xFF5B6472 : G.pageInk(c, 0xFFFFFFFF)));
                 }
                 cb.on(idx);
             });

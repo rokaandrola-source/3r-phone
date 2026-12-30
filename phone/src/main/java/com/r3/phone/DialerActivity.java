@@ -490,7 +490,7 @@ public class DialerActivity extends Activity {
             banner = G.tv(this, com.r3.common.Loc.t("Set 3R Phone as your default Phone app"), 13, T.onAccent(this));
             banner.setGravity(Gravity.CENTER);
             banner.setPadding(dp(14), dp(10), dp(14), dp(10));
-            banner.setBackground(T.accentBg(this, 18));
+            banner.setBackground(G.round(this, 18, T.accent(this)));
             banner.setOnClickListener(v -> askDefault());
             col.addView(banner, bl);
         }
@@ -1057,7 +1057,7 @@ public class DialerActivity extends Activity {
             tabs[k].setBackground(k == tab ? (glassBar ? G.round(this, dp(22), 0xFFEFF1F4) : T.accentBg(this, 20)) : null);
             // The chosen tab sits on the accent pill, so it keeps white ink in every look; the others
             // follow the page (dark on a light one). Glass puts the chosen tab on white with sage ink.
-            int onPill = glassBar ? (k == tab ? T.accentDeep(this) : 0xFF6B7280)
+            int onPill = glassBar ? (k == tab ? T.accentDeep(this) : 0xFF5B6472)
                     : (k == tab ? T.onAccent(this) : ink(0xFFFFFFFF));
             View ic = tabs[k].getChildAt(0);
             if (ic instanceof ImageView) ((ImageView) ic).setColorFilter(onPill);

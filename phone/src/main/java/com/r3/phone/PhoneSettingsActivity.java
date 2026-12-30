@@ -307,14 +307,11 @@ public class PhoneSettingsActivity extends Activity {
                 sp.edit().putInt("theme", v).apply();
                 recreate();
             }));
-            T.add(this, ap, T.segment(this, com.r3.common.Loc.t("Background"), new String[]{com.r3.common.Loc.t("Glass Blue"), com.r3.common.Loc.t("Violet"), com.r3.common.Loc.t("Aurora"), com.r3.common.Loc.t("My photo")},
-                    Math.max(0, gp.getInt("wall", 0)), v -> {
-                        if (v == 3 && !new File(getFilesDir(), com.r3.common.Loc.t("wall.jpg")).exists()) { pickPhoto(); return; }
-                        gp.edit().putInt("wall", v).apply();
-                        G.invalidateWall();
-                        recreate();
-                    }));
-            T.add(this, ap, T.row(this, R.drawable.ic_image, T.accent(this), com.r3.common.Loc.t("Choose my own background photo"), "", this::pickPhoto));
+            // Every background lives on one page now: the eight photographs that ship with the
+            // app, a picture from the person's own gallery, the painted looks, and none.
+            T.add(this, ap, T.row(this, R.drawable.ic_image, T.accent(this), com.r3.common.Loc.t("Background"),
+                    com.r3.common.Loc.t("Photos, your own picture, or none"),
+                    () -> startActivityForResult(new android.content.Intent(this, WallpaperActivity.class), 43)));
             LinearLayout bl = new LinearLayout(this);
             bl.setOrientation(LinearLayout.VERTICAL);
             bl.setPadding(dp(14), dp(10), dp(14), dp(12));

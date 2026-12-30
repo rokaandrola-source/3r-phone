@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 60) {
+            return new String[]{
+                    Loc.t("Eight photographs live in the app now: open Settings, then Background, and tap the one you want behind the call screen. A picture of your own comes from the gallery, and the app never asks for permission on your pictures."),
+                    Loc.t("Words that were hard to read are fixed: the chosen filter and the default-app banner on the black look, and the quiet line under a name in every look, all read above 4.5:1 now.")};
+        }
         if (code == 59) {
             return new String[]{
                     Loc.t("The call screen carries WhatsApp where Message was, drawn like the rest of the call's buttons: one tap opens the chat with the person you are talking to."),

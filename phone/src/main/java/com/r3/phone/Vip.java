@@ -82,7 +82,7 @@ final class Vip {
 
     /** The quieter gold for the line under the name on a VIP row. */
     static int subInk(Context c) {
-        return lightSurface(c) ? 0xCC5A4008 : 0x99E8C46A;
+        return lightSurface(c) ? 0xFF5A4008 : 0xE6E8C46A;
     }
 
     /** The whole row of a VIP: a soft gold card, so the row stands out among the others. */

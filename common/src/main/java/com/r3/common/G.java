@@ -215,6 +215,17 @@ public final class G {
             } catch (Exception ignored) {}
             id = 0;
         }
+        if (id >= 4) {
+            // 4..11 are the bundled photographs. A package that does not carry them (the contacts
+            // app reads this id from the launcher) falls back to the first painted background.
+            int rid = c.getResources().getIdentifier("wall_nat" + (id - 3), "drawable", c.getPackageName());
+            if (rid != 0) {
+                BitmapFactory.Options o = new BitmapFactory.Options();
+                o.inSampleSize = 2;
+                return BitmapFactory.decodeResource(c.getResources(), rid, o);
+            }
+            id = 0;
+        }
         int[] res = {R.drawable.wall0, R.drawable.wall1, R.drawable.wall2};
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inSampleSize = 2;
@@ -278,7 +289,7 @@ public final class G {
         int chosen = sp.getInt("wall", -1);
         if (c.getPackageName().equals(LAUNCHER_PKG)) {
             id = sp.getInt("wall", 0);
-        } else if (chosen >= 0 && chosen <= 3) {
+        } else if (chosen >= 0 && chosen <= 11) {
             id = chosen;
         } else {
             Cursor cur = null;
@@ -288,7 +299,7 @@ public final class G {
             } catch (Exception ignored) {
             } finally { if (cur != null) cur.close(); }
         }
-        if (id < 0 || id > 3) id = -1;
+        if (id < 0 || id > 11) id = -1;
         wallIdCache = id;
         return id;
     }

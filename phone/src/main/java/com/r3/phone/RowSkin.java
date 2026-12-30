@@ -55,7 +55,7 @@ final class RowSkin {
 
     /** The missed name: a deep red that holds on a light page, the bright one only on the dark themes. */
     static int missedInk(Context c) {
-        return Vip.lightSurface(c) ? 0xFF9E1B12 : 0xFFFF7B72;
+        return Vip.lightSurface(c) ? 0xFF8A150C : 0xFFFF7B72;
     }
 
     /** True when the row itself is tinted, so everything written on it has to hold against that tint. */
@@ -74,8 +74,8 @@ final class RowSkin {
     /** The number, the time and the line under the name: dark inside a tinted row, never white. */
     static int subInk(Context c, boolean vip, boolean missed) {
         if (vip) return Vip.subInk(c);
-        if (missed) return Vip.lightSurface(c) ? 0xCC8C2A20 : 0x99FF9A94;
-        return G.pageInk(c, 0xCCFFFFFF);
+        if (missed) return Vip.lightSurface(c) ? 0xFF7E2318 : 0xFFE8A29D;
+        return G.pageInk(c, 0xFFFFFFFF);
     }
 
     /**
@@ -84,6 +84,6 @@ final class RowSkin {
      */
     static int labelInk(Context c, boolean vip, boolean missed) {
         if (tinted(vip, missed) && Vip.lightSurface(c)) return 0xE63B2A18;
-        return G.pageInk(c, 0xE6FFFFFF);
+        return G.pageInk(c, 0xFFFFFFFF);
     }
 }
