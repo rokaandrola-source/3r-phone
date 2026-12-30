@@ -178,8 +178,19 @@ public class DialerActivity extends Activity {
      * the lists give themselves this much padding, so the bar floats over the surface instead of
      * sitting on a strip of its own colour.
      */
+    /** How tall one key row may be: a 5-inch phone has 640dp and the pad still has to fit whole. */
+    private int keyCell() {
+        int h = getResources().getConfiguration().screenHeightDp;
+        if (h >= 740) return 64;
+        if (h >= 680) return 58;
+        if (h >= 620) return 50;
+        return 46;
+    }
+
     private int barExtraPad() {
-        if (T.mode(this) != 0 || barRowRef == null) return 0;
+        // The bar floats over the list in every look: without its height as padding the last row
+        // ends up under it on a short screen.
+        if (barRowRef == null) return 0;
         int h = barRowRef.getHeight();
         return h > 0 ? h + dp(18) : 0;
     }
@@ -1440,7 +1451,7 @@ public class DialerActivity extends Activity {
                 if (key.equals("0")) t.setOnLongClickListener(v -> { typeKey("+"); return true; });
                 else if (key.charAt(0) >= '1' && key.charAt(0) <= '9') t.setOnLongClickListener(v -> speedDial(key.charAt(0) - '0'));
                 if (glass) {
-                    LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, dp(64), 1f);
+                    LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, dp(keyCell()), 1f);
                     cell.setMargins(0, dp(5), 0, dp(5));
                     row.addView(t, cell);
                 } else {
@@ -1533,9 +1544,9 @@ public class DialerActivity extends Activity {
             return;
         }
         FrameLayout cell = new FrameLayout(this);
-        LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(0, dp(64), 1f);
+        LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(0, dp(keyCell()), 1f);
         cellLp.setMargins(0, dp(5), 0, dp(5));
-        cell.addView(button, new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER));
+        cell.addView(button, new FrameLayout.LayoutParams(dp(64), dp(keyCell()), Gravity.CENTER));
         row.addView(cell, cellLp);
     }
 
