@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 56) {
+            return new String[]{
+                    Loc.t("The number you select in the dial field now shows as selected: a sage wash over the digits, in every look."),
+                    Loc.t("The minutes counter beside the star shows from the first second you talk today, and says the seconds until a whole minute is reached.")};
+        }
         if (code == 55) {
             return new String[]{
                     Loc.t("The pad's own surface reaches the bottom of the screen now, under the navigation bar, with no strip of the picture left under it."),
