@@ -1040,6 +1040,8 @@ public class DialerActivity extends Activity {
 
     private void showTab(int i) {
         tab = Math.max(0, Math.min(2, i));
+        // The log is in front of him now: the shade entry and the badge have done their job.
+        if (tab == 1) MissedCalls.clear(this);
         final boolean glassPage = T.mode(this) == 0;
         // Glass: the pad is a sheet over the recents list, so the list has to be there behind it -
         // otherwise the frosted sheet has nothing to sit on and reads as a plain white page.

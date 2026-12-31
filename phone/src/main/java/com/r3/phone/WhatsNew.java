@@ -12,6 +12,11 @@ final class WhatsNew {
     private WhatsNew() {}
 
     static void maybeShow(Activity a) {
+        // An update note must never be the reason the app does not open.
+        try { show(a); } catch (Throwable ignored) {}
+    }
+
+    private static void show(Activity a) {
         SharedPreferences sp = T.sp(a);
         int now = BuildConfig.VERSION_CODE;
         int seen = sp.getInt("seenVc", 0);
@@ -22,20 +27,43 @@ final class WhatsNew {
         }
         if (seen >= now) return;
         sp.edit().putInt("seenVc", now).apply();
-        String[] lines = notesFor(now);
-        if (lines == null) return;
+        String body = body(notesFor(now));
+        if (body.isEmpty()) return;
         new AlertDialog.Builder(a)
                 .setTitle(Loc.t("What's new") + "  ·  " + BuildConfig.VERSION_NAME)
-                .setMessage(lines[0] + "\n\n" + lines[1])
+                .setMessage(body)
                 .setPositiveButton(Loc.t("OK"), null)
                 .show();
     }
 
+    /**
+     * The note as one message: whatever lines this version has, joined with a blank line between.
+     * A version with no lines, one line, or a missing entry all read correctly, and nothing is read
+     * past the end of the array.
+     */
+    static String body(String[] lines) {
+        if (lines == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (String l : lines) {
+            if (l == null || l.trim().isEmpty()) continue;
+            if (b.length() > 0) b.append("\n\n");
+            b.append(l);
+        }
+        return b.toString();
+    }
+
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 67) {
+            return new String[]{
+                    Loc.t("The note that appears once after an update can no longer stop the app from opening: it reads however many lines the version has, one or two."),
+                    Loc.t("A missed call now leaves one entry in the shade with the name and number, «Missed call» and the time, and the calls still waiting are listed under it. The count rides on the icon's badge, and opening the log or calling back clears both."),
+                    Loc.t("Everything from the last build is here too: saving a stranger from the call log's long-press menu, or from their page, asks whether it is a new contact or a number added to someone you already have.")};
+        }
         if (code == 66) {
             return new String[]{
-                    Loc.t("Saving a stranger from the long-press menu in the call log, or from their profile page, now asks the same question: a new contact, or the number added to someone you already have.")};
+                    Loc.t("Saving a stranger from the long-press menu in the call log, or from their profile page, now asks the same question: a new contact, or the number added to someone you already have."),
+                    Loc.t("The rest of that menu is untouched: a number you already have still opens its own edit page, and every other choice stays where it was.")};
         }
         if (code == 65) {
             return new String[]{

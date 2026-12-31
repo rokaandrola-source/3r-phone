@@ -28,6 +28,7 @@ final class Dial {
      */
     static void call(Activity a, String number, Runnable done) {
         if (number == null || number.trim().isEmpty()) { if (done != null) done.run(); return; }
+        MissedCalls.clearFor(a, number);          // calling back is answering the notice
         if (a.checkSelfPermission(android.Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
             a.requestPermissions(new String[]{android.Manifest.permission.CALL_PHONE}, 2);
             return;
