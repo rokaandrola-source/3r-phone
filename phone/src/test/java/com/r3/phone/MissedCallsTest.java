@@ -75,7 +75,11 @@ public class MissedCallsTest {
         assertEquals("Mama", String.valueOf(sn.getContentTitle()));
         assertTrue("the line does not say it was a missed call", String.valueOf(sn.getContentText()).contains("Missed call"));
         assertTrue("the number is not on the line", String.valueOf(sn.getContentText()).contains("01000000001"));
-        assertEquals(R.drawable.ic_stat_call, n.icon);
+        assertEquals("the small icon is not the dedicated red one", R.drawable.ic_stat_missed, n.icon);
+        assertTrue("the small icon is the launcher icon", n.icon != R.mipmap.ic_launcher
+                && n.icon != R.mipmap.ic_launcher_1 && n.icon != R.mipmap.ic_launcher_2
+                && n.icon != R.mipmap.ic_launcher_3);
+        assertEquals("the notification colour is not the app red", 0xFFFF453A, n.color);
         assertTrue("the notification is not a missed call", Notification.CATEGORY_MISSED_CALL.equals(n.category));
         assertEquals(1, MissedCalls.waiting(app));
     }

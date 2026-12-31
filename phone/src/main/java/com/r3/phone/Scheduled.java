@@ -90,14 +90,14 @@ final class Scheduled {
 
             String who = name == null || name.trim().isEmpty() ? number : name;
             Notification n = new Notification.Builder(c, "calls")
-                    .setSmallIcon(android.R.drawable.sym_action_call)
+                    .setSmallIcon(R.drawable.ic_stat_missed)
                     .setColor(0xFF0A84FF)
                     .setContentTitle(Loc.t("A call in a minute") + ": " + who)
                     .setContentText(number)
                     .setAutoCancel(true)
                     .setContentIntent(now)
                     .addAction(new Notification.Action.Builder(
-                            android.graphics.drawable.Icon.createWithResource(c, android.R.drawable.sym_action_call),
+                            android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_stat_missed),
                             Loc.t("Call now"), now).build())
                     .addAction(new Notification.Action.Builder(
                             android.graphics.drawable.Icon.createWithResource(c, android.R.drawable.ic_menu_close_clear_cancel),

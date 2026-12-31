@@ -144,14 +144,14 @@ final class KeepInTouch {
             }
 
             Notification n = new Notification.Builder(c, "calls")
-                    .setSmallIcon(android.R.drawable.sym_action_call)
+                    .setSmallIcon(R.drawable.ic_stat_missed)
                     .setColor(0xFF0A84FF)
                     .setContentTitle(title)
                     .setContentText(text)
                     .setAutoCancel(true)
                     .setContentIntent(action)
                     .addAction(new Notification.Action.Builder(
-                            android.graphics.drawable.Icon.createWithResource(c, android.R.drawable.sym_action_call),
+                            android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_stat_missed),
                             Loc.t("Call them"), action).build())
                     .build();
             nm.notify(NID, n);

@@ -110,7 +110,7 @@ final class Notes {
                     .setAutoCancel(true)
                     .setContentIntent(open)
                     .addAction(new Notification.Action.Builder(
-                            android.graphics.drawable.Icon.createWithResource(c, android.R.drawable.sym_action_call),
+                            android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_stat_missed),
                             Loc.t("Call them"), call).build())
                     .addAction(new Notification.Action.Builder(
                             android.graphics.drawable.Icon.createWithResource(c, android.R.drawable.ic_menu_close_clear_cancel),

@@ -139,7 +139,7 @@ final class Reminder {
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
             android.app.Notification n = new android.app.Notification.Builder(c, "calls")
-                    .setSmallIcon(android.R.drawable.sym_action_call)
+                    .setSmallIcon(R.drawable.ic_stat_missed)
                     .setColor(0xFFFF453A)
                     .setContentTitle(who)
                     .setContentText(Loc.t("Still not called back") + "  \u2022  " + number)
@@ -149,7 +149,7 @@ final class Reminder {
                     .setShowWhen(true)
                     .setContentIntent(open)
                     .addAction(new android.app.Notification.Action.Builder(
-                            android.graphics.drawable.Icon.createWithResource(c, android.R.drawable.sym_action_call),
+                            android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_stat_missed),
                             Loc.t("Call them"), back).build())
                     .addAction(new android.app.Notification.Action.Builder(
                             android.graphics.drawable.Icon.createWithResource(c, android.R.drawable.ic_menu_close_clear_cancel),

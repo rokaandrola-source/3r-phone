@@ -139,7 +139,7 @@ public final class MissedCalls extends BroadcastReceiver {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         Notification.Builder b = new Notification.Builder(c, "calls")
-                .setSmallIcon(R.drawable.ic_stat_call)
+                .setSmallIcon(R.drawable.ic_stat_missed)
                 .setLargeIcon(android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_stat_big))
                 .setColor(0xFFFF453A)
                 .setContentTitle(title)
@@ -155,7 +155,7 @@ public final class MissedCalls extends BroadcastReceiver {
                         android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_call),
                         com.r3.common.Loc.t("Call back"), back).build())
                 .addAction(new Notification.Action.Builder(
-                        android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_stat_call),
+                        android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_stat_missed),
                         com.r3.common.Loc.t("Open"), open).build());
         if (list.size() > 1) {
             b.setSubText(list.size() + " " + com.r3.common.Loc.t("missed calls"));

@@ -57,6 +57,10 @@ final class WhatsNew {
     static String[] notesForTest(int code) { return notesFor(code); }
 
     private static String[] notesFor(int code) {
+        if (code == 69) {
+            return new String[]{
+                    Loc.t("The missed-call handset is its own red drawing, kept apart from the app's icon, so nothing about the launcher's colour reaches it.")};
+        }
         if (code == 68) {
             return new String[]{
                     Loc.t("The small handset a missed call leaves in the status bar is the app's own drawing now: a picture rather than a shape the system recolours, so it keeps its own form there."),

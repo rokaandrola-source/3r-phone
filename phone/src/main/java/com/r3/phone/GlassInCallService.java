@@ -334,7 +334,7 @@ public class GlassInCallService extends InCallService {
                 }
             }
             Notification.Builder b = new Notification.Builder(this, "ongoing")
-                    .setSmallIcon(android.R.drawable.sym_action_call)
+                    .setSmallIcon(R.drawable.ic_stat_missed)
                     .setColor(0xFF30D158)
                     .setContentTitle(title)
                     .setContentText(text)
@@ -458,14 +458,14 @@ public class GlassInCallService extends InCallService {
                     new Intent(this, CallActionReceiver.class).setAction(ACTION_DECLINE),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Notification n = new Notification.Builder(this, "calls")
-                    .setSmallIcon(android.R.drawable.sym_action_call)
+                    .setSmallIcon(R.drawable.ic_stat_missed)
                     .setContentTitle(name.isEmpty() ? (priv ? com.r3.common.Loc.t("Private Number") : num) : name)
                     .setContentText(com.r3.common.Loc.t("Incoming call"))
                     .setCategory(Notification.CATEGORY_CALL)
                     .setOngoing(true)
                     .setContentIntent(pi)
                     .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel), com.r3.common.Loc.t("Decline"), dec).build())
-                    .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.sym_action_call), com.r3.common.Loc.t("Answer"), ans).build())
+                    .addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_stat_missed), com.r3.common.Loc.t("Answer"), ans).build())
                     .build();
             nm.notify(NID, n);
         } catch (Exception ignored) {}
