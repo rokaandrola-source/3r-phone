@@ -123,6 +123,7 @@
         </activity-alias>
         <activity android:name=".PrivateActivity" android:exported="false" />
         <activity android:name=".StatsActivity" android:exported="false" />
+        <activity android:name=".SaveContactActivity" android:exported="false" />
         <activity android:name=".WallpaperActivity" android:exported="false" />
         <activity android:name=".BlockedActivity" android:exported="false" android:screenOrientation="portrait" />
         <!-- Answers the phone system before a call rings. Only used when the person gives the

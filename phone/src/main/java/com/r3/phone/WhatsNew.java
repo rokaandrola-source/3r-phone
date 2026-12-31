@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 65) {
+            return new String[]{
+                    Loc.t("The WhatsApp button in the call log now shows on a number that is not in your contacts as well, so a stranger's call can be answered there too."),
+                    Loc.t("Saving an unknown number asks which kind of save it is: a new contact, or the number added to someone already in your address book, found by searching.")};
+        }
         if (code == 64) {
             return new String[]{
                     Loc.t("The picture behind the app is one cached layer now, and the glass under the keys is another, so a frame no longer blends two full screens of colour."),

@@ -1477,7 +1477,11 @@ public class DialerActivity extends Activity {
         final int keyBox = glass ? 64 : 78;
         addBtn = T.badge(this, R.drawable.ic_person_add, keyBox, 30, T.card(this, 40), ink(0xFFFFFFFF));
         addBtn.setVisibility(glass ? View.VISIBLE : View.INVISIBLE);
-        addBtn.setOnClickListener(v -> startActivity(new Intent(this, ContactEditActivity.class).putExtra("number", number())));
+        addBtn.setOnClickListener(v -> {
+            String n = number();
+            if (n.isEmpty()) startActivity(new Intent(this, ContactEditActivity.class));
+            else startActivity(new Intent(this, SaveContactActivity.class).putExtra("number", n));
+        });
         addButton(last, addBtn, glass);
         View call = T.onAccent(T.badge(this, R.drawable.ic_call, keyBox, 34, G.green(this, 40), 0xFFFFFFFF));
         fireOnDown(call, this::placeFromKeypad);
@@ -2693,8 +2697,12 @@ public class DialerActivity extends Activity {
             h.sub.setTextColor(RowSkin.subInk(DialerActivity.this, vip, missed));
             h.when.setText(r.type == TYPE_SCHEDULED ? whenFull(r.date) : when(r.date));
             h.rep.setVisibility(frequentKeys.contains(G.key(r.number)) ? View.VISIBLE : View.GONE);
-            h.wa.setVisibility(missed ? View.VISIBLE : View.GONE);
-            if (missed) h.wa.setOnClickListener(v -> Dial.whatsapp(DialerActivity.this, r.number));
+            // A missed call, or a number that is not in the address book: those are the two cases
+            // where writing on WhatsApp is the thing you actually want to do next.
+            boolean unknown = !priv && ContactsCache.find(r.number) == null;
+            boolean wa = missed || unknown;
+            h.wa.setVisibility(wa ? View.VISIBLE : View.GONE);
+            if (wa) h.wa.setOnClickListener(v -> Dial.whatsapp(DialerActivity.this, r.number));
             h.when.setTextColor(RowSkin.subInk(DialerActivity.this, vip, missed));
             // Which line the call used, right beside the time: "SIM 1" on a small chip. Every call
             // row carries it, on a phone with a single line as well, so the column is never missing.

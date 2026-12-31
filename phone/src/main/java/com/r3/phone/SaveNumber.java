@@ -40,7 +40,7 @@ final class SaveNumber {
             nm.createNotificationChannel(ch);
 
             PendingIntent save = PendingIntent.getActivity(c, 6,
-                    new Intent(c, ContactEditActivity.class)
+                    new Intent(c, SaveContactActivity.class)
                             .putExtra("number", number)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
