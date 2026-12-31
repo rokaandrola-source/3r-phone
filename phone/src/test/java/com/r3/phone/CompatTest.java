@@ -42,8 +42,8 @@ public class CompatTest {
             {"mid-1080p", "w411dp-h891dp-xhdpi"},
             {"tall-1440p", "w411dp-h914dp-xxhdpi"},
     };
-    private static final String[] THEMES = {"glass", "dark"};
-    private static final String[] LANGS = {"en", "ar"};
+    private static final String[] THEMES = {"glass", "dark", "black", "calm"};
+    private static final String[] LANGS = {"en", "ar", "arz"};
 
     @Test public void screens() throws Exception {
         List<String> bad = new ArrayList<>();
@@ -73,6 +73,16 @@ public class CompatTest {
                 }
             }
         }
+        // a phone with 2 GB of RAM takes the app's own low-memory path
+        RuntimeEnvironment.setQualifiers("w360dp-h640dp-hdpi");
+        android.app.ActivityManager am = (android.app.ActivityManager) RuntimeEnvironment.getApplication().getSystemService(android.content.Context.ACTIVITY_SERVICE);
+        org.robolectric.shadows.ShadowActivityManager sam = org.robolectric.Shadows.shadowOf(am);
+        sam.setIsLowRamDevice(true);
+        prep(0, "ar");
+        ActivityController<DialerActivity> low = Robolectric.buildActivity(DialerActivity.class).setup();
+        draw(low.get(), "compat-lowram");
+        System.out.println("COMPAT lowram lite=" + T.lite(RuntimeEnvironment.getApplication()) + " built=ok");
+        low.close();
         System.out.println("COMPAT shots=" + shots + " problems=" + bad.size());
         for (String b : bad) System.out.println("COMPAT " + b);
     }

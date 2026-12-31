@@ -32,6 +32,9 @@ final class GlassSheet extends FrameLayout {
     GlassSheet(Context c) {
         super(c);
         setWillNotDraw(false);
+        // The frost and the wash behind the keys never change between frames: the phone keeps them
+        // as one layer instead of blending two full-screen draws into every frame.
+        setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 
     void setRadius(float px) { radiusPx = px; }

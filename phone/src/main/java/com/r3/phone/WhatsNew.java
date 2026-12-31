@@ -33,6 +33,11 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 64) {
+            return new String[]{
+                    Loc.t("The picture behind the app is one cached layer now, and the glass under the keys is another, so a frame no longer blends two full screens of colour."),
+                    Loc.t("Small phones: the pad's rows shrink to fit and the call button stays whole, and the line under a name drops the number instead of being chopped.")};
+        }
         if (code == 63) {
             return new String[]{
                     Loc.t("The frame-timing line now starts with the screen's own rate, so a phone that says 120Hz can be told apart from one the app is holding at 60."),
