@@ -53,7 +53,15 @@ final class WhatsNew {
     }
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
+    /** For the tests: the lines a version carries, whatever their number. */
+    static String[] notesForTest(int code) { return notesFor(code); }
+
     private static String[] notesFor(int code) {
+        if (code == 68) {
+            return new String[]{
+                    Loc.t("The small handset a missed call leaves in the status bar is the app's own drawing now: a picture rather than a shape the system recolours, so it keeps its own form there."),
+                    Loc.t("The entry in the shade is unchanged: the name and number, «Missed call» and the time, every call still waiting listed under it, and the count on the icon's badge.")};
+        }
         if (code == 67) {
             return new String[]{
                     Loc.t("The note that appears once after an update can no longer stop the app from opening: it reads however many lines the version has, one or two."),

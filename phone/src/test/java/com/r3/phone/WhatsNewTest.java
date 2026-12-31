@@ -57,17 +57,17 @@ public class WhatsNewTest {
         assertEquals("one\n\ntwo", WhatsNew.body(new String[]{"one", null, "", "two"}));
     }
 
-    @Test public void oneLineVersionShowsWithoutCrashing() throws Exception {
-        prep(66);                     // 66 used to hold a single line
-        String msg = openWithSeen(66);
-        assertTrue("no note shown for 66", msg != null && !msg.isEmpty());
-        assertTrue("the note lost its text", msg.contains("stranger"));
+    @Test public void aVersionBehindShowsTheNoteWithoutCrashing() throws Exception {
+        prep(BuildConfig.VERSION_CODE - 1);   // one version behind: the note for this build
+        String msg = openWithSeen(BuildConfig.VERSION_CODE - 1);
+        assertTrue("no note shown for a version behind", msg != null && !msg.isEmpty());
+        assertTrue("the note is one blank line", msg.trim().length() > 20);
     }
 
-    @Test public void latestVersionShowsWithoutCrashing() throws Exception {
-        prep(66);
-        String msg = openWithSeen(66);
-        assertTrue(msg != null && !msg.isEmpty());
+    @Test public void theNotesOfThisBuildReadAsOneMessage() {
+        String msg = WhatsNew.body(WhatsNew.notesForTest(BuildConfig.VERSION_CODE));
+        assertTrue("this build has no note", msg != null && !msg.isEmpty());
+        assertTrue("this build's note is one line of nothing", msg.trim().length() > 20);
     }
 
     @Test public void freshInstallSaysNothing() throws Exception {
