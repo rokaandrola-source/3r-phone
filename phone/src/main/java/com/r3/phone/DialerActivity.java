@@ -1229,7 +1229,8 @@ public class DialerActivity extends Activity {
                         ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("number", number));
                         Toast.makeText(this, com.r3.common.Loc.t("Copied"), Toast.LENGTH_SHORT).show();
                     } else if (w == 4) {
-                        startActivity(new Intent(this, ContactEditActivity.class).putExtra("id", id).putExtra("number", number).putExtra("name", name));
+                        if (id > 0) startActivity(new Intent(this, ContactEditActivity.class).putExtra("id", id).putExtra("number", number).putExtra("name", name));
+                        else startActivity(new Intent(this, SaveContactActivity.class).putExtra("number", number));
                     } else if (w == 5) {
                         if (blocked) Blocked.unblock(this, number);
                         else {

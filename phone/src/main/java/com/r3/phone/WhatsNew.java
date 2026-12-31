@@ -33,6 +33,10 @@ final class WhatsNew {
 
     /** The two lines for a version, in the app's own language. Unknown versions say nothing. */
     private static String[] notesFor(int code) {
+        if (code == 66) {
+            return new String[]{
+                    Loc.t("Saving a stranger from the long-press menu in the call log, or from their profile page, now asks the same question: a new contact, or the number added to someone you already have.")};
+        }
         if (code == 65) {
             return new String[]{
                     Loc.t("The WhatsApp button in the call log now shows on a number that is not in your contacts as well, so a stranger's call can be answered there too."),

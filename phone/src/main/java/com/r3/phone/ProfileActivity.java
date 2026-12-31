@@ -547,6 +547,10 @@ public class ProfileActivity extends Activity {
     }
 
     private void editContact() {
+        if (info.id <= 0) {
+            startActivity(new Intent(this, SaveContactActivity.class).putExtra("number", info.number));
+            return;
+        }
         startActivity(new Intent(this, ContactEditActivity.class).putExtra("id", info.id)
                 .putExtra("number", info.number).putExtra("name", info.name));
     }
