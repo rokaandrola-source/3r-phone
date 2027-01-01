@@ -239,7 +239,7 @@ public class PrivateActivity extends Activity {
             LinearLayout names = new LinearLayout(this);
             names.setOrientation(LinearLayout.VERTICAL);
             names.setGravity(Gravity.START);
-            TextView who = G.tv(this, name.isEmpty() ? n : name, 16, G.pageInk(this, 0xFFF2F4F8));
+            TextView who = G.tv(this, name.isEmpty() ? com.r3.common.Numbers.show(n) : name, 16, G.pageInk(this, 0xFFF2F4F8));
             who.setTypeface(Loc.bold());
             who.setSingleLine(true);
             who.setGravity(Gravity.START);

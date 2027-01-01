@@ -61,6 +61,11 @@ final class WhatsNew {
     static String[] notesForTest(int code) { return notesFor(code); }
 
     private static String[] notesFor(int code) {
+        if (code == 78) {
+            return new String[]{
+                    Loc.t("A number is written the way you dial it: an Egyptian number shows as 01xxxxxxxxx, a foreign one keeps its plus and country code, and the plus stays in front even on an Arabic page."),
+                    Loc.t("Copying a number gives digits only, ready to paste into WhatsApp or a message, and sharing one sends the same clean number.")};
+        }
         if (code == 77) {
             return new String[]{
                     Loc.t("The band across the bottom where the tabs float takes every touch now, including the clear space beside the pill and around the round button: a thumb that lands there no longer opens the row underneath it."),

@@ -103,7 +103,7 @@ public class DialerActivity extends Activity {
         // is what the row is for, so the number gives way instead of being chopped in half.
         boolean hideNumber = (hideNumbers || NARROW) && named;
         String head = (hideNumber || number == null || shown == null || shown.equals(number) || shown.isEmpty())
-                ? kind : number + "  \u2022  " + kind;
+                ? kind : com.r3.common.Numbers.show(number) + "  \u2022  " + kind;
         StringBuilder b = new StringBuilder(head);
         if (sim != null && !sim.isEmpty()) b.append("  \u2022  ").append(sim);
         if (why != null && !why.isEmpty()) b.append("  \u2022  ").append(why);
@@ -692,7 +692,7 @@ public class DialerActivity extends Activity {
         }
         Uri d = i == null ? null : i.getData();
         if (d != null && "tel".equals(d.getScheme())) {
-            display.setText(Uri.decode(d.getSchemeSpecificPart()));
+            display.setText(com.r3.common.Numbers.display(Uri.decode(d.getSchemeSpecificPart())));
             display.setSelection(display.length());
             showTab(0);
         } else if (i.hasExtra("tab")) {
@@ -1276,7 +1276,7 @@ public class DialerActivity extends Activity {
                     else if (w == 1) Dial.sms(this, number);
                     else if (w == 2) openProfile(number, name, id, photo);
                     else if (w == 3) {
-                        ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("number", number));
+                        ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("number", com.r3.common.Numbers.copy(number)));
                         Toast.makeText(this, com.r3.common.Loc.t("Copied"), Toast.LENGTH_SHORT).show();
                     } else if (w == 4) {
                         if (id > 0) startActivity(new Intent(this, ContactEditActivity.class).putExtra("id", id).putExtra("number", number).putExtra("name", name));
@@ -1434,6 +1434,8 @@ public class DialerActivity extends Activity {
         display.setTypeface(com.r3.common.Loc.regular());
         display.setBackground(null);
         display.setTextColor(G.pageInk(this, 0xFFFFFFFF));
+        // A number is written left to right even on an Arabic page: the plus belongs in front.
+        display.setTextDirection(View.TEXT_DIRECTION_LTR);
         display.setTextSize(34);
         display.setGravity(Gravity.CENTER);
         display.setSingleLine(true);
@@ -2470,14 +2472,15 @@ public class DialerActivity extends Activity {
 
     private void shareNumber(String number, String name) {
         String who = name == null ? "" : name.trim();
-        String body = who.isEmpty() || who.equals(number) ? number : who + "\n" + number;
+        String clean = com.r3.common.Numbers.copy(number);
+        String body = who.isEmpty() || who.equals(number) ? clean : who + "\n" + clean;
         Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body);
         try { startActivity(Intent.createChooser(i, com.r3.common.Loc.t("Share"))); }
         catch (Exception e) { Toast.makeText(this, com.r3.common.Loc.t("Unavailable"), Toast.LENGTH_SHORT).show(); }
     }
 
     private void copyNumber(String number) {
-        ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("number", number));
+        ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("number", com.r3.common.Numbers.copy(number)));
         Toast.makeText(this, com.r3.common.Loc.t("Copied"), Toast.LENGTH_SHORT).show();
     }
 
@@ -2793,7 +2796,7 @@ public class DialerActivity extends Activity {
             if (r.type == TYPE_CONTACT) {
                 // No call behind this row: the number, no time, no line, no call badge.
                 h.av.setBadge(0, 0);
-                h.sub.setText(shown.equals(r.number) ? com.r3.common.Loc.t("Contact") : r.number);
+                h.sub.setText(shown.equals(r.number) ? com.r3.common.Loc.t("Contact") : com.r3.common.Numbers.show(r.number));
                 h.sub.setTextColor(G.pageInk(DialerActivity.this, 0xCCFFFFFF));
                 h.when.setText("");
                 // No call of its own, but the line he last reached this person on is still worth
@@ -2998,7 +3001,7 @@ public class DialerActivity extends Activity {
             h.nm.setText(Vip.name(DialerActivity.this, c.name, c.number, !Vip.lightSurface(DialerActivity.this)));
             h.nm.setTextColor(RowSkin.nameInk(DialerActivity.this, cvip, false));
             int extra = numCount.containsKey(c.id) ? numCount.get(c.id) - 1 : 0;
-            h.sub.setText(c.number + (extra > 0 ? "  \u2022  +" + extra + " " + com.r3.common.Loc.t("more") : ""));
+            h.sub.setText(com.r3.common.Numbers.show(c.number) + (extra > 0 ? "  \u2022  +" + extra + " " + com.r3.common.Loc.t("more") : ""));
             h.sub.setTextColor(RowSkin.subInk(DialerActivity.this, cvip, false));
             h.star.setVisibility(c.starred ? View.VISIBLE : View.GONE);
             showSim(h.sim, lastSim(c.number));

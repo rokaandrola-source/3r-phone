@@ -79,7 +79,7 @@ public class SaveContactActivity extends Activity {
         box.setPadding(dp(16), 0, dp(16), dp(16));
         root.addView(box);
 
-        TextView num = G.tv(this, number, 26, G.pageInk(this, 0xFFFFFFFF));
+        TextView num = G.tv(this, com.r3.common.Numbers.show(number), 26, G.pageInk(this, 0xFFFFFFFF));
         num.setTypeface(Loc.bold());
         num.setGravity(Gravity.CENTER);
         num.setPadding(0, dp(10), 0, dp(16));

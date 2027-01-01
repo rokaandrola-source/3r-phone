@@ -147,7 +147,7 @@ public final class MissedCalls extends BroadcastReceiver {
         boolean priv = Private.anonymous(c, number);
         String name = priv ? com.r3.common.Loc.t("Private Number") : G.name(c, number);
         String title = name == null || name.isEmpty() ? (priv ? com.r3.common.Loc.t("Private Number") : number) : name;
-        String text = com.r3.common.Loc.t("Missed call") + (priv ? "" : "  \u2022  " + number);
+        String text = com.r3.common.Loc.t("Missed call") + (priv ? "" : "  \u2022  " + com.r3.common.Numbers.show(number));
 
         Notification.InboxStyle style = new Notification.InboxStyle();
         for (String line : lines(c, list)) style.addLine(line);
@@ -200,7 +200,7 @@ public final class MissedCalls extends BroadcastReceiver {
             if (out.size() == 5) break;
             boolean p = Private.anonymous(c, e[0]);
             String n2 = p ? com.r3.common.Loc.t("Private Number") : G.name(c, e[0]);
-            String who = n2 == null || n2.isEmpty() ? (p ? com.r3.common.Loc.t("Private Number") : e[0]) : n2;
+            String who = n2 == null || n2.isEmpty() ? (p ? com.r3.common.Loc.t("Private Number") : com.r3.common.Numbers.show(e[0])) : n2;
             out.add(who + "  \u00b7  " + clock(c, parse(e[1])));
         }
         if (list.size() > out.size()) out.add("+" + (list.size() - out.size()));

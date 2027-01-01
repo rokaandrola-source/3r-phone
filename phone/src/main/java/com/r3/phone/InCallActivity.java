@@ -312,7 +312,7 @@ public class InCallActivity extends Activity {
         // so a number marked "hidden completely" still showed its name here.
         priv = Private.anonymous(this, number);
         nameT.setText(priv ? com.r3.common.Loc.t("Private Number")
-                : Vip.name(this, number.isEmpty() ? com.r3.common.Loc.t("Unknown") : number, number, true));
+                : Vip.name(this, number.isEmpty() ? com.r3.common.Loc.t("Unknown") : com.r3.common.Numbers.show(number), number, true));
         nameT.setTextSize(Math.round((number.length() > 12 ? 30 : 36) * ui));
         avatar.bind("", null, priv ? "" : number);
         contactId = -1;
@@ -418,8 +418,10 @@ public class InCallActivity extends Activity {
         String s = contactLabel;
         boolean named = !contactName.isEmpty() && !number.isEmpty() && !contactName.trim().equals(number.trim());
         boolean hideNumber = named && sp.getBoolean("hideNumbers", false);
-        if (!contactName.isEmpty() && !number.isEmpty())
-            s = s.isEmpty() ? (hideNumber ? "" : number) : (hideNumber ? s : number + "  \u2022  " + s);
+        String shownNumber = com.r3.common.Numbers.show(number);
+        if (!contactName.isEmpty() && !number.isEmpty()) {
+            s = s.isEmpty() ? (hideNumber ? "" : shownNumber) : (hideNumber ? s : shownNumber + "  \u2022  " + s);
+        }
         subT.setText(s);
         subT.setVisibility(s.isEmpty() ? View.GONE : View.VISIBLE);
     }

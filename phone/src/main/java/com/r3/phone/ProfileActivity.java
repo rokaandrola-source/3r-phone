@@ -217,13 +217,13 @@ public class ProfileActivity extends Activity {
         if (vipPlace == 2) pl.bottomMargin = dp(12);
         box.addView(photo, pl);
 
-        TextView nm = G.tv(this, in.name.isEmpty() ? (in.number.isEmpty() ? com.r3.common.Loc.t("Unknown") : in.number) : in.name, 28, G.pageInk(this, 0xFFFFFFFF));
+        TextView nm = G.tv(this, in.name.isEmpty() ? (in.number.isEmpty() ? com.r3.common.Loc.t("Unknown") : com.r3.common.Numbers.show(in.number)) : in.name, 28, G.pageInk(this, 0xFFFFFFFF));
         nm.setTypeface(com.r3.common.Loc.bold());
         nm.setGravity(Gravity.CENTER);
         nm.setPadding(0, dp(14), 0, 0);
         box.addView(nm);
         if (!in.name.isEmpty()) {
-            TextView s = G.tv(this, in.number, 15, G.pageInk(this, 0xCCFFFFFF));
+            TextView s = G.tv(this, com.r3.common.Numbers.show(in.number), 15, G.pageInk(this, 0xCCFFFFFF));
             s.setGravity(Gravity.CENTER);
             box.addView(s);
         }
@@ -256,7 +256,7 @@ public class ProfileActivity extends Activity {
         acts.addView(action(R.drawable.ic_sms, com.r3.common.Loc.t("Message"), T.accentBg(this, 28), () -> Dial.sms(this, in.number)));
         acts.addView(action(R.drawable.ic_share, com.r3.common.Loc.t("Share"), T.card(this, 28), onCard(), () -> {
             Intent i = new Intent(Intent.ACTION_SEND).setType(com.r3.common.Loc.t("text/plain"))
-                    .putExtra(Intent.EXTRA_TEXT, (in.name.isEmpty() ? "" : in.name + com.r3.common.Loc.t("\n")) + in.number);
+                    .putExtra(Intent.EXTRA_TEXT, (in.name.isEmpty() ? "" : in.name + com.r3.common.Loc.t("\n")) + com.r3.common.Numbers.copy(in.number));
             startActivity(Intent.createChooser(i, com.r3.common.Loc.t("Share contact")));
         }));
         if (known) acts.addView(action(fav ? R.drawable.ic_star : R.drawable.ic_star_border, fav ? com.r3.common.Loc.t("Favorite") : com.r3.common.Loc.t("Favorite"),
@@ -363,7 +363,7 @@ public class ProfileActivity extends Activity {
         T.add(this, cg, toggle(R.drawable.ic_block, 0xFFFF453A, com.r3.common.Loc.t("Block this number"), in.blocked, on -> setBlocked(on)));
         T.add(this, cg, T.row(this, R.drawable.ic_copy, 0x998A8A85, com.r3.common.Loc.t("Copy number"), "", () -> {
             ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
-                    .setPrimaryClip(android.content.ClipData.newPlainText("number", in.number));
+                    .setPrimaryClip(android.content.ClipData.newPlainText("number", com.r3.common.Numbers.copy(in.number)));
             Toast.makeText(this, com.r3.common.Loc.t("Copied"), Toast.LENGTH_SHORT).show();
         }));
         T.add(this, cg, T.row(this, known ? R.drawable.ic_edit : R.drawable.ic_person_add, T.accent(this),
@@ -418,7 +418,7 @@ public class ProfileActivity extends Activity {
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
         if (!label.isEmpty()) t.addView(G.tv(this, label, 12, G.pageInk(this, 0xB3FFFFFF)));
-        t.addView(G.tv(this, number, 17, G.pageInk(this, 0xFFFFFFFF)));
+        t.addView(G.tv(this, com.r3.common.Numbers.show(number), 17, G.pageInk(this, 0xFFFFFFFF)));
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         View sms = T.badge(this, R.drawable.ic_sms, 38, 18, T.card(this, 19), G.pageInk(this, 0xFFFFFFFF));
         sms.setOnClickListener(v -> Dial.sms(this, number));
