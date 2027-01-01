@@ -61,6 +61,11 @@ final class WhatsNew {
     static String[] notesForTest(int code) { return notesFor(code); }
 
     private static String[] notesFor(int code) {
+        if (code == 77) {
+            return new String[]{
+                    Loc.t("The band across the bottom where the tabs float takes every touch now, including the clear space beside the pill and around the round button: a thumb that lands there no longer opens the row underneath it."),
+                    Loc.t("The lists keep clear of the whole band, so the last row stops above the tabs instead of running under them.")};
+        }
         if (code == 76) {
             return new String[]{
                     Loc.t("Dragging the call log no longer stops under the finger: the picture the glass takes of the list used to be taken again on every frame of the drag, and it is now taken once, after the list settles."),

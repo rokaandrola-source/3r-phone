@@ -127,6 +127,8 @@ public class DialerActivity extends Activity {
     private boolean firstFrame = true;
     /** True while the log is being dragged or is still flinging: no picture of it is taken then. */
     private boolean listScrolling;
+    /** The whole band the floating bar sits in: the thing that takes the touches the pill misses. */
+    private View barDockRef;
     private final Runnable frostSoon = () -> { if (!listScrolling) frostSnapshot(); };
     private EditText display;
     private EditText recSearch;
@@ -208,8 +210,9 @@ public class DialerActivity extends Activity {
     private int barExtraPad() {
         // The bar floats over the list in every look: without its height as padding the last row
         // ends up under it on a short screen.
-        if (barRowRef == null) return 0;
-        int h = barRowRef.getHeight();
+        View band = barDockRef != null ? barDockRef : barRowRef;
+        if (band == null) return 0;
+        int h = band.getHeight();
         return h > 0 ? h + dp(18) : 0;
     }
 
@@ -620,10 +623,20 @@ public class DialerActivity extends Activity {
             LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(dp(56), dp(56));
             glp.leftMargin = dp(8);
             barRow.addView(grid, glp);
+            // The bar is a band across the bottom of the page, not just the pill: every touch inside
+            // that band belongs to it, including the clear space beside the pill and the round grid
+            // button. Without this the row underneath took the tap, and a thumb that landed beside
+            // the tabs started a call.
+            FrameLayout dock = new FrameLayout(this);
+            dock.setTag("bar:dock");
+            dock.setClickable(true);                 // eats the taps that land on the gaps
+            dock.setFocusable(false);
+            dock.setPadding(dp(14), 0, dp(14), dp(12));
+            dock.addView(barRow, new FrameLayout.LayoutParams(-1, -2));
             FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-            flp.setMargins(dp(14), 0, dp(14), dp(12));
             barRowRef = barRow;
-            body.addView(barRow, flp);
+            barDockRef = dock;
+            body.addView(dock, flp);
             barRow.addOnLayoutChangeListener((v, l, tp, r, bt, ol, ot, orr, ob) -> applyBarPad());
         } else {
             col.addView(bar, bp);
