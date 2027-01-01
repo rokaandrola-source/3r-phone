@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The SOS tile's own mark: a siren, so it is recognised with no label under it. -->
+<!-- The SOS tile's own mark: a warning triangle with an exclamation, so it is recognised with no
+     label under it and cannot be mistaken for a headphone or a brightness sun. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,23 +8,6 @@
     android:viewportHeight="24">
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M6.6,16.2a5.4,5.4 0 0 1 10.8,0z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M4.2,17.4h15.6a1.15,1.15 0 0 1 0,2.3H4.2a1.15,1.15 0 0 1 0,-2.3z" />
-    <path
-        android:pathData="M12,4.3v2.7"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="1.7" />
-    <path
-        android:pathData="M5.4,8.2l1.9,1.9"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="1.7" />
-    <path
-        android:pathData="M18.6,8.2l-1.9,1.9"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="1.7" />
+        android:fillType="evenOdd"
+        android:pathData="M12,2.9L22.2,19.7a1.8,1.8 0 0 1 -1.6,2.7H3.4a1.8,1.8 0 0 1 -1.6,-2.7z M12.95,8.6h-1.9v6.6h1.9z M12,16.9a1.15,1.15 0 1 0 0,2.3a1.15,1.15 0 1 0 0,-2.3z" />
 </vector>
