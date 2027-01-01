@@ -1256,6 +1256,10 @@ final class EgDict {
         m.put("Open WhatsApp with the message", "افتح واتساب بالرسالة");
         m.put("One press sends your place", "دوسة واحدة تبعث موقعك");
         m.put("Emergency message text", "نص رسالة الطوارئ");
+        m.put("Sending the SOS", "بيتبعت نداء الاستغاثة");
+        m.put("Allow messages first, then the SOS goes by itself", "اسمح بالرسائل الأول، وبعدها النداء بيتبعت لوحده");
+        m.put("The SOS did not go", "النداء ما اتبعتش");
+        m.put("The SOS tile has its own siren now, so it is recognised without a name under it, and a press always answers: it says what it is doing, and it asks for the message permission or the contact when one of them is missing.", "مربع 3R SOS بقى له شكل سرينة بتاعه، فبيتعرف عليه من غير اسم تحته، والضغط عليه بيرد دايمًا: بيقول بيعمل إيه، وبيطلب صلاحية الرسائل أو شخص الطوارئ لو واحد منهم ناقص.");
         m.put("{location} and {time} are filled in by themselves", "‏{location} و{time} بيتحطوا لوحدهم");
         m.put("One press in the emergency section, on the quiet notice, or on the SOS tile in the quick settings: the message goes to your emergency contact with your place and the time, the same one five presses of the volume key send.", "دوسة واحدة في قسم الطوارئ، أو على الإشعار الهادي، أو على مربع 3R SOS في الإعدادات السريعة: الرسالة تروح لشخص الطوارئ وموقعك معاها والوقت، وهي نفس رسالة ٥ دوسات على زرار الصوت.");
         m.put("The words are yours now, in Settings under the emergency section: {location} and {time} are filled in by themselves, and if you delete them they are added at the end. WhatsApp cannot send for you, so the notice that says the message went carries a button that opens the chat with the words ready.", "الكلام بقى كلامك، في الإعدادات جوه قسم الطوارئ: {location} و{time} بيتحطوا لوحدهم، ولو مسحتهم بيتحطوا في آخر الرسالة. واتساب مش بيسمح إنه يبعت عنك، فالإشعار اللي بيقول إن الرسالة اتبعتت فيه زرار بيفتح المحادثة والكلام جاهز.");

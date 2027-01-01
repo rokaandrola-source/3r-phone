@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The SOS tile's own mark: a siren, so it is recognised with no label under it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.6,16.2a5.4,5.4 0 0 1 10.8,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4.2,17.4h15.6a1.15,1.15 0 0 1 0,2.3H4.2a1.15,1.15 0 0 1 0,-2.3z" />
+    <path
+        android:pathData="M12,4.3v2.7"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.7" />
+    <path
+        android:pathData="M5.4,8.2l1.9,1.9"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.7" />
+    <path
+        android:pathData="M18.6,8.2l-1.9,1.9"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.7" />
+</vector>

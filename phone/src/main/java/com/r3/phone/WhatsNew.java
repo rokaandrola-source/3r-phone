@@ -61,6 +61,10 @@ final class WhatsNew {
     static String[] notesForTest(int code) { return notesFor(code); }
 
     private static String[] notesFor(int code) {
+        if (code == 80) {
+            return new String[]{
+                    Loc.t("The SOS tile has its own siren now, so it is recognised without a name under it, and a press always answers: it says what it is doing, and it asks for the message permission or the contact when one of them is missing.")};
+        }
         if (code == 79) {
             return new String[]{
                     Loc.t("One press in the emergency section, on the quiet notice, or on the SOS tile in the quick settings: the message goes to your emergency contact with your place and the time, the same one five presses of the volume key send."),
