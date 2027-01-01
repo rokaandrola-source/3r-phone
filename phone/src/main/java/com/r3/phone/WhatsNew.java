@@ -57,6 +57,11 @@ final class WhatsNew {
     static String[] notesForTest(int code) { return notesFor(code); }
 
     private static String[] notesFor(int code) {
+        if (code == 71) {
+            return new String[]{
+                    Loc.t("A service that used to start itself before the app's first screen - and that nothing in the app used - is gone. The app now starts nothing at open except its own keypad."),
+                    Loc.t("The download is a quarter of a megabyte smaller for the same app.")};
+        }
         if (code == 70) {
             return new String[]{
                     Loc.t("The app opens on the keypad: the window no longer decodes the whole background picture before anything is drawn, and the call log, the address book and the reminders now load after the pad is already on screen."),
