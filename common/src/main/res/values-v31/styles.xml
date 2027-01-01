@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 and later draw a system splash before the first frame and the app cannot remove
+         it. Its colour is the app's own green here, not the system's default, so the hand-over from
+         the splash to the keypad is one colour going to another instead of a flash of a stranger's
+         palette. The window background is still the small picture below it on older phones. -->
+    <style name="GlassTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/bg_wall</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowSplashScreenBackground">#1FAF4B</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#1FAF4B</item>
+    </style>
+</resources>

@@ -17,7 +17,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-/** The update note reads any number of lines, and a bad note can never stop the app from opening. */
+/** The update note reads any number of lines, and it never stands in front of the keypad. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "w411dp-h891dp-xhdpi")
 public class WhatsNewTest {
@@ -36,13 +36,9 @@ public class WhatsNewTest {
         org.robolectric.Shadows.shadowOf((android.app.Application) app).grantPermissions(
                 android.Manifest.permission.READ_CONTACTS, android.Manifest.permission.READ_PHONE_STATE,
                 android.Manifest.permission.READ_CALL_LOG, android.Manifest.permission.WRITE_CONTACTS);
-        ShadowAlertDialog.reset();
     }
 
-    private String openWithSeen(int seenVc) {
-        Activity a = Robolectric.buildActivity(DialerActivity.class).setup().get();
-        ShadowLooper.idleMainLooper();
-        android.app.Dialog d = ShadowAlertDialog.getLatestDialog();
+    private String message(android.app.Dialog d) {
         if (d == null) return null;
         android.view.View v = d.findViewById(android.R.id.message);
         return v instanceof android.widget.TextView ? ((android.widget.TextView) v).getText().toString() : null;
@@ -57,26 +53,28 @@ public class WhatsNewTest {
         assertEquals("one\n\ntwo", WhatsNew.body(new String[]{"one", null, "", "two"}));
     }
 
-    @Test public void aVersionBehindShowsTheNoteWithoutCrashing() throws Exception {
-        prep(BuildConfig.VERSION_CODE - 1);   // one version behind: the note for this build
-        String msg = openWithSeen(BuildConfig.VERSION_CODE - 1);
-        assertTrue("no note shown for a version behind", msg != null && !msg.isEmpty());
-        assertTrue("the note is one blank line", msg.trim().length() > 20);
-    }
-
     @Test public void theNotesOfThisBuildReadAsOneMessage() {
         String msg = WhatsNew.body(WhatsNew.notesForTest(BuildConfig.VERSION_CODE));
         assertTrue("this build has no note", msg != null && !msg.isEmpty());
         assertTrue("this build's note is one line of nothing", msg.trim().length() > 20);
     }
 
-    @Test public void freshInstallSaysNothing() throws Exception {
-        prep(0);
-        assertNull(openWithSeen(0));
+    @Test public void openingTheAppPutsNoNoteInFrontOfTheKeypad() throws Exception {
+        prep(BuildConfig.VERSION_CODE - 1);      // a version behind: the note used to open by itself
+        Activity a = Robolectric.buildActivity(DialerActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+        assertNull("an update note opened over the keypad", ShadowAlertDialog.getLatestDialog());
+        assertTrue(a != null);
     }
 
-    @Test public void alreadySeenSaysNothing() throws Exception {
-        prep(BuildConfig.VERSION_CODE);
-        assertNull(openWithSeen(BuildConfig.VERSION_CODE));
+    @Test public void theNoteOpensWhenItIsAskedFor() throws Exception {
+        prep(BuildConfig.VERSION_CODE - 1);
+        Activity a = Robolectric.buildActivity(DialerActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        WhatsNew.show(a);
+        ShadowLooper.idleMainLooper();
+        String msg = message(ShadowAlertDialog.getLatestDialog());
+        assertTrue("the note did not open from About", msg != null && msg.trim().length() > 20);
     }
 }

@@ -232,6 +232,11 @@ public class AboutActivity extends Activity {
 
         // ---- updates ----
         box.addView(T.section(this, com.r3.common.Loc.t("Software")));
+        LinearLayout notes = T.group(this);
+        T.add(this, notes, T.row(this, R.drawable.ic_info, acc,
+                com.r3.common.Loc.t("What's new in this version"),
+                "v" + BuildConfig.VERSION_NAME, () -> WhatsNew.show(this)));
+        box.addView(notes, new LinearLayout.LayoutParams(-1, -2));
         if (!BuildConfig.STORE_BUILD) {   // a store build is updated by the store, never by itself
             LinearLayout up = T.group(this);
             T.add(this, up, T.row(this, R.drawable.ic_download, acc,

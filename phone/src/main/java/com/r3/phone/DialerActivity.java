@@ -785,7 +785,6 @@ public class DialerActivity extends Activity {
             Tour.startIfNew(this);
             Tour.attach(this, Tour.HOME);
             Jank.start(this);
-            WhatsNew.maybeShow(this);
             if (has(Manifest.permission.READ_CALL_LOG)) loadRecents();
             refreshPrivateRows();
             if (csearch != null) ca.filter(csearch.getText().toString());

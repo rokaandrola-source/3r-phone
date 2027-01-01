@@ -224,7 +224,7 @@ public class FeatureShots {
         // already covered by WhatsNewTest, and this test is only after the picture of the box.
         RuntimeEnvironment.getApplication().getSharedPreferences("phone", 0)
                 .edit().putInt("seenVc", 15).apply();
-        WhatsNew.maybeShow(a);
+        WhatsNew.show(a);
         ShadowLooper.idleMainLooper();
         android.app.Dialog d = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
         if (d == null) throw new AssertionError("no what's-new dialog");

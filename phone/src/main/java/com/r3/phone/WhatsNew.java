@@ -11,12 +11,16 @@ final class WhatsNew {
 
     private WhatsNew() {}
 
-    static void maybeShow(Activity a) {
-        // An update note must never be the reason the app does not open.
-        try { show(a); } catch (Throwable ignored) {}
+    /**
+     * The note, on request. It used to open by itself on every update, on top of the keypad the
+     * person was about to type on; now it is read from About, when he asks for it.
+     */
+    static void show(Activity a) {
+        // A note must never be the reason a screen fails.
+        try { showNow(a); } catch (Throwable ignored) {}
     }
 
-    private static void show(Activity a) {
+    private static void showNow(Activity a) {
         SharedPreferences sp = T.sp(a);
         int now = BuildConfig.VERSION_CODE;
         int seen = sp.getInt("seenVc", 0);
@@ -57,6 +61,11 @@ final class WhatsNew {
     static String[] notesForTest(int code) { return notesFor(code); }
 
     private static String[] notesFor(int code) {
+        if (code == 72) {
+            return new String[]{
+                    Loc.t("Opening the app no longer puts the update note in front of the keypad. The note is in About, on the Software row, whenever you want to read it."),
+                    Loc.t("The system's opening screen wears the app's own green now instead of the system's colour, so the hand-over to the keypad no longer reads as something loading.")};
+        }
         if (code == 71) {
             return new String[]{
                     Loc.t("A service that used to start itself before the app's first screen - and that nothing in the app used - is gone. The app now starts nothing at open except its own keypad."),
