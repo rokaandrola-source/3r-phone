@@ -120,6 +120,11 @@ public class DialerActivity extends Activity {
     private String sig;
     private boolean blockedMode = false;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    /**
+     * True until the keypad has been drawn once. Everything that is not needed to type the first
+     * digit waits for that frame: the log, the address book, the tour and the announcements.
+     */
+    private boolean firstFrame = true;
     private EditText display;
     private EditText recSearch;
     private TextView banner, contactsBanner, recEmpty, contEmpty, pasteTxt;
@@ -378,11 +383,13 @@ public class DialerActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
-        try { IconPick.heal(this); } catch (Throwable ignored) {}
+        ui.post(() -> { try { IconPick.heal(this); } catch (Throwable ignored) {} });
         // A failure while building the first screen must show itself, not close the app: the
         // person sees what went wrong and the stack goes to a file we can ask for.
         try {
-            AutoRedial.sweep(this);      // a redial that already ended leaves nothing in the shade
+            ui.post(() -> {
+                try { AutoRedial.sweep(this); } catch (Throwable ignored) {}   // a redial that already ended leaves nothing in the shade
+            });
             buildUi(b);
         } catch (Throwable t) {
             showStartupError(t);
@@ -394,7 +401,7 @@ public class DialerActivity extends Activity {
         super.onCreate(b);
         G.style(this);
         sp = T.sp(this);
-        Silence.restore(this);        // if a repeat call ever left Do Not Disturb off, opening the app puts it back
+        ui.post(() -> Silence.restore(this));   // if a repeat call ever left Do Not Disturb off, opening the app puts it back
         // Pull the published document in the background: announcement, release, theme, supporters.
         final android.content.Context ctx = getApplicationContext();
         new Thread(() -> {
@@ -403,7 +410,6 @@ public class DialerActivity extends Activity {
             runOnUiThread(this::maybeShowAnnounce);
         }).start();
         sig = T.sig(this);
-        try { tone = new ToneGenerator(AudioManager.STREAM_DTMF, 70); } catch (Exception ignored) {}
 
         FrameLayout root = new FrameLayout(this);
         T.root(this, root);
@@ -642,11 +648,15 @@ public class DialerActivity extends Activity {
         if (!req.isEmpty()) {
             sp.edit().putBoolean("askedContacts", true).apply();
             requestPermissions(req.toArray(new String[0]), 1);
-        } else startLoads();
+        } else root.post(this::startLoads);
 
-        if (sp.getBoolean("autoUpdate", true)
-                && !BuildConfig.STORE_BUILD
-                && Edition.autoCheckDue(this)) Edition.checkUpdate(this, false);
+        // The pad is on screen first; the rest follows on the next turn of the main thread.
+        root.post(() -> {
+            if (sp.getBoolean("autoUpdate", true)
+                    && !BuildConfig.STORE_BUILD
+                    && Edition.autoCheckDue(this)) Edition.checkUpdate(this, false);
+            firstFrame = false;
+        });
     }
 
     /** Where to land: explicit request first, otherwise the tab chosen in settings (Recents by default). */
@@ -746,8 +756,12 @@ public class DialerActivity extends Activity {
         SimLines.clear();                        // a SIM taken out or put in changes the answer
         try {
             resumeUi();
-            updateMinutes();
-            KeepInTouch.check(this);                 // who has not been called for too long
+            if (firstFrame) {
+                ui.post(() -> { updateMinutes(); KeepInTouch.check(this); });
+            } else {
+                updateMinutes();
+                KeepInTouch.check(this);             // who has not been called for too long
+            }
             if (getIntent() != null && getIntent().getBooleanExtra("dueCalls", false)) {
                 getIntent().removeExtra("dueCalls");
                 KeepInTouch.choose(this);
@@ -763,16 +777,20 @@ public class DialerActivity extends Activity {
         super.onResume();
         if (blockedMode) return;
         if (!sig.equals(T.sig(this))) { recreate(); return; }
-        Tour.startIfNew(this);
-        Tour.attach(this, Tour.HOME);
-        Jank.start(this);
-        WhatsNew.maybeShow(this);
         showBanner(!isDefault());
         if (has(Manifest.permission.READ_CONTACTS)) hideContactsBar();
         if (tab == 0) ui.postDelayed(this::frostSnapshot, 320);
-        if (has(Manifest.permission.READ_CALL_LOG)) loadRecents();
-        refreshPrivateRows();
-        if (csearch != null) ca.filter(csearch.getText().toString());
+        // Anything that reads the log, the book or a file runs after the pad has been drawn once.
+        Runnable after = () -> {
+            Tour.startIfNew(this);
+            Tour.attach(this, Tour.HOME);
+            Jank.start(this);
+            WhatsNew.maybeShow(this);
+            if (has(Manifest.permission.READ_CALL_LOG)) loadRecents();
+            refreshPrivateRows();
+            if (csearch != null) ca.filter(csearch.getText().toString());
+        };
+        if (firstFrame) body.post(after); else after.run();
     }
 
     /** The grey coin a private row wears instead of a photo or a letter. */
@@ -1046,17 +1064,8 @@ public class DialerActivity extends Activity {
         // Glass: the pad is a sheet over the recents list, so the list has to be there behind it -
         // otherwise the frosted sheet has nothing to sit on and reads as a plain white page.
         if ((tab == 1 || (glassPage && tab == 0)) && pageRecents == null) {
-            pageRecents = buildRecents();
-            body.addView(pageRecents, glassPage ? 0 : body.getChildCount());
-            if (glassPage) {
-                blurScrim = new View(this);
-                blurScrim.setBackgroundColor(0x00000000);   // no dim: the list above the pad stays sharp
-                blurScrim.setClickable(false);   // the list above the sheet keeps its own touches: it has to scroll
-                blurScrim.setVisibility(View.GONE);
-                body.addView(blurScrim, 1);
-            }
-            ra.filter();
-            watchRecentsScroll();
+            // The pad is what he types on: its frame comes first, the list behind it one frame later.
+            if (firstFrame) body.post(this::buildRecentsPage); else buildRecentsPage();
         }
         if (tab == 2 && pageContacts == null) {
             pageContacts = buildContacts();
@@ -1604,8 +1613,8 @@ public class DialerActivity extends Activity {
     }
 
     private void beep(char ch) {
-        if (tone == null) return;
         try {
+            if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_DTMF, 70);   // made on the first key, not at boot
             int t = ch == '*' ? ToneGenerator.TONE_DTMF_S : ch == '#' ? ToneGenerator.TONE_DTMF_P : ToneGenerator.TONE_DTMF_0 + (ch - '0');
             tone.startTone(t, 80);
         } catch (Exception ignored) {}
@@ -1708,6 +1717,28 @@ public class DialerActivity extends Activity {
         lp.rightMargin = dp(8);
         t.setLayoutParams(lp);
         return t;
+    }
+
+    /** The call log page: built once, either straight away or one frame after the pad is up. */
+    private void buildRecentsPage() {
+        if (pageRecents != null) return;
+        final boolean glassPage = T.mode(this) == 0;
+        pageRecents = buildRecents();
+        body.addView(pageRecents, glassPage ? 0 : body.getChildCount());
+        if (glassPage) {
+            blurScrim = new View(this);
+            blurScrim.setBackgroundColor(0x00000000);   // no dim: the list above the pad stays sharp
+            blurScrim.setClickable(false);   // the list above the sheet keeps its own touches: it has to scroll
+            blurScrim.setVisibility(View.GONE);
+            body.addView(blurScrim, 1);
+        }
+        ra.filter();
+        watchRecentsScroll();
+        // Whatever the tab asked for while the page did not exist yet now applies to a page that does.
+        if (pageRecents != null) pageRecents.setVisibility(tab == 1 || (glassPage && tab == 0) ? View.VISIBLE : View.GONE);
+        if (blurScrim != null) blurScrim.setVisibility(glassPage && tab == 0 ? View.VISIBLE : View.GONE);
+        barOnTop();
+        applyBarPad();
     }
 
     private View buildRecents() {

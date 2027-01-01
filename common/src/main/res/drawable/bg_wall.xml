@@ -1,1 +1,6 @@
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/wall0" android:gravity="fill"/>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The window's own background, drawn by the system before the app's first frame. It used to be the
+     full wallpaper, so every open decoded a 1080x2400 picture on the main thread before anything
+     could be typed. This is the same picture at thumbnail size: it reads the same for the instant it
+     is on screen, and the app's real background replaces it in the first frame. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/bg_wall_small" android:gravity="fill"/>

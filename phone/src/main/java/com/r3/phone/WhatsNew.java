@@ -57,6 +57,11 @@ final class WhatsNew {
     static String[] notesForTest(int code) { return notesFor(code); }
 
     private static String[] notesFor(int code) {
+        if (code == 70) {
+            return new String[]{
+                    Loc.t("The app opens on the keypad: the window no longer decodes the whole background picture before anything is drawn, and the call log, the address book and the reminders now load after the pad is already on screen."),
+                    Loc.t("On the opening path the phone is asked for nothing until the first digit can be typed: the tone starts on the first key, and the update check and the opening chores follow the first frame.")};
+        }
         if (code == 69) {
             return new String[]{
                     Loc.t("The missed-call handset is its own red drawing, kept apart from the app's icon, so nothing about the launcher's colour reaches it.")};
