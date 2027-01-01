@@ -128,6 +128,8 @@ public class DialerActivity extends Activity {
     private EditText display;
     private EditText recSearch;
     private TextView banner, contactsBanner, recEmpty, contEmpty, pasteTxt;
+    /** False until a real read of the system log has finished: the copy on disk is what shows first. */
+    private boolean logLoaded;
     /** The glass banner is a row, not a slab: the box holds the tint, the text and the action. */
     private View bannerBox;
     /** Sits between the list and the keypad sheet in glass: it swallows taps on the list behind the pad. */
@@ -1723,6 +1725,11 @@ public class DialerActivity extends Activity {
         if (pageRecents != null) return;
         final boolean glassPage = T.mode(this) == 0;
         pageRecents = buildRecents();
+        if (ra.all.isEmpty()) {
+            // The rows from the last time the app read the log: on screen in the first frame.
+            List<Rec> kept = LogSnapshot.load(this);
+            if (!kept.isEmpty()) ra.all = kept;
+        }
         body.addView(pageRecents, glassPage ? 0 : body.getChildCount());
         if (glassPage) {
             blurScrim = new View(this);
@@ -2073,6 +2080,8 @@ public class DialerActivity extends Activity {
             final String p = problem;
             ui.post(() -> {
                 logProblem = p;
+                logLoaded = true;
+                if (p == null) LogSnapshot.save(this, list);   // the copy the next open draws from
                 computeFrequent(list);
                 list.addAll(0, scheduledRecs());   // what is booked comes first, before the calls made
                 ra.all = list;
@@ -2591,10 +2600,11 @@ public class DialerActivity extends Activity {
             if (recEmpty != null) {
                 boolean problem = logProblem != null && out.isEmpty();
                 boolean searching = searchQ != null && !searchQ.trim().isEmpty();
+                boolean reading = !logLoaded && out.isEmpty() && (searchQ == null || searchQ.trim().isEmpty());
                 recEmpty.setText(problem ? logProblem
                         : searching ? com.r3.common.Loc.t("No results")
                         : dateMode != 0 || typeFilter != 0 ? com.r3.common.Loc.t("No calls match this filter") : com.r3.common.Loc.t("No calls"));
-                recEmpty.setVisibility(out.isEmpty() ? View.VISIBLE : View.GONE);
+                recEmpty.setVisibility(out.isEmpty() && !reading ? View.VISIBLE : View.GONE);
                 recEmpty.setOnClickListener(problem ? v -> openAppPermissions() : null);
             }
         }

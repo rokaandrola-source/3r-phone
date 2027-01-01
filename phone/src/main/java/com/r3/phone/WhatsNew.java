@@ -61,6 +61,11 @@ final class WhatsNew {
     static String[] notesForTest(int code) { return notesFor(code); }
 
     private static String[] notesFor(int code) {
+        if (code == 74) {
+            return new String[]{
+                    Loc.t("The call log is on screen the moment the app opens: the last read of it is kept in a small file, so the rows are there in the first frame and «No calls» no longer appears while the phone is still being asked."),
+                    Loc.t("The real read then corrects those rows quietly, in the background, without emptying the list or interrupting the keypad.")};
+        }
         if (code == 73) {
             return new String[]{
                     Loc.t("The missed-call notice counts today only: it starts again at midnight, so a call from last night is not carried into this morning's count."),
