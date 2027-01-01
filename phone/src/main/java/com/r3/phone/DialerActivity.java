@@ -125,6 +125,9 @@ public class DialerActivity extends Activity {
      * digit waits for that frame: the log, the address book, the tour and the announcements.
      */
     private boolean firstFrame = true;
+    /** True while the log is being dragged or is still flinging: no picture of it is taken then. */
+    private boolean listScrolling;
+    private final Runnable frostSoon = () -> { if (!listScrolling) frostSnapshot(); };
     private EditText display;
     private EditText recSearch;
     private TextView banner, contactsBanner, recEmpty, contEmpty, pasteTxt;
@@ -1051,7 +1054,27 @@ public class DialerActivity extends Activity {
 
     /** The list above the pad: normal scrolling once the sheet is out of the way. */
     private void watchRecentsScroll() {
-        if (recentsList == null || T.mode(this) != 0) return;
+        if (recentsList == null) return;
+        // While the list is moving, the gold shine stops: it redraws every VIP row on every frame,
+        // and that is exactly the work a drag cannot afford. It comes back when the list settles.
+        recentsList.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(android.widget.AbsListView v, int state) {
+                boolean idle = state == android.widget.AbsListView.OnScrollListener.SCROLL_STATE_IDLE;
+                listScrolling = !idle;
+                if (idle) {
+                    VipGlow.start(DialerActivity.this);
+                    if (T.mode(DialerActivity.this) == 0 && tab == 0) {
+                        ui.removeCallbacks(frostSoon);
+                        ui.postDelayed(frostSoon, 120);      // the one picture, once the list has stopped
+                    }
+                } else {
+                    VipGlow.stop();
+                    ui.removeCallbacks(frostSoon);
+                }
+            }
+            @Override public void onScroll(android.widget.AbsListView v, int first, int visible, int total) {}
+        });
+        if (T.mode(this) != 0) return;
         // The sheet's height is only known after it lays out, so the pad is placed once more then.
         recentsList.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
             if (T.mode(DialerActivity.this) != 0) return;
@@ -1903,9 +1926,13 @@ public class DialerActivity extends Activity {
         // platform default: the same gesture carries further instead of crawling to a stop.
         recentsList.setVelocityScale(1.6f);
         recentsList.setFriction(0.008f);
-        // The frost behind the pad follows the list: it is redrawn whenever the list lays out.
+        // The frost behind the pad follows the list, but never while the list is moving: taking a
+        // picture of the whole page and blurring it three times on every frame of a drag was what
+        // made the log stop under the finger. It is redrawn once, after the list settles.
         recentsList.addOnLayoutChangeListener((v, l, tp, r, b, ol, ot, orr, ob) -> {
-            if (T.mode(this) == 0 && tab == 0) ui.post(this::frostSnapshot);
+            if (T.mode(this) != 0 || tab != 0 || listScrolling) return;
+            ui.removeCallbacks(frostSoon);
+            ui.postDelayed(frostSoon, 200);
         });
         f.addView(recentsList);
         recEmpty = G.tv(this, com.r3.common.Loc.t("No calls"), 15, ink(0xB3FFFFFF));
@@ -2152,8 +2179,23 @@ public class DialerActivity extends Activity {
      * The hour of a call, always in Latin digits: the day is already said by the heading above the
      * row, so the row itself carries the time and nothing else.
      */
+    private java.text.DateFormat whenFmt;
+    private final java.util.Map<Long, String> whenMemo = new java.util.HashMap<>();
+
+    /**
+     * The time under a row. A scroll asks for it again and again for the same minute, so the
+     * formatter is made once and the answer is remembered: building one per row was allocation
+     * on every frame of every drag.
+     */
     private String when(long t) {
-        return latin(java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, appLocale()).format(new Date(t)));
+        long minute = t / 60_000L;
+        String seen = whenMemo.get(minute);
+        if (seen != null) return seen;
+        if (whenFmt == null) whenFmt = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, appLocale());
+        String out = latin(whenFmt.format(new Date(t)));
+        if (whenMemo.size() > 512) whenMemo.clear();
+        whenMemo.put(minute, out);
+        return out;
     }
 
     /** The day and the hour together, for the lines that are not under a day heading. */
@@ -2473,6 +2515,22 @@ public class DialerActivity extends Activity {
     }
 
     /** Swipe a name right / left: one direction calls, the other writes a message (swap in settings). */
+    // One drawable per look, reused by every row: a fresh background for each row on each frame of
+    // a scroll was the most expensive thing on the drag.
+    private android.graphics.drawable.Drawable bgPlain, bgVip, bgMissed;
+
+    private android.graphics.drawable.Drawable rowBg(boolean vip, boolean missed) {
+        boolean glass = T.mode(this) == 0;
+        if (glass) {
+            if (!vip && !missed) return null;
+            if (vip) return bgVip != null ? bgVip : (bgVip = RowSkin.wash(this, true, false));
+            return bgMissed != null ? bgMissed : (bgMissed = RowSkin.wash(this, false, true));
+        }
+        if (vip) return bgVip != null ? bgVip : (bgVip = RowSkin.card(this, true, false, 20));
+        if (missed) return bgMissed != null ? bgMissed : (bgMissed = RowSkin.card(this, false, true, 20));
+        return bgPlain != null ? bgPlain : (bgPlain = RowSkin.card(this, false, false, 20));
+    }
+
     private void configSwipe(RowH h, final String number) {
         final boolean rightCall = sp.getInt("swipeRight", 0) == 0;
         // Two actions that read as two: the call green for calling, a calm blue for messaging.
@@ -2694,9 +2752,7 @@ public class DialerActivity extends Activity {
             if (priv) shown = com.r3.common.Loc.t("Private Number");
             // A VIP row is gold as a whole: the card, the name and the line under it. Glass rows stay
             // flat, so there the colour is a wash behind the row instead of a card.
-            h.row.setBackground(T.mode(DialerActivity.this) == 0
-                    ? RowSkin.wash(DialerActivity.this, vip, missed)
-                    : RowSkin.card(DialerActivity.this, vip, missed, 20));
+            h.row.setBackground(rowBg(vip, missed));
             // The hairline that separates flat glass rows sits on the row's last pixels and was
             // covering the bottom of the coloured border. A row with its own border keeps no
             // hairline: the border is the edge.

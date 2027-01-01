@@ -61,6 +61,11 @@ final class WhatsNew {
     static String[] notesForTest(int code) { return notesFor(code); }
 
     private static String[] notesFor(int code) {
+        if (code == 76) {
+            return new String[]{
+                    Loc.t("Dragging the call log no longer stops under the finger: the picture the glass takes of the list used to be taken again on every frame of the drag, and it is now taken once, after the list settles."),
+                    Loc.t("The gold shine on a VIP row also waits while the list is moving, and the time under each row is worked out once a minute instead of on every frame.")};
+        }
         if (code == 75) {
             return new String[]{
                     Loc.t("The handset a call leaves in the status bar is a plain white shape now, so the system paints it with the notification's own red instead of leaving it white."),
