@@ -145,4 +145,23 @@ public class MissedCallsTest {
         assertEquals(1, MissedCalls.waiting(app));
         assertEquals(1, only().number);
     }
+
+    @Test public void yesterdaysCallIsNotInTodaysNotice() {
+        long now = System.currentTimeMillis();
+        MissedCalls.post(app, "01000000001", MissedCalls.todayStart() - 3 * 60 * 60_000L);  // last night
+        MissedCalls.post(app, "01099999999", now);                                          // today
+        assertEquals("yesterday's call is counted today", 1, MissedCalls.waiting(app));
+        assertEquals(1, only().number);
+        assertEquals("01099999999", String.valueOf(shadowOf(only()).getContentTitle()));
+    }
+
+    @Test public void anEntryFromYesterdayIsDroppedWhenTheListIsRead() {
+        long lastNight = MissedCalls.todayStart() - 2 * 60 * 60_000L;
+        app.getSharedPreferences("missedShade", 0).edit()
+                .putString("list", "01000000001\t" + lastNight + "\told|" + lastNight).apply();
+        assertEquals("a stale entry survived", 0, MissedCalls.waiting(app));
+        MissedCalls.post(app, "01099999999", System.currentTimeMillis());
+        assertEquals(1, MissedCalls.waiting(app));
+        assertEquals(1, only().number);
+    }
 }

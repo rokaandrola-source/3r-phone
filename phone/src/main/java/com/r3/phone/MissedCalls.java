@@ -42,6 +42,9 @@ public final class MissedCalls extends BroadcastReceiver {
     /** Tapping the shade entry: the list is dealt with and the log opens. */
     static final String ACTION_CLEAR = "com.r3.phone.MISSED_CLEAR";
 
+    /** Midnight: the entry belongs to the day it was posted on, so it is redrawn from that day only. */
+    static final String ACTION_TICK = "com.r3.phone.MISSED_TICK";
+
     /** A repeated post for the same call is the same call, even when the two paths disagree by seconds. */
     private static final long SAME_CALL_WINDOW_MS = 60_000L;
     private static final int KEEP = 8;
@@ -57,6 +60,12 @@ public final class MissedCalls extends BroadcastReceiver {
         if (ctx == null || i == null) return;
         Context c = ctx.getApplicationContext();
         String action = i.getAction();
+        if (ACTION_TICK.equals(action)) {
+            List<String[]> list = load(c);          // loading drops yesterday by itself
+            save(c, list);
+            show(c, list);
+            return;
+        }
         if (ACTION_CLEAR.equals(action)) {
             clear(c);
             try {
@@ -95,6 +104,7 @@ public final class MissedCalls extends BroadcastReceiver {
             while (list.size() > MAX) list.remove(list.size() - 1);
             save(c, list);
             show(c, list);
+            armMidnight(c);
             Reminder.schedule(c, number, when);   // the nudge comes later, if nothing happens
         } catch (Exception ignored) {}
     }
@@ -219,11 +229,13 @@ public final class MissedCalls extends BroadcastReceiver {
 
     private static List<String[]> load(Context c) {
         List<String[]> out = new ArrayList<>();
+        final long midnight = todayStart();
         String all = c.getSharedPreferences(STORE, 0).getString("list", "");
         if (all == null || all.isEmpty()) return out;
         for (String line : all.split("\n")) {
             String[] parts = line.split("\t");
             if (parts.length < 3) continue;                 // a half-written line is no line at all
+            if (parse(parts[1]) < midnight) continue;       // yesterday's call is not today's notice
             out.add(new String[]{parts[0], parts[1], parts[2]});
         }
         return out;
@@ -237,6 +249,29 @@ public final class MissedCalls extends BroadcastReceiver {
             b.append(e[0]).append('\t').append(e[1]).append('\t').append(e[2]);
         }
         c.getSharedPreferences(STORE, 0).edit().putString("list", b.toString()).apply();
+    }
+
+    /** The first instant of the day on this phone: the notice counts from midnight, not from always. */
+    static long todayStart() {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        cal.set(java.util.Calendar.MINUTE, 0);
+        cal.set(java.util.Calendar.SECOND, 0);
+        cal.set(java.util.Calendar.MILLISECOND, 0);
+        return cal.getTimeInMillis();
+    }
+
+    /** One wake at the next midnight, so a notice never carries yesterday into today. */
+    private static void armMidnight(Context c) {
+        try {
+            android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            PendingIntent pi = PendingIntent.getBroadcast(c, 6,
+                    new Intent(c, MissedCalls.class).setAction(ACTION_TICK),
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            long at = todayStart() + 24L * 60L * 60L * 1000L + 2_000L;
+            am.setAndAllowWhileIdle(android.app.AlarmManager.RTC, at, pi);
+        } catch (Exception ignored) {}
     }
 
     private static long parse(String s) {

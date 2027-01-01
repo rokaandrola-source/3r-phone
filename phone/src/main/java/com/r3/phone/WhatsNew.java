@@ -61,6 +61,11 @@ final class WhatsNew {
     static String[] notesForTest(int code) { return notesFor(code); }
 
     private static String[] notesFor(int code) {
+        if (code == 73) {
+            return new String[]{
+                    Loc.t("The missed-call notice counts today only: it starts again at midnight, so a call from last night is not carried into this morning's count."),
+                    Loc.t("Opening the log or calling the number back still takes the notice and the badge away.")};
+        }
         if (code == 72) {
             return new String[]{
                     Loc.t("Opening the app no longer puts the update note in front of the keypad. The note is in About, on the Software row, whenever you want to read it."),
