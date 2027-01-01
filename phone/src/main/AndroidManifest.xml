@@ -147,6 +147,17 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Volume key emergency shortcut" />
         </service>
+
+        <service
+            android:name=".SosTile"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_missed"
+            android:label="@string/sos_tile"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <receiver android:name=".OtpReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />

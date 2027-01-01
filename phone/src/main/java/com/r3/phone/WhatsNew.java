@@ -61,6 +61,11 @@ final class WhatsNew {
     static String[] notesForTest(int code) { return notesFor(code); }
 
     private static String[] notesFor(int code) {
+        if (code == 79) {
+            return new String[]{
+                    Loc.t("One press in the emergency section, on the quiet notice, or on the SOS tile in the quick settings: the message goes to your emergency contact with your place and the time, the same one five presses of the volume key send."),
+                    Loc.t("The words are yours now, in Settings under the emergency section: {location} and {time} are filled in by themselves, and if you delete them they are added at the end. WhatsApp cannot send for you, so the notice that says the message went carries a button that opens the chat with the words ready.")};
+        }
         if (code == 78) {
             return new String[]{
                     Loc.t("A number is written the way you dial it: an Egyptian number shows as 01xxxxxxxxx, a foreign one keeps its plus and country code, and the plus stays in front even on an Arabic page."),

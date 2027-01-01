@@ -434,6 +434,12 @@ public class PhoneSettingsActivity extends Activity {
                     this::pickEmergency));
             T.add(this, em, T.switchRow(this, R.drawable.ic_alarm, 0xFFFF453A,
                     com.r3.common.Loc.t("Five presses of a volume key"), Emergency.KEY_ON, false));
+            T.add(this, em, T.row(this, R.drawable.ic_alarm, 0xFFFF453A,
+                    com.r3.common.Loc.t("Send an SOS now"),
+                    com.r3.common.Loc.t("One press sends your place"), this::sendSos));
+            T.add(this, em, T.row(this, R.drawable.ic_note, 0xFFFF453A,
+                    com.r3.common.Loc.t("Emergency message text"),
+                    com.r3.common.Loc.t("{location} and {time} are filled in by themselves"), this::editSosText));
             T.add(this, em, T.row(this, R.drawable.ic_shield, 0xFFFF453A, com.r3.common.Loc.t("Emergency numbers"),
                     com.r3.common.Loc.t("One tap each"), () -> startActivity(new Intent(this, EmergencyNumbersActivity.class))));
             box.addView(em);
@@ -641,6 +647,38 @@ public class PhoneSettingsActivity extends Activity {
 
     /** The last error, the version and the phone, ready to send or copy. */
     /** Who the five presses write to. */
+    /**
+     * The words of the message, written by the person. {location} and {time} are filled in by the
+     * app; if he deletes them they are added at the end, so nothing the message needs goes missing.
+     */
+    private void editSosText() {
+        try {
+            final android.widget.EditText in = new android.widget.EditText(this);
+            in.setText(Emergency.template(this));
+            in.setMinLines(4);
+            in.setMaxLines(9);
+            in.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+            in.setPadding(dp(16), dp(12), dp(16), dp(12));
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle(com.r3.common.Loc.t("Emergency message text"))
+                    .setMessage(com.r3.common.Loc.t("{location} and {time} are filled in by themselves"))
+                    .setView(in)
+                    .setPositiveButton(com.r3.common.Loc.t("Save"), (d, w) -> {
+                        T.sp(this).edit().putString(Emergency.KEY_TEXT, in.getText().toString().trim()).apply();
+                        build();
+                    })
+                    .setNegativeButton(com.r3.common.Loc.t("Cancel"), null)
+                    .show();
+        } catch (Exception ignored) {}
+    }
+
+    /** The big button in Settings: the same message the five presses send, one press away. */
+    private void sendSos() {
+        boolean went = Emergency.send(this);
+        Toast.makeText(this, went ? com.r3.common.Loc.t("The SOS is sent")
+                : com.r3.common.Loc.t("The SOS is waiting for a network"), Toast.LENGTH_LONG).show();
+    }
+
     private void pickEmergency() {
         try {
             startActivityForResult(new Intent(Intent.ACTION_PICK,

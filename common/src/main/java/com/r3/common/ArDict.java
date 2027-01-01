@@ -1243,5 +1243,21 @@ final class ArDict {
         m.put("This build keeps a lighter record of the list, so a stop in the scroll can still be found without the record itself slowing it down.", "هذا الإصدار يحتفظ بسجل أخف للقائمة، حتى يظل توقف التمرير قابلًا للاكتشاف دون أن يُبطئه السجل نفسه.");
         m.put("Which day?", "أي يوم؟");
         m.put("That time has already passed today", "الوقت ده فات النهارده");
+        m.put("\uD83D\uDEA8 SOS from ", "🚨 نداء استغاثة من ");
+        m.put(" - I need help now", " — محتاج مساعدة دلوقتي");
+        m.put("Location: ", "الموقع: ");
+        m.put("Time: ", "الوقت: ");
+        m.put("My owner", "صاحب الهاتف");
+        m.put("Five presses of a volume key, or one press here, send your place to the person you chose", "خمس دوسات على زرار الصوت، أو دوسة واحدة هنا، تُرسل مكانك إلى الشخص الذي اخترته");
+        m.put("It goes by itself the moment the phone has a network", "تُرسَل وحدها في اللحظة التي تعود فيها الشبكة");
+        m.put("Send an SOS now", "أرسل نداء استغاثة الآن");
+        m.put("The SOS is sent", "أُرسل نداء الاستغاثة");
+        m.put("The SOS is waiting for a network", "نداء الاستغاثة ينتظر الشبكة");
+        m.put("Open WhatsApp with the message", "افتح واتساب بالرسالة");
+        m.put("One press sends your place", "دوسة واحدة ترسل مكانك");
+        m.put("Emergency message text", "نص رسالة الطوارئ");
+        m.put("{location} and {time} are filled in by themselves", "‏{location} و{time} يُملأان وحدهما");
+        m.put("One press in the emergency section, on the quiet notice, or on the SOS tile in the quick settings: the message goes to your emergency contact with your place and the time, the same one five presses of the volume key send.", "دوسة واحدة في قسم الطوارئ، أو على الإشعار الهادئ، أو على مربع 3R SOS في الإعدادات السريعة: الرسالة تذهب إلى شخص الطوارئ ومكانك معها والوقت، وهي نفس رسالة خمس دوسات على زرار الصوت.");
+        m.put("The words are yours now, in Settings under the emergency section: {location} and {time} are filled in by themselves, and if you delete them they are added at the end. WhatsApp cannot send for you, so the notice that says the message went carries a button that opens the chat with the words ready.", "الكلمات صارت كلماتك، في الإعدادات داخل قسم الطوارئ: {location} و{time} يُملأان وحدهما، وإذا حذفتهما يُضافان في آخر الرسالة. واتساب لا يسمح بأن يرسل عنك، فالإشعار الذي يقول إن الرسالة ذهبت يحمل زرًا يفتح المحادثة والكلمات جاهزة.");
     }
 }
