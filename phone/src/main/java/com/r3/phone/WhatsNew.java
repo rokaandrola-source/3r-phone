@@ -61,6 +61,11 @@ final class WhatsNew {
     static String[] notesForTest(int code) { return notesFor(code); }
 
     private static String[] notesFor(int code) {
+        if (code == 75) {
+            return new String[]{
+                    Loc.t("The handset a call leaves in the status bar is a plain white shape now, so the system paints it with the notification's own red instead of leaving it white."),
+                    Loc.t("The contacts page has its people from the last read the moment it opens, and a fresh install shows quiet grey rows instead of a loading line.")};
+        }
         if (code == 74) {
             return new String[]{
                     Loc.t("The call log is on screen the moment the app opens: the last read of it is kept in a small file, so the rows are there in the first frame and «No calls» no longer appears while the phone is still being asked."),

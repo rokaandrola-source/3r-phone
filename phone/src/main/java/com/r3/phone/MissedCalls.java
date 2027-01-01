@@ -45,6 +45,12 @@ public final class MissedCalls extends BroadcastReceiver {
     /** Midnight: the entry belongs to the day it was posted on, so it is redrawn from that day only. */
     static final String ACTION_TICK = "com.r3.phone.MISSED_TICK";
 
+    /**
+     * A channel of its own, with a new id: a channel's settings belong to the system once created,
+     * so an older build's channel could keep a badge or colour choice this build never made.
+     */
+    static final String CHANNEL = "missed_calls_v2";
+
     /** A repeated post for the same call is the same call, even when the two paths disagree by seconds. */
     private static final long SAME_CALL_WINDOW_MS = 60_000L;
     private static final int KEEP = 8;
@@ -120,11 +126,20 @@ public final class MissedCalls extends BroadcastReceiver {
             nm.cancel(NID);
             return;
         }
-        NotificationChannel ch = new NotificationChannel("calls",
+        NotificationChannel ch = new NotificationChannel(CHANNEL,
                 com.r3.common.Loc.t("Calls"), NotificationManager.IMPORTANCE_HIGH);
         ch.setShowBadge(true);
         ch.setDescription(com.r3.common.Loc.t("Missed calls and the reminders about them"));
         nm.createNotificationChannel(ch);
+        // The old channel is no longer used by this notice. It is removed once, so a setting the
+        // system kept for it cannot follow the app; a notice still live in it is not touched twice.
+        try {
+            android.content.SharedPreferences p = c.getSharedPreferences("missedChannels", 0);
+            if (!p.getBoolean("cleaned", false)) {
+                nm.deleteNotificationChannel("calls");
+                p.edit().putBoolean("cleaned", true).apply();
+            }
+        } catch (Exception ignored) {}
 
         String[] newest = list.get(0);
         String number = newest[0];
@@ -148,7 +163,7 @@ public final class MissedCalls extends BroadcastReceiver {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
-        Notification.Builder b = new Notification.Builder(c, "calls")
+        Notification.Builder b = new Notification.Builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_missed)
                 .setLargeIcon(android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_stat_big))
                 .setColor(0xFFFF453A)

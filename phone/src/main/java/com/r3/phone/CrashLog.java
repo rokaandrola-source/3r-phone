@@ -54,7 +54,8 @@ final class CrashLog {
             PendingIntent pi = PendingIntent.getActivity(c, 0, open,
                     Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
-            b.setSmallIcon(android.R.drawable.stat_notify_error)
+            b.setSmallIcon(R.drawable.ic_stat_missed)
+                    .setColor(0xFFFF453A)
                     .setContentTitle("3R Phone crashed")
                     .setContentText(e.toString())
                     .setStyle(new Notification.BigTextStyle().bigText(text))

@@ -145,7 +145,7 @@ final class KeepInTouch {
 
             Notification n = new Notification.Builder(c, "calls")
                     .setSmallIcon(R.drawable.ic_stat_missed)
-                    .setColor(0xFF0A84FF)
+                    .setColor(0xFFFF453A)
                     .setContentTitle(title)
                     .setContentText(text)
                     .setAutoCancel(true)

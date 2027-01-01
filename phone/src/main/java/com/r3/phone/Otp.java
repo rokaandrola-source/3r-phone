@@ -83,8 +83,8 @@ final class Otp {
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
             Notification n = new Notification.Builder(c, "codes")
-                    .setSmallIcon(android.R.drawable.ic_dialog_email)
-                    .setColor(0xFF0A84FF)
+                    .setSmallIcon(R.drawable.ic_stat_missed)
+                    .setColor(0xFFFF453A)
                     .setContentTitle(Loc.t("Verification code") + ": " + digits)
                     .setContentText(sender == null || sender.isEmpty() ? Loc.t("Tap to copy") : sender)
                     .setCategory(Notification.CATEGORY_MESSAGE)

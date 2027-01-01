@@ -126,7 +126,8 @@ final class AutoRedial {
             nm.createNotificationChannel(new NotificationChannel("redial", Loc.t("Auto redial"), NotificationManager.IMPORTANCE_LOW));
             int n = attempt(c);
             Notification.Builder b = new Notification.Builder(c, "redial")
-                    .setSmallIcon(android.R.drawable.stat_notify_sync)
+                    .setSmallIcon(R.drawable.ic_stat_missed)
+                    .setColor(0xFFFF453A)
                     .setContentTitle(Loc.t("Auto redial") + "  " + number(c))
                     .setContentText(String.format(Loc.t("Attempt %d"), Math.max(1, n)))
                     .setOngoing(true)
@@ -143,7 +144,8 @@ final class AutoRedial {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             nm.createNotificationChannel(new NotificationChannel("redial", Loc.t("Auto redial"), NotificationManager.IMPORTANCE_LOW));
             Notification.Builder b = new Notification.Builder(c, "redial")
-                    .setSmallIcon(android.R.drawable.stat_notify_sync)
+                    .setSmallIcon(R.drawable.ic_stat_missed)
+                    .setColor(0xFFFF453A)
                     .setContentTitle(Loc.t("Auto redial stopped"))
                     .setContentText(String.format(Loc.t("%d tries, no answer"), tries))
                     .setAutoCancel(true);

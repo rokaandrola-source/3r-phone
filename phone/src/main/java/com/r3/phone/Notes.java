@@ -102,8 +102,8 @@ final class Notes {
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
             Notification n = new Notification.Builder(c, "calls")
-                    .setSmallIcon(android.R.drawable.ic_menu_agenda)
-                    .setColor(0xFF0A84FF)
+                    .setSmallIcon(R.drawable.ic_stat_missed)
+                    .setColor(0xFFFF453A)
                     .setContentTitle(who)
                     .setContentText(note.isEmpty() ? Loc.t("You asked to be reminded about this call") : note)
                     .setStyle(new Notification.BigTextStyle().bigText(note))

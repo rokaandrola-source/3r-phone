@@ -128,6 +128,8 @@ public class DialerActivity extends Activity {
     private EditText display;
     private EditText recSearch;
     private TextView banner, contactsBanner, recEmpty, contEmpty, pasteTxt;
+    /** Quiet grey rows where the people will be, shown only before the very first read has landed. */
+    private View contSkeleton;
     /** False until a real read of the system log has finished: the copy on disk is what shows first. */
     private boolean logLoaded;
     /** The glass banner is a row, not a slab: the box holds the tint, the text and the action. */
@@ -2758,6 +2760,7 @@ public class DialerActivity extends Activity {
 
     // ---------------- contacts ----------------
     private View buildContacts() {
+        ContactsCache.prefill(this);   // the people from the last read, before the phone is asked
         // (search box is built below)
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -2817,8 +2820,41 @@ public class DialerActivity extends Activity {
         contEmpty = G.tv(this, com.r3.common.Loc.t("Loading contacts\u2026"), 15, ink(0xB3FFFFFF));
         contEmpty.setGravity(Gravity.CENTER);
         f.addView(contEmpty, new FrameLayout.LayoutParams(-1, -1));
+        // A fresh install has no copy to draw from: grey rows say "people are coming" without
+        // saying "loading", and they are gone the moment the real list arrives.
+        LinearLayout skel = new LinearLayout(this);
+        skel.setOrientation(LinearLayout.VERTICAL);
+        skel.setPadding(dp(14), dp(4), dp(14), 0);
+        for (int i = 0; i < 7; i++) skel.addView(skeletonRow());
+        skel.setVisibility(View.GONE);
+        f.addView(skel, new FrameLayout.LayoutParams(-1, -1));
+        contSkeleton = skel;
         box.addView(f, new LinearLayout.LayoutParams(-1, 0, 1f));
         return box;
+    }
+
+    /** One grey row of the skeleton: a circle and two bars, no words. */
+    private View skeletonRow() {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(4), dp(11), dp(4), dp(11));
+        View coin = new View(this);
+        coin.setBackground(G.round(this, 22, ink(0x1FFFFFFF)));
+        r.addView(coin, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
+        clp.leftMargin = dp(12);
+        View bar1 = new View(this);
+        bar1.setBackground(G.round(this, 6, ink(0x1FFFFFFF)));
+        col.addView(bar1, new LinearLayout.LayoutParams(dp(120), dp(12)));
+        View bar2 = new View(this);
+        bar2.setBackground(G.round(this, 6, ink(0x14FFFFFF)));
+        LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(dp(78), dp(10));
+        b2.topMargin = dp(7);
+        col.addView(bar2, b2);
+        r.addView(col, clp);
+        return r;
     }
 
     private class ContAdapter extends BaseAdapter {
@@ -2853,8 +2889,10 @@ public class DialerActivity extends Activity {
             notifyDataSetChanged();
             if (contactsList != null) contactsList.setSelection(0);
             if (contEmpty != null) {
+                boolean firstRead = !ContactsCache.loaded && data.isEmpty();
+                if (contSkeleton != null) contSkeleton.setVisibility(firstRead ? View.VISIBLE : View.GONE);
                 contEmpty.setText(ContactsCache.loaded ? com.r3.common.Loc.t("No contacts") : com.r3.common.Loc.t("Loading contacts\u2026"));
-                contEmpty.setVisibility(data.isEmpty() ? View.VISIBLE : View.GONE);
+                contEmpty.setVisibility(data.isEmpty() && !firstRead ? View.VISIBLE : View.GONE);
             }
         }
 

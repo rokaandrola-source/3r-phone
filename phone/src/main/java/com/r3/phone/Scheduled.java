@@ -91,7 +91,7 @@ final class Scheduled {
             String who = name == null || name.trim().isEmpty() ? number : name;
             Notification n = new Notification.Builder(c, "calls")
                     .setSmallIcon(R.drawable.ic_stat_missed)
-                    .setColor(0xFF0A84FF)
+                    .setColor(0xFFFF453A)
                     .setContentTitle(Loc.t("A call in a minute") + ": " + who)
                     .setContentText(number)
                     .setAutoCancel(true)

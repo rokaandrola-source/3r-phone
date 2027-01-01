@@ -37,6 +37,21 @@ public final class ContactsCache {
 
     public interface L { void done(); }
 
+    /**
+     * The people from the last read, on the opening thread, so the contacts page is never empty
+     * while the real read is still running. Does nothing once a real read has happened.
+     */
+    static void prefill(Context c) {
+        if (loaded || !all.isEmpty()) return;
+        List<C> kept = ContactsSnapshot.load(c);
+        if (kept.isEmpty()) return;
+        for (C x : kept) {
+            all.add(x);
+            String k = com.r3.common.G.key(x.number);
+            if (!byKey.containsKey(k)) byKey.put(k, x);
+        }
+    }
+
     public static final List<C> all = new ArrayList<>();
     private static final Map<String, C> byKey = new HashMap<>();
     public static volatile boolean loaded = false;
@@ -95,6 +110,7 @@ public final class ContactsCache {
                 byKey.putAll(map);
                 loaded = true;
                 loading = false;
+                ContactsSnapshot.save(app, list);   // the copy the next open draws from
                 if (cb != null) cb.done();
             });
         });
@@ -113,7 +129,7 @@ public final class ContactsCache {
         return d.toString();
     }
 
-    private static String t9(String name) {
+    static String t9(String name) {
         String n = name.toLowerCase(Locale.ROOT);
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < n.length(); i++) {

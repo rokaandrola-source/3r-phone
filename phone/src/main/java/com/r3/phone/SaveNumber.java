@@ -46,8 +46,8 @@ final class SaveNumber {
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
             Notification n = new Notification.Builder(c, "calls")
-                    .setSmallIcon(android.R.drawable.ic_menu_add)
-                    .setColor(0xFF4E9E6A)
+                    .setSmallIcon(R.drawable.ic_stat_missed)
+                    .setColor(0xFFFF453A)
                     .setContentTitle(Loc.t("Unknown number"))
                     .setContentText(number + "  \u2022  " + Loc.t("Save it so you know who it is next time"))
                     .setAutoCancel(true)

@@ -335,7 +335,7 @@ public class GlassInCallService extends InCallService {
             }
             Notification.Builder b = new Notification.Builder(this, "ongoing")
                     .setSmallIcon(R.drawable.ic_stat_missed)
-                    .setColor(0xFF30D158)
+                    .setColor(0xFFFF453A)
                     .setContentTitle(title)
                     .setContentText(text)
                     .setCategory(Notification.CATEGORY_CALL)
@@ -459,6 +459,7 @@ public class GlassInCallService extends InCallService {
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Notification n = new Notification.Builder(this, "calls")
                     .setSmallIcon(R.drawable.ic_stat_missed)
+                    .setColor(0xFFFF453A)
                     .setContentTitle(name.isEmpty() ? (priv ? com.r3.common.Loc.t("Private Number") : num) : name)
                     .setContentText(com.r3.common.Loc.t("Incoming call"))
                     .setCategory(Notification.CATEGORY_CALL)

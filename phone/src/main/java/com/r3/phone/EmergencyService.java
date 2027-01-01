@@ -59,7 +59,8 @@ public class EmergencyService extends Service {
             nm.createNotificationChannel(ch);
         }
         return new Notification.Builder(this, "sos")
-                .setSmallIcon(android.R.drawable.ic_menu_compass)
+                .setSmallIcon(R.drawable.ic_stat_missed)
+                .setColor(0xFFFF453A)
                 .setContentTitle(Loc.t("Emergency is ready"))
                 .setContentText(Loc.t("Five presses of a volume key send your place to the person you chose"))
                 .setOngoing(true)
