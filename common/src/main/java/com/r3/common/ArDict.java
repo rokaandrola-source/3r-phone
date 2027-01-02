@@ -1257,6 +1257,7 @@ final class ArDict {
         m.put("One press sends your place", "دوسة واحدة ترسل مكانك");
         m.put("Emergency message text", "نص رسالة الطوارئ");
         m.put("Sending the SOS", "جارٍ إرسال نداء الاستغاثة");
+        m.put("The auto redial stops the moment you end the call yourself, from the red button on the screen or from the Stop on the notice: nothing dials again after that, and the notice goes with it.", "إعادة الاتصال التلقائية تتوقف في اللحظة التي تُنهي فيها المكالمة بنفسك، من الزرار الأحمر في الشاشة أو من «إيقاف» في الإشعار: لا شيء يتصل بعدها، والإشعار يذهب معها.");
         m.put("Allow messages first, then the SOS goes by itself", "اسمح بالرسائل أولًا، وبعدها يُرسَل النداء وحده");
         m.put("The SOS did not go", "لم يُرسَل نداء الاستغاثة");
         m.put("The SOS tile has its own siren now, so it is recognised without a name under it, and a press always answers: it says what it is doing, and it asks for the message permission or the contact when one of them is missing.", "مربع 3R SOS صار له شكل سرينة خاص به، فيُعرف من غير اسم تحته، والضغط عليه يردّ دائمًا: يقول ما يفعله، ويطلب صلاحية الرسائل أو شخص الطوارئ إذا كان أحدهما ناقصًا.");

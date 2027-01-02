@@ -61,6 +61,10 @@ final class WhatsNew {
     static String[] notesForTest(int code) { return notesFor(code); }
 
     private static String[] notesFor(int code) {
+        if (code == 81) {
+            return new String[]{
+                    Loc.t("The auto redial stops the moment you end the call yourself, from the red button on the screen or from the Stop on the notice: nothing dials again after that, and the notice goes with it.")};
+        }
         if (code == 80) {
             return new String[]{
                     Loc.t("The SOS tile has its own siren now, so it is recognised without a name under it, and a press always answers: it says what it is doing, and it asks for the message permission or the contact when one of them is missing.")};

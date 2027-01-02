@@ -9,7 +9,7 @@ public class AutoRedialReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         if (c == null || i == null || i.getAction() == null) return;
         if ("com.r3.phone.SILENCE_BACK".equals(i.getAction())) Silence.restore(c);
-        else if ("com.r3.phone.REDIAL_STOP".equals(i.getAction())) AutoRedial.stop(c);
+        else if ("com.r3.phone.REDIAL_STOP".equals(i.getAction())) AutoRedial.stopAndHangUp(c);
         else AutoRedial.tick(c);
     }
 }

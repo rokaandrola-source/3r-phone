@@ -21,7 +21,7 @@ public class CallActionReceiver extends BroadcastReceiver {
         try {
             if (GlassInCallService.ACTION_ANSWER.equals(i.getAction())) call.answer(VideoProfile.STATE_AUDIO_ONLY);
             else if (GlassInCallService.ACTION_DECLINE.equals(i.getAction())) call.reject(false, null);
-            else if (GlassInCallService.ACTION_END.equals(i.getAction())) call.disconnect();
+            else if (GlassInCallService.ACTION_END.equals(i.getAction())) GlassInCallService.hangUp(call);
             else if (GlassInCallService.ACTION_SPEAKER.equals(i.getAction()) && GlassInCallService.inst != null) {
                 android.telecom.CallAudioState as = GlassInCallService.inst.getCallAudioState();
                 int cur = as == null ? android.telecom.CallAudioState.ROUTE_EARPIECE : as.getRoute();

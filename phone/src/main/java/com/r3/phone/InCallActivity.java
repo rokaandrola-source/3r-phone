@@ -553,7 +553,7 @@ public class InCallActivity extends Activity {
     private View endButton() {
         FrameLayout end = T.badge(this, R.drawable.ic_call_end, Math.round(76 * ui), Math.round(34 * ui), G.red(this, 38), 0xFFFFFFFF);
         ((LinearLayout.LayoutParams) end.getLayoutParams()).topMargin = dp(12 * ui);
-        CallDeck.tap(end, () -> call.disconnect());
+        CallDeck.tap(end, () -> GlassInCallService.hangUp(call));
         return end;
     }
 
@@ -741,7 +741,7 @@ public class InCallActivity extends Activity {
         bar.addView(hide);
         FrameLayout end = T.badge(this, R.drawable.ic_call_end, 66, 30, G.red(this, 33), 0xFFFFFFFF);
         ((LinearLayout.LayoutParams) end.getLayoutParams()).leftMargin = dp(24);
-        end.setOnClickListener(v -> call.disconnect());
+        end.setOnClickListener(v -> GlassInCallService.hangUp(call));
         bar.addView(end);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-2, -2);
         bl.topMargin = dp(10);
@@ -901,7 +901,7 @@ public class InCallActivity extends Activity {
 
     private void endCall(Call c) {
         if (c == null) return;
-        try { c.disconnect(); } catch (Exception ignored) {}
+        GlassInCallService.hangUp(c);
     }
 
     /** The call list changed under us: follow it, so no call is ever left without a screen. */

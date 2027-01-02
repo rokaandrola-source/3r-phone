@@ -173,8 +173,12 @@ public class GlassInCallService extends InCallService {
             CallOverlay.hideIncoming(this);
             Silence.restore(this);
             RingFocus.drop(this);
-            // The other side was busy or hung up on one of our own tries: go again straight away.
-            if (AutoRedial.running(this) && AutoRedial.number(this).equals(num)) AutoRedial.next(this);
+            // The other side was busy or did not pick up on one of our own tries: go again straight away.
+            // Unless the person ended it himself: then the loop is over, and nothing dials after his press.
+            if (AutoRedial.running(this) && AutoRedial.number(this).equals(num)) {
+                if (AutoRedial.retryAfter(cause)) AutoRedial.next(this);
+                else AutoRedial.stop(this);        // his own hang-up: the loop is over, for good
+            }
         }
         List<Call> rest = live();
         if (rest.isEmpty()) {
@@ -194,6 +198,15 @@ public class GlassInCallService extends InCallService {
         refreshAll();
         resumeHeld();
         if (wasReal) returnToCall(this);
+    }
+
+    /**
+     * The red button, from anywhere: the screen, the strip, or the shade. The redial loop ends first,
+     * before the call goes, so nothing can dial again after the person said stop.
+     */
+    public static void hangUp(Call c) {
+        try { if (inst != null) AutoRedial.stop(inst); } catch (Throwable ignored) {}
+        try { if (c != null) c.disconnect(); } catch (Throwable ignored) {}
     }
 
     /**

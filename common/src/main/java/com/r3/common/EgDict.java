@@ -1257,6 +1257,7 @@ final class EgDict {
         m.put("One press sends your place", "دوسة واحدة تبعث موقعك");
         m.put("Emergency message text", "نص رسالة الطوارئ");
         m.put("Sending the SOS", "بيتبعت نداء الاستغاثة");
+        m.put("The auto redial stops the moment you end the call yourself, from the red button on the screen or from the Stop on the notice: nothing dials again after that, and the notice goes with it.", "إعادة الاتصال التلقائية بتقف في اللحظة اللي بتقفل فيها المكالمة بنفسك، من الزرار الأحمر في الشاشة أو من «إيقاف» في الإشعار: مفيش حاجة بتتصل بعدها، والإشعار بيروح معاها.");
         m.put("Allow messages first, then the SOS goes by itself", "اسمح بالرسائل الأول، وبعدها النداء بيتبعت لوحده");
         m.put("The SOS did not go", "النداء ما اتبعتش");
         m.put("The SOS tile has its own siren now, so it is recognised without a name under it, and a press always answers: it says what it is doing, and it asks for the message permission or the contact when one of them is missing.", "مربع 3R SOS بقى له شكل سرينة بتاعه، فبيتعرف عليه من غير اسم تحته، والضغط عليه بيرد دايمًا: بيقول بيعمل إيه، وبيطلب صلاحية الرسائل أو شخص الطوارئ لو واحد منهم ناقص.");

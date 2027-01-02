@@ -72,6 +72,33 @@ final class AutoRedial {
         try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(NID); } catch (Exception ignored) {}
     }
 
+    /**
+     * Whether a call that just ended is a reason to try again. The person ending it himself is not:
+     * his press is the end of the loop, and nothing dials after it.
+     */
+    static boolean retryAfter(int cause) {
+        return cause != android.telecom.DisconnectCause.LOCAL
+                && cause != android.telecom.DisconnectCause.CANCELED;
+    }
+
+    /**
+     * The Stop on the notification: the loop ends and the try that is still ringing is hung up too,
+     * so nothing of the redial keeps going after the press.
+     */
+    static void stopAndHangUp(Context c) {
+        String num = number(c);
+        stop(c);
+        try {
+            if (num == null || num.isEmpty()) return;
+            for (android.telecom.Call call : GlassInCallService.live()) {
+                if (num.equals(GlassInCallService.numberOf(call))) {
+                    try { call.disconnect(); } catch (Throwable ignored) {}
+                    break;
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
     /** Places one try right now. There is no waiting and no cap: it repeats until it is stopped. */
     static void tick(Context c) {
         String num = number(c);
